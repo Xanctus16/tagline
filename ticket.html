@@ -1,52 +1,57 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tag Line — My Tickets</title>
-<link rel="stylesheet" href="./ticket.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tag Line — My Tickets</title>
+  <link rel="stylesheet" href="ticket.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
-<div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
 
-<div class="app-shell">
-  <aside class="sidebar" id="sidebar">
-    <a href="index.html" class="brand">
-      <div class="logo">✦</div>
-      <div>Tag Line <small>SEAMLESS ACCESS</small></div>
-    </a>
-    <nav class="nav" id="navLinks"></nav>
-    <div class="sidebar-footer">Find your people.<br>Catch your vibe.</div>
-  </aside>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a href="index.html" class="brand">
+        <div class="logo">✦</div>
+        <div>Tag Line <small>SEAMLESS ACCESS</small></div>
+      </a>
 
-  <div class="workspace">
-    <div class="wrap">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Navigation">☰</button>
-          <a href="index.html" class="brand mobile-brand">
-            <div class="logo">✦</div>
-            <div>Tag Line <small>SEAMLESS ACCESS</small></div>
-          </a>
-        </div>
-        <div class="vibe-tagline">Find your people. Catch your vibe.</div>
-      </header>
+      <nav class="nav" id="navLinks"></nav>
 
-      <div class="sectionhead">
-        <div>
-          <h2>My Tickets &amp; Passes</h2>
-          <p>Your saved event tickets and reserved table passes. Tap any pass to view/print.</p>
-        </div>
+      <div class="sidebar-footer">Tag Line • Seamless Pass</div>
+    </aside>
+
+    <div class="workspace">
+      <div class="wrap">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Navigation">☰</button>
+            <a href="index.html" class="brand mobile-brand">
+              <div class="logo">✦</div>
+              <div>Tag Line <small>SEAMLESS ACCESS</small></div>
+            </a>
+          </div>
+          <span class="vibe-tagline">Seamless Pass. Your Scene.</span>
+        </header>
+
+        <section>
+          <div class="sectionhead">
+            <div>
+              <h2>My Event Tickets</h2>
+              <p>Present your pass reference code at the entrance or download your ticket image below.</p>
+            </div>
+          </div>
+
+          <div class="grid" id="ticketGrid"></div>
+        </section>
+
+        <div class="footer">Tag Line • Seamless Pass</div>
       </div>
-
-      <div class="ticket-list" id="ticketList"></div>
-
-      <div class="footer">Tag Line • Seamless Access</div>
     </div>
   </div>
-</div>
 
-<script src="./ticket.js"></script>
+  <script src="ticket.js"></script>
 </body>
 </html>
