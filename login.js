@@ -82,14 +82,14 @@ function renderNavbar() {
     nav.innerHTML = `
       <a href="index.html">Discover</a>
       <a href="organizer_dashboard.html">My Dashboard</a>
-      <a href="organizer.html">＋ Create Event</a>
+      <a href="organizer.html">Create Event</a>
       <a href="verify.html">Scan Tickets</a>
       <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name)})</a>
     `;
   } else {
     nav.innerHTML = `
       <a href="index.html">Discover</a>
-      <a href="tickets.html">My Tickets</a>
+      <a href="ticket.html">My Tickets</a>
       <a href="organizers.html">Organizers</a>
       <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name)})</a>
     `;
