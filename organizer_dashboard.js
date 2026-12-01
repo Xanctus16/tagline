@@ -131,7 +131,7 @@ async function renderSidebarAndProfile() {
       <div class="nav-group">
         <div class="nav-label">Host Tools</div>
         <a href="organizer_dashboard.html" class="active">📊 My Dashboard</a>
-        <a href="organizer.html">Create Event</a>
+        <a href="organizer.html">+ Create Event</a>
         <a href="verify.html">🔍 Scan Tickets</a>
       </div>
       <div class="nav-group">
