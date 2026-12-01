@@ -82,7 +82,7 @@ function renderNavbar() {
     nav.innerHTML = `
       <a href="index.html">Discover</a>
       <a href="organizer_dashboard.html">My Dashboard</a>
-      <a href="organizer.html">Create Event</a>
+      <a href="organizer.html">+ Create Event</a>
       <a href="verify.html">Scan Tickets</a>
       <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name)})</a>
     `;
