@@ -11,7 +11,9 @@
   --sidebar-w: 250px;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -30,9 +32,23 @@ a {
 
 button,
 input,
-select,
-textarea {
+select {
   font: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-weight: 750;
+  background: var(--accent);
+  color: #20120b;
+  transition: filter 0.2s, border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+button:hover {
+  filter: brightness(1.08);
 }
 
 /* App Shell: Left Sidebar + Main Workspace */
@@ -92,7 +108,11 @@ textarea {
 .nav-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+
+.nav-group + .nav-group {
+  margin-top: 12px;
 }
 
 .nav-label {
@@ -101,7 +121,7 @@ textarea {
   text-transform: uppercase;
   letter-spacing: 1.2px;
   color: #7c87ab;
-  padding: 0 10px 6px;
+  padding: 4px 10px 6px;
 }
 
 .nav a,
@@ -127,6 +147,7 @@ textarea {
   color: var(--text);
   background: var(--panel2);
   border-color: var(--line);
+  filter: none;
 }
 
 .nav a.active,
@@ -222,12 +243,12 @@ textarea {
   align-items: end;
   justify-content: space-between;
   gap: 12px;
-  margin: 16px 0 18px;
+  margin: 28px 0 14px;
 }
 
 .sectionhead h2 {
   margin: 0;
-  font-size: clamp(24px, 3.5vw, 30px);
+  font-size: 24px;
   letter-spacing: -0.7px;
 }
 
@@ -237,104 +258,101 @@ textarea {
   font-size: 13px;
 }
 
-.ticket-list {
+.grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 16px;
 }
 
-.ticket {
-  background: #fff;
-  color: #171827;
-  border-radius: 18px;
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
   padding: 20px;
-  max-width: 420px;
-  margin: 0;
-  position: relative;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.ticket:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 15px 35px rgba(255, 123, 54, 0.2);
-}
-
-.ticketlogo {
-  font-weight: 950;
-  color: #ea672f;
-  font-size: 12px;
-  margin-bottom: 8px;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
 }
 
-.ticket-title {
-  margin: 0 0 6px;
-  font-size: 19px;
+.card h3 {
+  margin: 0;
 }
 
-.ticket-meta {
-  margin: 12px 0 0;
-  color: #444;
-  font-size: 13.5px;
-  line-height: 1.65;
-}
-
-.badge {
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.badge.valid {
-  background: #e6f7f0;
-  color: #108a55;
-}
-
-.badge.used {
-  background: #ffebe6;
-  color: #d9381e;
-}
-
-.tier-badge {
-  display: inline-block;
-  background: #151b30;
-  color: #ff7b36;
-  padding: 4px 10px;
+.ticket-id {
+  font-family: monospace;
+  background: var(--panel2);
+  padding: 6px 12px;
   border-radius: 8px;
-  font-size: 12px;
+  border: 1px solid var(--line);
   font-weight: 800;
-  margin-top: 8px;
+  letter-spacing: 1px;
+  color: var(--accent);
+  display: inline-block;
+  width: fit-content;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tag {
+  display: inline-flex;
+  background: #17372f;
+  color: #b9ffe5;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  width: fit-content;
+}
+
+.tag.used {
+  background: #3b2c20;
+  color: #ffe0b8;
+}
+
+.download-btn {
+  margin-top: auto;
+  width: 100%;
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.download-btn:hover {
+  background: var(--accent);
+  color: #20120b;
+  border-color: var(--accent);
 }
 
 .empty {
-  padding: 32px;
+  padding: 40px;
   text-align: center;
   color: var(--muted);
   border: 1px dashed var(--line);
-  border-radius: 18px;
+  border-radius: 20px;
   grid-column: 1 / -1;
-}
-
-.empty-link {
-  color: var(--accent);
-  font-weight: 700;
 }
 
 .footer {
   color: #7782a4;
   font-size: 12px;
   text-align: center;
-  padding: 30px 0 10px;
+  padding: 40px 0 10px;
 }
 
-/* Toast Notification Styles */
+/* Toast Notification Banner */
 .cv-toast-container {
   position: fixed;
   top: 20px;
@@ -472,7 +490,7 @@ textarea {
   .wrap {
     padding: 13px;
   }
-  .ticket-list {
+  .grid {
     grid-template-columns: 1fr;
   }
   .vibe-tagline {
