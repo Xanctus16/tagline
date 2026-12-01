@@ -106,7 +106,7 @@ function renderSidebarNav() {
     <div class="nav-group">
       <div class="nav-label">Explore</div>
       <a href="index.html">✦ Discover</a>
-      <a href="tickets.html">🎟️ My Tickets</a>
+      <a href="ticket.html">🎟️ My Tickets</a>
       <a href="organizers.html">⭐ Organizers</a>
     </div>
     <div class="nav-group">
@@ -119,7 +119,7 @@ function renderSidebarNav() {
     <div class="nav-group">
       <div class="nav-label">Host Tools</div>
       <a href="organizer_dashboard.html">📊 My Dashboard</a>
-      <a href="organizer.html">＋ Create Event</a>
+      <a href="organizer.html">Create Event</a>
       <a href="verify.html" class="active">🔍 Scan Tickets</a>
     </div>
     <div class="nav-group">
