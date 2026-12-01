@@ -6,7 +6,6 @@
 <title>Tag Line — Login & Sign Up</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#0c1020;--panel:#151b30;--panel2:#1c2440;--text:#f4f6ff;--muted:#aeb8d4;--accent:#ff7b36;--line:#2b3454;--green:#61d6a4}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(circle at 80% 0,#25204d 0,transparent 35%),var(--bg);font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;justify-content:space-between}
 a{text-decoration:none;color:inherit}
@@ -98,12 +97,16 @@ button:hover,.btn:hover{filter:brightness(1.08)}
   .nav a { justify-content: center; padding: 12px; font-size: 14px; width: 100%; text-align: center; }
 }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tagline.css">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <a href="index.html" class="brand">
-      <div class="logo">✦</div>
+      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M13 6v12" stroke-dasharray="2 3"/></svg></div>
       <div>Tag Line <small>SEAMLESS ACCESS</small></div>
     </a>
     <button class="menu-toggle" id="menuToggle" aria-label="Toggle Navigation">☰</button>

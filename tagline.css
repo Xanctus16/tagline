@@ -1,0 +1,172 @@
+/* ==========================================================================
+   Tag Line, shared design layer: "Navy Night"
+   Navy #14213D · Cream #F4EDE0 · Coral #FF6B5B
+   Loaded by every page AFTER its own <style> block, so it wins ties.
+   Page-specific layout stays in each page; colours, type, buttons, forms,
+   nav, modals and toasts live here.
+   ========================================================================== */
+
+/* ---- Tokens (page level = navy ground) -------------------------------- */
+:root{
+  --bg:#14213D;
+  --panel:#1B2B50;
+  --panel2:#22345F;
+  --text:#F4EDE0;
+  --muted:#C9C6C0;
+  --line:#6B7FAE;
+  --accent:#FF6B5B;
+  --accent2:#FFB347;
+  --green:#7FD1AE;
+  --red:#FF8A80;
+  --blue:#7DB7FF;
+  --navy:#14213D;
+  --cream:#F4EDE0;
+  --coral:#FF6B5B;
+  --font-display:'Bricolage Grotesque',system-ui,sans-serif;
+  --font-body:'DM Sans',system-ui,-apple-system,sans-serif;
+}
+
+/* ---- Cream surfaces: inside these, the tokens flip to navy-on-cream ---- */
+.card,.box,.modalbox,.form-box,.auth-container,.scan-box,.profile-card,
+.stat-card,.org-card,.cv-toast{
+  --panel:#FFFBF3;
+  --panel2:#F4EDE0;
+  --text:#14213D;
+  --muted:#4A5066;
+  --line:rgba(20,33,61,.3);
+  --accent:#C23B2C;        /* coral darkened so coloured TEXT passes contrast on cream */
+  --green:#1E7A58;
+  --red:#B3261E;
+  background:var(--panel);
+  color:var(--text);
+  border:2px solid #14213D;
+}
+
+/* ---- Base ------------------------------------------------------------- */
+body{background:var(--bg);color:var(--text);font-family:var(--font-body)}
+h1,h2,h3{font-family:var(--font-display);letter-spacing:-.025em}
+.brand,.stat-card .num,.price{font-family:var(--font-display)}
+:focus-visible{outline:3px solid #FF6B5B;outline-offset:2px}
+::placeholder{color:var(--muted);opacity:1}
+
+/* ---- Brand + nav ------------------------------------------------------ */
+.brand{font-weight:800;letter-spacing:-.02em;color:var(--text)}
+.logo{width:38px;height:38px;border-radius:11px;background:#FF6B5B;color:#14213D;display:grid;place-items:center}
+.brand small{font-family:var(--font-body);color:var(--muted)}
+
+.nav a{color:var(--muted);border:2px solid transparent;border-radius:10px;font-weight:700;font-size:14px;padding:10px 14px;min-height:44px;display:inline-flex;align-items:center}
+.nav a:hover{color:var(--text);background:transparent;border-color:transparent;box-shadow:inset 0 -3px 0 rgba(244,237,224,.35)}
+.nav a.active{background:transparent;color:var(--text);border-color:transparent;box-shadow:inset 0 -3px 0 #FF6B5B}
+.nav a.logout-btn{background:#FF6B5B;color:#14213D;border-color:transparent;border-radius:999px;padding:10px 20px;box-shadow:none}
+.nav a.logout-btn:hover{background:#FF8274;box-shadow:none}
+.menu-toggle{background:transparent;border:2px solid var(--text);color:var(--text);border-radius:12px;min-height:44px;min-width:44px}
+@media(max-width:850px){
+  .nav{background:var(--panel);border:2px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .nav a{justify-content:center}
+  .nav a.active{box-shadow:inset 0 -3px 0 #FF6B5B}
+}
+
+/* ---- Buttons ---------------------------------------------------------- */
+button,.btn{background:#FF6B5B;color:#14213D;border-radius:999px;font-weight:700;min-height:44px;transition:background .15s}
+button:hover,.btn:hover{filter:none;background:#FF8274}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.secondary,.btn.secondary{background:transparent;color:var(--text);border:2px solid var(--text)}
+button.secondary:hover,.btn.secondary:hover{background:var(--text);color:var(--panel)}
+.close{background:transparent;color:var(--text);border:0;min-height:0;border-radius:0;padding:0 6px}
+.close:hover{background:transparent;color:var(--accent)}
+.download-btn{background:var(--panel2);color:var(--text);border:2px solid var(--text);border-radius:999px;min-height:44px;font-weight:700}
+.download-btn:hover{background:#FF6B5B;color:#14213D;border-color:#14213D}
+.tab-btn{min-height:40px;border-radius:999px}
+.tab-btn.active{background:var(--text);color:var(--panel)}
+.remove-tier{background:#FBE3E0;color:#B3261E;border:2px solid #B3261E;min-height:0;border-radius:12px}
+.remove-tier:hover{background:#F6CFCA}
+
+/* ---- Forms ------------------------------------------------------------ */
+.filters input,.filters select,.search-bar input,
+.field input,.field select,.field textarea{
+  background:var(--panel);color:var(--text);
+  border:2px solid var(--text);border-radius:14px;min-height:48px;
+}
+.field textarea{min-height:96px}
+.field input:focus,.field select:focus,.field textarea:focus,
+.filters input:focus,.filters select:focus,.search-bar input:focus{border-color:var(--text);box-shadow:0 0 0 4px #FF6B5B;outline:none}
+.field label{color:var(--muted);font-weight:700}
+.tier-builder{background:var(--panel2);border:2px dashed var(--line)}
+.notice{background:#DDF3E9;border:2px solid #1E5C42;color:#14452F}
+.notice.warning{background:#FFE8C2;border-color:#8A5A00;color:#5A3B00}
+.tabs{background:var(--panel2);border:2px solid var(--text);border-radius:999px}
+
+/* ---- Hero (home page) ------------------------------------------------- */
+.hero{background:transparent;border:0;border-radius:0;padding:36px 0 28px;gap:56px}
+.eyebrow{color:var(--accent);letter-spacing:.14em}
+.hero h1{font-weight:800;font-size:clamp(40px,7.5vw,84px);line-height:.98;letter-spacing:-.035em;margin:14px 0 20px}
+.hero p{color:var(--muted);font-size:18px;max-width:540px}
+
+/* Ticket-stub graphic */
+.hero-art{display:block;position:relative;overflow:visible;min-height:0;padding:0;background:#F4EDE0;color:#14213D;border-radius:24px;transform:rotate(-3deg);box-shadow:0 30px 60px rgba(0,0,0,.35);width:100%;max-width:360px;justify-self:center}
+body{overflow-x:clip}
+@media(max-width:520px){.hero-art{max-width:calc(100% - 14px);transform:rotate(-2deg)}}
+.hero-art div{background:none;padding:0;border-radius:0;font-weight:inherit}
+.hero-art .stub-main{padding:26px 26px 22px}
+.hero-art .stub-row{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.hero-art .stub-title{margin-top:16px;font-family:var(--font-display);font-weight:800;font-size:32px;line-height:1.02;letter-spacing:-.02em}
+.hero-art .stub-sub{margin-top:10px;font-size:15px;color:#4A5066;font-weight:500}
+.hero-art .stub-tear{position:relative;margin:0 20px;border-top:2px dashed rgba(20,33,61,.4)}
+.hero-art .stub-tear::before,.hero-art .stub-tear::after{content:'';position:absolute;top:-15px;width:28px;height:28px;border-radius:50%;background:#14213D}
+.hero-art .stub-tear::before{left:-34px}
+.hero-art .stub-tear::after{right:-34px}
+.hero-art .stub-foot{padding:18px 26px 24px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.hero-art .stub-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;font-weight:700;letter-spacing:.06em}
+.hero-art .stub-bars{width:110px;height:42px;background:repeating-linear-gradient(90deg,#14213D 0 3px,transparent 3px 5px,#14213D 5px 6px,transparent 6px 10px)}
+
+/* ---- Section heads, cards, tags -------------------------------------- */
+.sectionhead h2{font-weight:800;font-size:clamp(26px,4vw,36px)}
+.sectionhead p{color:var(--muted)}
+.card{border-radius:22px}
+.card h3{font-weight:800;letter-spacing:-.02em}
+.cardfoot{border-top:2px dashed var(--line);padding-top:12px}
+.price{font-weight:800}
+
+.poster{border-bottom:2px solid #14213D;background:#FF6B5B;color:#14213D}
+.poster span{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;text-shadow:none}
+.grid>.card:nth-child(3n+2) .poster{background:#2B3F6E;color:#F4EDE0}
+.grid>.card:nth-child(3n) .poster{background:#E9DCC3;color:#14213D}
+
+.tag{background:var(--panel2);color:var(--text);border:1.5px solid var(--text);font-weight:700}
+.tag.active-tag{background:#FF6B5B;color:#14213D;border-color:#14213D}
+.tag.past-tag,.tag.used{background:transparent;color:var(--muted);border:1.5px dashed var(--muted)}
+
+.empty{border:2px dashed var(--line);color:var(--muted)}
+.footer{color:var(--muted)}
+
+/* ---- Avatars + badges ------------------------------------------------- */
+.avatar,.profile-avatar{background:#FF6B5B;color:#14213D;box-shadow:none}
+.avatar{border:3px solid #14213D}
+.badge-verified,.verified-badge{background:transparent;color:var(--green);border:1.5px solid var(--green);font-weight:700}
+.badge-campus{background:var(--panel2);color:var(--text);border:2px solid var(--text);box-shadow:none}
+.badge-campus-icon{background:#FF6B5B;color:#14213D}
+.stat-card .num{color:var(--accent)}
+.org-card:hover{border-color:#14213D;box-shadow:0 10px 24px rgba(20,33,61,.18)}
+.event-mini-card{background:var(--panel2);border:2px solid var(--line)}
+.ticket-id{background:var(--panel2);border:2px solid var(--line);color:var(--accent)}
+
+/* ---- Tickets (ticket.html + verify.html) ------------------------------ */
+.ticket{background:#FFFBF3;color:#14213D;border:2px solid #14213D;box-shadow:none;border-radius:20px}
+.ticket:hover{box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.ticketlogo{color:#C23B2C}
+.badge.valid{background:#DDF3E9;color:#1E5C42}
+.badge.used{background:#FBE3E0;color:#B3261E}
+.tier-badge{background:#FF6B5B;color:#14213D;font-weight:700}
+.result{background:var(--panel2);border:2px solid var(--text)}
+
+/* ---- Modals ----------------------------------------------------------- */
+.modal{background:rgba(10,16,32,.82)}
+.modalbox{border-radius:24px}
+
+/* ---- Toasts ----------------------------------------------------------- */
+.cv-toast{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.cv-toast-icon{background:var(--panel2);border:2px solid var(--text)}
+.cv-toast-tag{color:var(--green);letter-spacing:.08em}
+.cv-toast-tag::after{box-shadow:none}
+.cv-toast-title{color:var(--text)}
+.cv-toast-close{background:transparent;color:var(--muted);min-height:0;border-radius:0}
