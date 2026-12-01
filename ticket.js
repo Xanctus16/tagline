@@ -1,3 +1,21 @@
+const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[m]));
+}
+
+function escAttr(s) {
+  return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
 // Mobile Sidebar Drawer Toggle
 const menuToggle = document.getElementById('menuToggle');
 const sidebarEl = document.getElementById('sidebar');
@@ -19,36 +37,6 @@ if (menuToggle) {
 
 if (drawerBackdrop) {
   drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
-}
-
-// 1. Route Security Check
-let user = null;
-try {
-  user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-} catch (e) {
-  user = null;
-}
-
-if (!user) {
-  window.location.href = 'login.html';
-}
-
-const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, m => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[m]));
-}
-
-function escAttr(s) {
-  return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
 function showToast(badgeText, title, icon = '✦') {
@@ -82,22 +70,23 @@ function showToast(badgeText, title, icon = '✦') {
   }, 5000);
 }
 
-const pendingToast = JSON.parse(sessionStorage.getItem('cv_flash_toast') || 'null');
-if (pendingToast) {
-  showToast(pendingToast.tag, pendingToast.msg, pendingToast.icon);
-  sessionStorage.removeItem('cv_flash_toast');
-}
-
-function goToCategory(catValue) {
+function goToCategory(categoryName) {
   setDrawerOpen(false);
-  window.location.href = `index.html?category=${encodeURIComponent(catValue)}#discover`;
+  window.location.href = `index.html?category=${encodeURIComponent(categoryName)}`;
 }
 
-function renderSidebarNav() {
-  const nav = document.getElementById('navLinks');
-  if (!nav || !user) return;
+function renderNavbar() {
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
+  } catch (e) {
+    user = null;
+  }
 
-  const isOrganizer = user.role === 'organizer' || user.is_organizer === true;
+  const nav = document.getElementById('navLinks');
+  if (!nav) return;
+
+  const isOrganizer = Boolean(user && (user.role === 'organizer' || user.is_organizer === true));
   const categoryShortcuts = `
     <div class="nav-group">
       <div class="nav-label">Vibes &amp; Categories</div>
@@ -107,6 +96,21 @@ function renderSidebarNav() {
       <button type="button" class="side-link" onclick="goToCategory('Campus Carnival')">🎪 Campus Carnival</button>
     </div>
   `;
+
+  if (!user) {
+    nav.innerHTML = `
+      <div class="nav-group">
+        <div class="nav-label">Explore</div>
+        <a href="index.html">✦ Discover</a>
+      </div>
+      ${categoryShortcuts}
+      <div class="nav-group">
+        <div class="nav-label">Account</div>
+        <a href="login.html" class="logout-btn">🔐 Login / Sign Up</a>
+      </div>
+    `;
+    return;
+  }
 
   const hostSection = isOrganizer ? `
     <div class="nav-group">
@@ -121,14 +125,14 @@ function renderSidebarNav() {
     <div class="nav-group">
       <div class="nav-label">Explore</div>
       <a href="index.html">✦ Discover</a>
-      <a href="tickets.html" class="active">🎟️ My Tickets</a>
+      <a href="ticket.html" class="active">🎟️ My Tickets</a>
       <a href="organizers.html">⭐ Organizers</a>
     </div>
     ${categoryShortcuts}
     ${hostSection}
     <div class="nav-group">
       <div class="nav-label">Account</div>
-      <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name || 'User')})</a>
+      <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname)})</a>
     </div>
   `;
 }
@@ -141,108 +145,103 @@ function logout() {
     msg: 'Logged out successfully.',
     icon: '🔒'
   }));
-  window.location.href = 'index.html';
+  window.location.href = 'login.html';
 }
 
-function niceDate(d) {
-  if (!d) return 'Date TBA';
-  return new Date(d + 'T12:00:00').toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function money(n) {
-  return Number(n) === 0 ? 'Free' : '₦' + Number(n).toLocaleString('en-NG');
-}
-
-function ticketBelongsToUser(ticket, currentUser) {
-  if (!currentUser || !ticket) return false;
-  if (ticket.user_id && currentUser.id) {
-    return String(ticket.user_id) === String(currentUser.id);
-  }
-  if (ticket.user_email && currentUser.email) {
-    return String(ticket.user_email).toLowerCase() === String(currentUser.email).toLowerCase();
-  }
-  return false;
-}
-
-function openTicketPass(ticketId) {
-  window.location.href = 'ticket.html?id=' + encodeURIComponent(ticketId);
-}
-
-async function renderTickets() {
-  const box = document.getElementById('ticketList');
-  if (!box || !user) return;
-  box.innerHTML = '<div class="empty">Loading your passes...</div>';
-
-  const params = new URLSearchParams(window.location.search);
-  const requestedId = params.get('id');
-
-  const rawLocal = JSON.parse(localStorage.getItem('cv_tickets') || '[]');
-  const localTickets = Array.isArray(rawLocal) ? rawLocal.filter(t => ticketBelongsToUser(t, user)) : [];
-
-  let dbTickets = [];
-  if (user && user.id) {
-    let query = supabaseClient
-      .from('tickets')
-      .select('*, events(*)')
-      .eq('user_id', user.id);
-
-    if (requestedId) {
-      query = query.eq('id', requestedId);
-    }
-
-    const { data, error } = await query;
-
-    if (!error && data) {
-      dbTickets = data
-        .filter(t => !t.user_id || String(t.user_id) === String(user.id))
-        .map(t => ({
-          id: t.id,
-          user_id: t.user_id,
-          name: t.events ? t.events.name : (t.tier_name ? `Event Pass (${t.tier_name})` : 'Event Pass'),
-          date: t.events ? t.events.date : '',
-          venue: t.events ? t.events.venue : 'Venue TBA',
-          campus: t.events ? t.events.campus : '',
-          tier_name: t.tier_name || 'Regular Pass',
-          price: t.price || 0,
-          status: t.status || 'valid'
-        }));
-    }
+async function loadUserTickets() {
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
+  } catch (e) {
+    user = null;
   }
 
-  const combinedMap = new Map();
-  localTickets.forEach(t => combinedMap.set(t.id, t));
-  dbTickets.forEach(t => combinedMap.set(t.id, t));
-
-  let finalTickets = Array.from(combinedMap.values());
-  if (requestedId) {
-    finalTickets = finalTickets.filter(t => String(t.id) === String(requestedId));
-  }
-
-  if (!finalTickets.length) {
-    box.innerHTML = '<div class="empty">No passes or tables booked yet. Check out events on the <a href="index.html" class="empty-link">Discover</a> page!</div>';
+  if (!user) {
+    window.location.href = 'login.html';
     return;
   }
 
-  box.innerHTML = finalTickets.slice().reverse().map(t => `
-    <div class="ticket" onclick="openTicketPass('${esc(escAttr(t.id))}')">
-      <div class="ticketlogo">
-        <span>TAGLINE / ENTRY PASS</span>
-        <span class="badge ${t.status === 'used' ? 'used' : 'valid'}">${t.status === 'used' ? 'USED' : 'VALID'}</span>
+  const grid = document.getElementById('ticketGrid');
+  if (!grid) return;
+  grid.innerHTML = '<div class="empty">Loading your tickets...</div>';
+
+  // Query Supabase tickets strictly for current user ID
+  const { data: remoteTickets, error } = await supabaseClient
+    .from('tickets')
+    .select('*, events(*)')
+    .eq('user_id', user.id);
+
+  // Strict filter on localStorage backup
+  let localTickets = [];
+  try {
+    localTickets = JSON.parse(localStorage.getItem('cv_tickets') || '[]');
+  } catch (e) {
+    localTickets = [];
+  }
+  const userLocalTickets = localTickets.filter(t => String(t.user_id) === String(user.id));
+
+  const allTickets = (!error && remoteTickets && remoteTickets.length > 0)
+    ? remoteTickets
+    : userLocalTickets;
+
+  grid.innerHTML = '';
+
+  if (!allTickets.length) {
+    grid.innerHTML = `<div class="empty">You have not booked any event passes yet.<br><br><a href="index.html"><button type="button">Explore Events</button></a></div>`;
+    return;
+  }
+
+  allTickets.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = `ticketCard-${esc(t.id)}`;
+    const eventName = t.events?.name || t.name || 'Campus Event';
+    const eventCampus = t.events?.campus || t.campus || 'Main Campus';
+    const eventVenue = t.events?.venue || t.venue || 'Campus Center';
+    const statusClass = t.status === 'used' ? 'used' : '';
+
+    card.innerHTML = `
+      <div class="ticket-id">🎟️ ${esc(t.id)}</div>
+      <h3>${esc(eventName)}</h3>
+      <div class="meta">
+        <span>📅 Date: ${esc(t.events?.date || t.date || 'Date not specified')}</span>
+        <span>📍 Venue: ${esc(eventVenue)}</span>
+        <span>🎓 Campus: ${esc(eventCampus)}</span>
       </div>
-      <h2 class="ticket-title">${esc(t.name)}</h2>
-      <div class="tier-badge">🏷️ ${esc(t.tier_name || 'Regular Pass')} • ${money(t.price || 0)}</div>
-      <p class="ticket-meta">
-        📅 ${niceDate(t.date)}<br>
-        📍 ${esc(t.venue)}<br>
-        🎓 ${esc(t.campus)}<br>
-        Reference Code: <strong>${esc(t.id)}</strong>
-      </p>
-    </div>`).join('');
+      <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : 'VALID ENTRY PASS'}</div>
+      <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">📥 Download Pass Image</button>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function downloadTicketImage(ticketId) {
+  const cardEl = document.getElementById(`ticketCard-${ticketId}`);
+  if (!cardEl) return;
+
+  showToast('PREPARING DOWNLOAD', 'Generating pass image...', '📥');
+
+  const downloadBtn = cardEl.querySelector('.download-btn');
+  if (downloadBtn) downloadBtn.style.display = 'none';
+
+  html2canvas(cardEl, { scale: 3, backgroundColor: '#151b30' }).then(canvas => {
+    if (downloadBtn) downloadBtn.style.display = 'block';
+
+    const link = document.createElement('a');
+    link.download = `TagLine-Pass-${ticketId}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+
+    showToast('DOWNLOAD COMPLETE', 'Pass image saved to your device!', '✅');
+  }).catch(() => {
+    if (downloadBtn) downloadBtn.style.display = 'block';
+    showToast('DOWNLOAD ERROR', 'Failed to generate image.', '⚠️');
+  });
 }
 
 window.goToCategory = goToCategory;
 window.logout = logout;
-window.openTicketPass = openTicketPass;
+window.downloadTicketImage = downloadTicketImage;
 
-renderSidebarNav();
-renderTickets();
+renderNavbar();
+loadUserTickets();
