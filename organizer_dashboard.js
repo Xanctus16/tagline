@@ -1,0 +1,260 @@
+const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Mobile Sidebar Drawer Toggle
+const menuToggle = document.getElementById('menuToggle');
+const sidebarEl = document.getElementById('sidebar');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+
+function setDrawerOpen(open) {
+  if (!sidebarEl || !drawerBackdrop || !menuToggle) return;
+  sidebarEl.classList.toggle('active', open);
+  drawerBackdrop.classList.toggle('active', open);
+  menuToggle.textContent = open ? '✕' : '☰';
+}
+
+if (menuToggle) {
+  menuToggle.addEventListener('click', () => {
+    const isOpen = sidebarEl?.classList.contains('active');
+    setDrawerOpen(!isOpen);
+  });
+}
+
+if (drawerBackdrop) {
+  drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[m]));
+}
+
+function money(n) {
+  return Number(n) === 0 ? 'Free' : '₦' + Number(n).toLocaleString('en-NG');
+}
+
+function showToast(badgeText, title, icon = '✦') {
+  let container = document.getElementById('toastContainer');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'cv-toast-container';
+    document.body.appendChild(container);
+  }
+
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const toast = document.createElement('div');
+  toast.className = 'cv-toast';
+
+  toast.innerHTML = `
+    <div class="cv-toast-icon">${esc(icon)}</div>
+    <div class="cv-toast-content">
+      <div class="cv-toast-tag">${esc(badgeText)}</div>
+      <div class="cv-toast-title">${esc(title)}</div>
+      <div class="cv-toast-time">${esc(now)}</div>
+    </div>
+    <button type="button" class="cv-toast-close" onclick="this.parentElement.remove()">×</button>
+  `;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.animation = 'slideOut 0.3s forwards';
+    setTimeout(() => toast.remove(), 300);
+  }, 5000);
+}
+
+const pendingToast = JSON.parse(sessionStorage.getItem('cv_flash_toast') || 'null');
+if (pendingToast) {
+  showToast(pendingToast.tag, pendingToast.msg, pendingToast.icon);
+  sessionStorage.removeItem('cv_flash_toast');
+}
+
+function isPastEvent(eventDateStr) {
+  if (!eventDateStr) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const eventDate = new Date(eventDateStr + 'T23:59:59');
+  return eventDate < today;
+}
+
+function goToCategory(catValue) {
+  setDrawerOpen(false);
+  window.location.href = `index.html?category=${encodeURIComponent(catValue)}#discover`;
+}
+
+async function renderSidebarAndProfile() {
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
+  } catch (e) {
+    user = null;
+  }
+
+  const isOrganizer = user && (user.role === 'organizer' || user.is_organizer === true);
+  if (!user || !isOrganizer) {
+    sessionStorage.setItem('cv_flash_toast', JSON.stringify({
+      tag: 'ACCESS RESTRICTED',
+      msg: 'Organizer account required to access dashboard.',
+      icon: '🔐'
+    }));
+    window.location.href = 'login.html';
+    return;
+  }
+
+  const nav = document.getElementById('navLinks');
+  if (nav) {
+    const categoryShortcuts = `
+      <div class="nav-group">
+        <div class="nav-label">Vibes &amp; Categories</div>
+        <button type="button" class="side-link" onclick="goToCategory('Music & Nightlife')">🎵 Music &amp; Nightlife</button>
+        <button type="button" class="side-link" onclick="goToCategory('Comedy')">🎤 Comedy</button>
+        <button type="button" class="side-link" onclick="goToCategory('Game Fest/Tournament')">🎮 Gaming</button>
+        <button type="button" class="side-link" onclick="goToCategory('Campus Carnival')">🎪 Campus Carnival</button>
+      </div>
+    `;
+
+    nav.innerHTML = `
+      <div class="nav-group">
+        <div class="nav-label">Explore</div>
+        <a href="index.html">✦ Discover</a>
+        <a href="tickets.html">🎟️ My Tickets</a>
+        <a href="organizers.html">⭐ Organizers</a>
+      </div>
+      ${categoryShortcuts}
+      <div class="nav-group">
+        <div class="nav-label">Host Tools</div>
+        <a href="organizer_dashboard.html" class="active">📊 My Dashboard</a>
+        <a href="organizer.html">＋ Create Event</a>
+        <a href="verify.html">🔍 Scan Tickets</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Account</div>
+        <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name || 'Organizer')})</a>
+      </div>
+    `;
+  }
+
+  // Populate Profile Card Details
+  const nickname = user.nickname || user.name || 'Organizer Host';
+  const initial = nickname.charAt(0).toUpperCase();
+
+  let dynamicEmail = user.email || '';
+  if (!dynamicEmail || dynamicEmail.includes('@campusvibe.local') || dynamicEmail.includes('@tagline.local')) {
+    const { data: authData } = await supabaseClient.auth.getUser();
+    if (authData?.user?.email) {
+      dynamicEmail = authData.user.email;
+      user.email = dynamicEmail;
+      localStorage.setItem('cv_user', JSON.stringify(user));
+    }
+  }
+
+  if (!dynamicEmail || dynamicEmail.includes('@campusvibe.local') || dynamicEmail.includes('@tagline.local')) {
+    dynamicEmail = user.phone ? `Phone: ${user.phone}` : `${nickname.toLowerCase()}@tagline.com`;
+  }
+
+  document.getElementById('profAvatar').textContent = initial;
+  document.getElementById('profNickname').textContent = nickname;
+  document.getElementById('profEmail').textContent = dynamicEmail;
+  document.getElementById('profCampusText').textContent = user.campus || 'SDU, Ozoro';
+}
+
+function logout() {
+  localStorage.removeItem('cv_user');
+  supabaseClient.auth.signOut();
+  sessionStorage.setItem('cv_flash_toast', JSON.stringify({
+    tag: 'AUTHENTICATION',
+    msg: 'Logged out successfully.',
+    icon: '🔒'
+  }));
+  window.location.href = 'login.html';
+}
+
+async function loadDashboard() {
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
+  } catch (e) {}
+
+  const isOrganizer = user && (user.role === 'organizer' || user.is_organizer === true);
+  if (!user || !isOrganizer) return;
+
+  const grid = document.getElementById('myEventsGrid');
+  grid.innerHTML = '<div class="empty">Loading your managed events...</div>';
+
+  const orgIdentifier = (user.nickname || user.name || '').toLowerCase();
+
+  const { data: allEvents, error } = await supabaseClient
+    .from('events')
+    .select('*');
+
+  if (error) {
+    grid.innerHTML = `<div class="empty">Error fetching events: ${esc(error.message)}</div>`;
+    return;
+  }
+
+  const myEvents = (allEvents || []).filter(e => String(e.organizer || '').toLowerCase() === orgIdentifier);
+
+  grid.innerHTML = '';
+
+  if (!myEvents.length) {
+    grid.innerHTML = `<div class="empty">You have not created any events yet.<br><br><a href="organizer.html"><button type="button">＋ Host Your First Event</button></a></div>`;
+    document.getElementById('statEvents').textContent = '0';
+    document.getElementById('statTickets').textContent = '0';
+    document.getElementById('statRevenue').textContent = '₦0';
+    return;
+  }
+
+  const eventIds = myEvents.map(e => String(e.id));
+  const { data: allTickets } = await supabaseClient.from('tickets').select('*').in('event_id', eventIds);
+
+  const myTickets = (allTickets || []).filter(t => eventIds.includes(String(t.event_id)));
+
+  let totalRevenue = 0;
+  myTickets.forEach(t => {
+    const matchEv = myEvents.find(e => String(e.id) === String(t.event_id));
+    if (matchEv) {
+      totalRevenue += Number(t.price ?? matchEv.price ?? 0);
+    }
+  });
+
+  document.getElementById('statEvents').textContent = myEvents.length;
+  document.getElementById('statTickets').textContent = myTickets.length;
+  document.getElementById('statRevenue').textContent = money(totalRevenue);
+
+  myEvents.forEach(e => {
+    const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;
+    const isPast = isPastEvent(e.date);
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    card.innerHTML = `
+      <h3>${esc(e.name)}</h3>
+      <div class="meta">
+        <span>📍 Venue: ${esc(e.venue)}</span>
+        <span>🎓 Campus: ${esc(e.campus)}</span>
+        <span>📅 Date: ${esc(e.date)}</span>
+        <span>🏷️ Category: ${esc(e.category)}</span>
+        <span>🎟️ Price: ${money(e.price)}</span>
+        <span>👥 Passes Booked: <strong>${esc(ticketCount)}</strong></span>
+      </div>
+      <div class="tag ${isPast ? 'past-tag' : 'active-tag'}">${isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
+      <div class="card-actions">
+        <a href="verify.html"><button type="button">${isPast ? 'Check Past Passes' : 'Scan Pass Codes'}</button></a>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+window.goToCategory = goToCategory;
+window.logout = logout;
+
+renderSidebarAndProfile();
+loadDashboard();

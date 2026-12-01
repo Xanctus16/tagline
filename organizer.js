@@ -1,0 +1,242 @@
+const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Mobile Sidebar Drawer Toggle
+const menuToggle = document.getElementById('menuToggle');
+const sidebarEl = document.getElementById('sidebar');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+
+function setDrawerOpen(open) {
+  if (!sidebarEl || !drawerBackdrop || !menuToggle) return;
+  sidebarEl.classList.toggle('active', open);
+  drawerBackdrop.classList.toggle('active', open);
+  menuToggle.textContent = open ? '✕' : '☰';
+}
+
+if (menuToggle) {
+  menuToggle.addEventListener('click', () => {
+    const isOpen = sidebarEl?.classList.contains('active');
+    setDrawerOpen(!isOpen);
+  });
+}
+
+if (drawerBackdrop) {
+  drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[m]));
+}
+
+// Ticket & Table Tier Options
+const tierOptions = [
+  'Regular Pass',
+  'VIP / Premium Pass',
+  'Table for 4',
+  'Table for 5',
+  'Table for 6',
+  'Table for 7',
+  'Table for 8',
+  'Table for 9',
+  'Table for 10'
+];
+
+function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0) {
+  const container = document.getElementById('tierContainer');
+  if (!container) return;
+
+  const div = document.createElement('div');
+  div.className = 'tier-row';
+
+  const optionsHTML = tierOptions
+    .map(opt => `<option value="${esc(opt)}" ${opt === defaultType ? 'selected' : ''}>${esc(opt)}</option>`)
+    .join('');
+
+  div.innerHTML = `
+    <select class="tier-type" required>${optionsHTML}</select>
+    <input type="number" class="tier-price" placeholder="Price (₦) - 0 for Free" min="0" value="${esc(defaultPrice)}" required>
+    <button type="button" class="remove-tier" onclick="this.parentElement.remove()" title="Remove Tier">✕</button>
+  `;
+  container.appendChild(div);
+}
+
+// Pre-populate initial Regular Pass row
+addTierRow('Regular Pass', 0);
+
+function showToast(badgeText, title, icon = '✦') {
+  let container = document.getElementById('toastContainer');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'cv-toast-container';
+    document.body.appendChild(container);
+  }
+
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const toast = document.createElement('div');
+  toast.className = 'cv-toast';
+
+  toast.innerHTML = `
+    <div class="cv-toast-icon">${esc(icon)}</div>
+    <div class="cv-toast-content">
+      <div class="cv-toast-tag">${esc(badgeText)}</div>
+      <div class="cv-toast-title">${esc(title)}</div>
+      <div class="cv-toast-time">${esc(now)}</div>
+    </div>
+    <button type="button" class="cv-toast-close" onclick="this.parentElement.remove()">×</button>
+  `;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.animation = 'slideOut 0.3s forwards';
+    setTimeout(() => toast.remove(), 300);
+  }, 5000);
+}
+
+const pendingToast = JSON.parse(sessionStorage.getItem('cv_flash_toast') || 'null');
+if (pendingToast) {
+  showToast(pendingToast.tag, pendingToast.msg, pendingToast.icon);
+  sessionStorage.removeItem('cv_flash_toast');
+}
+
+function goToCategory(catValue) {
+  setDrawerOpen(false);
+  window.location.href = `index.html?category=${encodeURIComponent(catValue)}#discover`;
+}
+
+function renderSidebarNav() {
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
+  } catch (e) {
+    user = null;
+  }
+
+  const isOrganizer = user && (user.role === 'organizer' || user.is_organizer === true);
+  if (!user || !isOrganizer) {
+    sessionStorage.setItem('cv_flash_toast', JSON.stringify({
+      tag: 'ACCESS RESTRICTED',
+      msg: 'Organizer access required.',
+      icon: '🔐'
+    }));
+    window.location.href = 'login.html';
+    return;
+  }
+
+  const nav = document.getElementById('navLinks');
+  if (!nav) return;
+
+  const categoryShortcuts = `
+    <div class="nav-group">
+      <div class="nav-label">Vibes &amp; Categories</div>
+      <button type="button" class="side-link" onclick="goToCategory('Music & Nightlife')">🎵 Music &amp; Nightlife</button>
+      <button type="button" class="side-link" onclick="goToCategory('Comedy')">🎤 Comedy</button>
+      <button type="button" class="side-link" onclick="goToCategory('Game Fest/Tournament')">🎮 Gaming</button>
+      <button type="button" class="side-link" onclick="goToCategory('Campus Carnival')">🎪 Campus Carnival</button>
+    </div>
+  `;
+
+  nav.innerHTML = `
+    <div class="nav-group">
+      <div class="nav-label">Explore</div>
+      <a href="index.html">✦ Discover</a>
+      <a href="tickets.html">🎟️ My Tickets</a>
+      <a href="organizers.html">⭐ Organizers</a>
+    </div>
+    ${categoryShortcuts}
+    <div class="nav-group">
+      <div class="nav-label">Host Tools</div>
+      <a href="organizer_dashboard.html">📊 My Dashboard</a>
+      <a href="organizer.html" class="active">＋ Create Event</a>
+      <a href="verify.html">🔍 Scan Tickets</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Account</div>
+      <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name || 'Organizer')})</a>
+    </div>
+  `;
+}
+
+function logout() {
+  localStorage.removeItem('cv_user');
+  supabaseClient.auth.signOut();
+  sessionStorage.setItem('cv_flash_toast', JSON.stringify({
+    tag: 'AUTHENTICATION',
+    msg: 'Logged out successfully.',
+    icon: '🔒'
+  }));
+  window.location.href = 'login.html';
+}
+
+document.getElementById('createEventForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
+  } catch (err) {
+    user = null;
+  }
+
+  const name = document.getElementById('eventName').value.trim();
+  const campus = document.getElementById('eventCampus').value;
+  const venue = document.getElementById('eventVenue').value.trim();
+  const date = document.getElementById('eventDate').value;
+  const category = document.getElementById('eventCategory').value;
+  const desc = document.getElementById('eventDesc').value.trim();
+
+  // Extract tiers & calculate baseline starting price
+  const typeElements = document.querySelectorAll('.tier-type');
+  const priceElements = document.querySelectorAll('.tier-price');
+  const tiers = [];
+  let minPrice = Infinity;
+
+  typeElements.forEach((el, index) => {
+    const typeName = el.value;
+    const tierPrice = Number(priceElements[index].value) || 0;
+    tiers.push({ name: typeName, price: tierPrice });
+    if (tierPrice < minPrice) minPrice = tierPrice;
+  });
+
+  if (minPrice === Infinity) minPrice = 0;
+
+  const { error } = await supabaseClient.from('events').insert([
+    {
+      name,
+      campus,
+      venue,
+      date,
+      category,
+      price: minPrice,
+      tiers,
+      desc,
+      organizer: user?.nickname || user?.name || 'Host'
+    }
+  ]);
+
+  if (error) {
+    showToast('ERROR CREATING EVENT', error.message, '⚠️');
+    return;
+  }
+
+  sessionStorage.setItem('cv_flash_toast', JSON.stringify({
+    tag: 'EVENT CREATED',
+    msg: `"${name}" is now live on the discover feed!`,
+    icon: '🎉'
+  }));
+
+  window.location.href = 'index.html';
+});
+
+window.goToCategory = goToCategory;
+window.addTierRow = addTierRow;
+window.logout = logout;
+
+renderSidebarNav();
