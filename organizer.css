@@ -5,12 +5,15 @@
   --text: #f4f6ff;
   --muted: #aeb8d4;
   --accent: #ff7b36;
+  --accent2: #8c7bff;
   --green: #61d6a4;
   --line: #2b3454;
   --sidebar-w: 250px;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -115,7 +118,11 @@ button:hover,
 .nav-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+
+.nav-group + .nav-group {
+  margin-top: 12px;
 }
 
 .nav-label {
@@ -124,7 +131,7 @@ button:hover,
   text-transform: uppercase;
   letter-spacing: 1.2px;
   color: #7c87ab;
-  padding: 0 10px 6px;
+  padding: 4px 10px 6px;
 }
 
 .nav a,

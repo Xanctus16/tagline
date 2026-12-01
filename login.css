@@ -5,11 +5,14 @@
   --text: #f4f6ff;
   --muted: #aeb8d4;
   --accent: #ff7b36;
+  --accent2: #8c7bff;
   --line: #2b3454;
   --green: #61d6a4;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -31,7 +34,8 @@ a {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -46,7 +50,7 @@ button,
   color: #20120b;
   display: inline-block;
   width: 100%;
-  transition: filter 0.2s;
+  transition: filter 0.2s, border-color 0.2s, background 0.2s;
 }
 
 button:hover,
@@ -90,6 +94,7 @@ button:hover,
   place-items: center;
   color: #261306;
   font-size: 21px;
+  flex-shrink: 0;
 }
 
 .brand small {
