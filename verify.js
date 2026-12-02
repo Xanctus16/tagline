@@ -269,6 +269,123 @@ if (verifyForm) {
   });
 }
 
+// ---- QR camera scanner (html5-qrcode is loaded only when the button is tapped) ----
+const SCAN_LIB_URL = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+const SCAN_LABEL_IDLE = '📷 Scan QR code with camera';
+const scanToggle = document.getElementById('scanToggle');
+const qrReaderEl = document.getElementById('qrReader');
+const scanMsg = document.getElementById('scanMsg');
+let qrScanner = null;
+let scanning = false;
+let scannerBusy = false;
+let lastBadScan = { text: '', at: 0 };
+
+function setScanMsg(text) {
+  if (scanMsg) scanMsg.textContent = text || '';
+}
+
+function loadScanLib() {
+  if (window.Html5Qrcode) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = SCAN_LIB_URL;
+    s.onload = () => (window.Html5Qrcode ? resolve() : reject(new Error('The scanner failed to start. Type the code instead.')));
+    s.onerror = () => reject(new Error('Could not load the scanner. Check your connection, or type the code instead.'));
+    document.head.appendChild(s);
+  });
+}
+
+// Pass codes look like TL-ABCD2345 (older ones are shorter). Anything else is not ours.
+function codeFromQrText(text) {
+  const m = String(text || '').toUpperCase().match(/\bTL-[A-Z0-9]{4,12}\b/);
+  return m ? m[0] : null;
+}
+
+async function stopScanner(label) {
+  if (qrScanner && scanning) {
+    try { await qrScanner.stop(); } catch (e) { /* already stopped */ }
+  }
+  if (qrScanner) {
+    try { qrScanner.clear(); } catch (e) { /* nothing to clear */ }
+  }
+  scanning = false;
+  qrReaderEl.hidden = true;
+  scanToggle.textContent = label || SCAN_LABEL_IDLE;
+}
+
+function submitVerifyForm() {
+  if (verifyForm.requestSubmit) verifyForm.requestSubmit();
+  else verifyForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+}
+
+let handlingScan = false;
+async function onScanSuccess(text) {
+  const code = codeFromQrText(text);
+  if (!code) {
+    const now = Date.now();
+    if (text !== lastBadScan.text || now - lastBadScan.at > 3000) {
+      lastBadScan = { text, at: now };
+      setScanMsg('That QR code is not a Tag Line pass. Keep scanning, or type the code.');
+    }
+    return;
+  }
+  if (handlingScan) return;     // the camera reports the same code many times per second
+  handlingScan = true;
+  try {
+    document.getElementById('ticketCode').value = code;
+    setScanMsg('Scanned ' + code);
+    await stopScanner('📷 Scan next pass');
+    submitVerifyForm();
+  } finally {
+    handlingScan = false;
+  }
+}
+
+async function startScanner() {
+  if (!window.isSecureContext) {
+    setScanMsg('The camera only works on a secure (https) page. Type the code instead.');
+    return;
+  }
+  setScanMsg('Starting camera…');
+  try {
+    await loadScanLib();
+  } catch (err) {
+    setScanMsg(err.message);
+    return;
+  }
+  document.getElementById('verifyResult').style.display = 'none';
+  qrReaderEl.hidden = false;
+  qrScanner = new Html5Qrcode('qrReader');
+  try {
+    await qrScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } },
+      onScanSuccess,
+      () => {}
+    );
+    scanning = true;
+    scanToggle.textContent = '✕ Stop camera';
+    setScanMsg('Point the camera at the ticket QR code.');
+  } catch (err) {
+    console.error('Camera start failed:', err);
+    await stopScanner();
+    setScanMsg('Could not open the camera. Allow camera access in your browser, or type the code instead.');
+  }
+}
+
+if (scanToggle) {
+  scanToggle.addEventListener('click', async () => {
+    if (scannerBusy) return;
+    scannerBusy = true;
+    try {
+      if (scanning) { await stopScanner(); setScanMsg(''); }
+      else await startScanner();
+    } finally {
+      scannerBusy = false;
+    }
+  });
+}
+
 window.goToCategory = goToCategory;
 window.logout = logout;
 

@@ -183,7 +183,6 @@
     var scale = Math.max(2, Math.floor(px / (n + 2 * margin))), size = (n + 2 * margin) * scale;
     var c = document.createElement('canvas');
     c.width = c.height = size;
-    c.style.width = c.style.height = size + 'px';
     c.style.imageRendering = 'pixelated';
     var g = c.getContext('2d');
     g.fillStyle = opts.light || '#ffffff'; g.fillRect(0, 0, size, size);

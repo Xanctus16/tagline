@@ -508,3 +508,54 @@ button:hover,
     display: none;
   }
 }
+
+/* QR camera scanner */
+.scan-btn {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+}
+
+.scan-btn:hover {
+  background: var(--accent);
+  color: #20120b;
+  border-color: var(--accent);
+}
+
+.qr-reader {
+  margin-top: 14px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #000;
+}
+
+.qr-reader video {
+  width: 100% !important;
+  display: block;
+}
+
+.scan-msg {
+  min-height: 1.3em;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.or-divider::before,
+.or-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
