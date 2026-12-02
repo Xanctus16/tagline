@@ -35,7 +35,14 @@
 
       <div class="scan-box">
         <h1>🔍 Entry Verification</h1>
-        <p class="scan-sub">Enter attendee pass reference code to verify entry.</p>
+        <p class="scan-sub">Scan the attendee's QR code, or type their pass code.</p>
+
+        <div class="scanner">
+          <button type="button" class="scan-btn" id="scanToggle">📷 Scan QR code with camera</button>
+          <div id="qrReader" class="qr-reader" hidden></div>
+          <p id="scanMsg" class="scan-msg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="or-divider"><span>or enter the code</span></div>
 
         <form id="verifyForm">
           <div class="field">

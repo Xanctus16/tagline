@@ -209,9 +209,11 @@ async function loadUserTickets() {
         <span>🎓 Campus: ${esc(eventCampus)}</span>
       </div>
       <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : 'VALID ENTRY PASS'}</div>
+      ${t.status === 'used' ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
       <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">📥 Download Pass Image</button>
     `;
     grid.appendChild(card);
+    if (window.TagLineQR) TagLineQR.mount(card);
   });
 }
 
