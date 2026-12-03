@@ -2,14 +2,15 @@ const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const FOLLOW_STORAGE_KEY = 'cv_followed_organizers';
+const FOLLOW_FALLBACK_KEY = 'cv_followed_organizers';
 const MAX_TOASTS = 3;
 
 let allOrganizers = [];
 let allEvents = [];
 let currentUser = null;
 let currentProfile = null;
-let followedOrganizers = new Set();
+let followedOrganizerIds = new Set();
+let followsTableAvailable = true;
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({
@@ -132,14 +133,14 @@ async function syncAuthState() {
       }
     }
   } catch (e) {
-    // Fall back to cached session display info only for read-only nav display
+    // Keep read-only fallback state if auth lookup fails
   }
 
   currentUser = null;
   currentProfile = cachedUser;
 }
 
-function isVerifiedOrganizerSession() {
+function isOrganizerSession() {
   const role = currentProfile?.role || readCachedUser()?.role;
   return Boolean(currentUser && role === 'organizer');
 }
@@ -150,7 +151,7 @@ function renderNavbar() {
 
   const activeUser = currentUser || readCachedUser();
   const displayName = currentProfile?.nickname || currentProfile?.name || activeUser?.nickname || activeUser?.email || 'Member';
-  const showOrganizerLinks = isVerifiedOrganizerSession();
+  const showOrganizerLinks = isOrganizerSession();
 
   const categoryShortcuts = `
     <div class="nav-group">
@@ -209,7 +210,7 @@ async function logout(event) {
   try {
     await supabaseClient.auth.signOut();
   } catch (e) {
-    // Ignore sign-out network errors and proceed to login
+    // Proceed to login even if signOut encounters a network issue
   }
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
     tag: 'AUTHENTICATION',
@@ -219,30 +220,97 @@ async function logout(event) {
   window.location.href = 'login.html';
 }
 
-function loadFollowedOrganizers() {
-  const saved = safeParseJson(localStorage.getItem(FOLLOW_STORAGE_KEY), []);
-  followedOrganizers = new Set(Array.isArray(saved) ? saved.map(String) : []);
+function readLocalFollows() {
+  const saved = safeParseJson(localStorage.getItem(FOLLOW_FALLBACK_KEY), []);
+  return new Set(Array.isArray(saved) ? saved.map(String) : []);
 }
 
-function saveFollowedOrganizers() {
-  localStorage.setItem(FOLLOW_STORAGE_KEY, JSON.stringify(Array.from(followedOrganizers)));
+function writeLocalFollows(setObj) {
+  localStorage.setItem(FOLLOW_FALLBACK_KEY, JSON.stringify(Array.from(setObj)));
 }
 
-function getOrganizerKey(org) {
-  return String(org.id || org.handle || org.name).toLowerCase();
-}
-
-function toggleFollowOrganizer(orgKey, event) {
-  if (event) event.stopPropagation();
-  const normalizedKey = String(orgKey).toLowerCase();
-  if (followedOrganizers.has(normalizedKey)) {
-    followedOrganizers.delete(normalizedKey);
-    showToast('FOLLOW UPDATED', 'Unfollowed organizer.', '☆');
-  } else {
-    followedOrganizers.add(normalizedKey);
-    showToast('FOLLOW UPDATED', 'Following organizer.', '⭐');
+async function loadFollowedOrganizers() {
+  if (!currentUser) {
+    followedOrganizerIds = readLocalFollows();
+    return;
   }
-  saveFollowedOrganizers();
+
+  const { data, error } = await supabaseClient
+    .from('follows')
+    .select('organizer_id')
+    .eq('user_id', currentUser.id);
+
+  if (error) {
+    followsTableAvailable = false;
+    followedOrganizerIds = readLocalFollows();
+    return;
+  }
+
+  followsTableAvailable = true;
+  followedOrganizerIds = new Set((data || []).map(row => String(row.organizer_id)).filter(Boolean));
+}
+
+function canFollowInDb(org) {
+  return Boolean(currentUser && followsTableAvailable && org && org.id);
+}
+
+function isOrganizerFollowed(org) {
+  const key = org.id ? String(org.id) : org.key;
+  return followedOrganizerIds.has(key);
+}
+
+async function toggleFollowOrganizer(orgKey, event) {
+  if (event) event.stopPropagation();
+  const org = allOrganizers.find(o => o.key === String(orgKey).toLowerCase());
+  if (!org) return;
+
+  const idOrKey = org.id ? String(org.id) : org.key;
+  const currentlyFollowing = followedOrganizerIds.has(idOrKey);
+
+  if (!currentUser) {
+    if (currentlyFollowing) {
+      followedOrganizerIds.delete(idOrKey);
+      showToast('FOLLOW UPDATED', 'Unfollowed organizer.', '☆');
+    } else {
+      followedOrganizerIds.add(idOrKey);
+      showToast('FOLLOW UPDATED', 'Following organizer.', '⭐');
+    }
+    writeLocalFollows(followedOrganizerIds);
+    renderOrganizers();
+    return;
+  }
+
+  if (!canFollowInDb(org)) {
+    showToast('FOLLOW UNAVAILABLE', 'This host does not have a linked account profile yet.', '⚠️');
+    return;
+  }
+
+  if (currentlyFollowing) {
+    const { error } = await supabaseClient
+      .from('follows')
+      .delete()
+      .eq('user_id', currentUser.id)
+      .eq('organizer_id', org.id);
+
+    if (error) {
+      showToast('FOLLOW ERROR', error.message || 'Could not unfollow organizer.', '⚠️');
+      return;
+    }
+    followedOrganizerIds.delete(idOrKey);
+    showToast('FOLLOW UPDATED', `Unfollowed ${org.name}.`, '☆');
+  } else {
+    const { error } = await supabaseClient
+      .from('follows')
+      .insert([{ user_id: currentUser.id, organizer_id: org.id }]);
+
+    if (error) {
+      showToast('FOLLOW ERROR', error.message || 'Could not follow organizer.', '⚠️');
+      return;
+    }
+    followedOrganizerIds.add(idOrKey);
+    showToast('FOLLOW UPDATED', `Following ${org.name}.`, '⭐');
+  }
+
   renderOrganizers();
 }
 
@@ -253,10 +321,6 @@ function parseEventTimestamp(ev) {
   }
   if (ev.date) {
     const ts = Date.parse(ev.date);
-    if (!Number.isNaN(ts)) return ts;
-  }
-  if (ev.created_at) {
-    const ts = Date.parse(ev.created_at);
     if (!Number.isNaN(ts)) return ts;
   }
   return null;
@@ -274,20 +338,31 @@ function formatEventDate(ev) {
   return ev.date || 'Date TBA';
 }
 
+function getTrustedEventPrice(ev) {
+  const rawPrice = ev.price ?? ev.ticket_price_ngn ?? 0;
+  const num = Number(rawPrice);
+  return Number.isFinite(num) && num >= 0 ? num : 0;
+}
+
 function normalizeEventTiers(ev) {
+  const trustedBasePrice = getTrustedEventPrice(ev);
+
   if (Array.isArray(ev.tiers) && ev.tiers.length > 0) {
-    return ev.tiers.map((tier, idx) => ({
-      index: idx,
-      name: tier?.name || `Tier ${idx + 1}`,
-      price: Number(tier?.price ?? ev.price ?? ev.ticket_price_ngn ?? 0)
-    }));
+    return ev.tiers.map((tier, idx) => {
+      const tierPrice = Number(tier?.price);
+      const validPrice = Number.isFinite(tierPrice) && tierPrice >= 0 ? tierPrice : trustedBasePrice;
+      return {
+        index: idx,
+        name: tier?.name || `Tier ${idx + 1}`,
+        price: validPrice
+      };
+    });
   }
 
-  const basePrice = Number(ev.price ?? ev.ticket_price_ngn ?? 0);
   return [{
     index: 0,
-    name: basePrice > 0 ? 'Standard Pass' : 'Free Entry',
-    price: Number.isNaN(basePrice) ? 0 : basePrice
+    name: trustedBasePrice > 0 ? 'Standard Pass' : 'Free Entry',
+    price: trustedBasePrice
   }];
 }
 
@@ -319,6 +394,7 @@ function buildOrganizersList(profilesRows, eventsRows) {
   for (const ev of eventsRows || []) {
     const hostId = ev.organizer_id || ev.submitted_by || '';
     const hostName = ev.organizer_name || ev.organizer || 'Campus Host';
+    const evCampus = ev.campus || ev.campus_name || 'Campus Community';
     const key = hostId ? String(hostId).toLowerCase() : `name:${hostName.toLowerCase()}`;
 
     if (!map.has(key)) {
@@ -331,8 +407,8 @@ function buildOrganizersList(profilesRows, eventsRows) {
         key,
         name: matchedProfile?.name || matchedProfile?.nickname || hostName,
         handle: matchedProfile?.nickname ? `@${String(matchedProfile.nickname).replace(/^@/, '')}` : '',
-        campus: matchedProfile?.campus || ev.campus || ev.campus_name || 'Campus Community',
-        bio: matchedProfile?.bio || 'Host profile created from event listings.',
+        campus: matchedProfile?.campus || evCampus,
+        bio: matchedProfile?.bio || 'Host profile from event listings.',
         avatar_url: matchedProfile?.avatar_url || '',
         verified: matchedProfile?.verified === true,
         role: matchedProfile?.role || 'organizer',
@@ -343,7 +419,7 @@ function buildOrganizersList(profilesRows, eventsRows) {
     const entry = map.get(key);
     entry.events.push(ev);
     if (!entry.campus || entry.campus === 'Campus Community') {
-      entry.campus = ev.campus || ev.campus_name || entry.campus;
+      entry.campus = evCampus;
     }
   }
 
@@ -378,7 +454,7 @@ function renderOrganizers() {
   }
 
   container.innerHTML = list.map(org => {
-    const isFollowing = followedOrganizers.has(org.key);
+    const isFollowing = isOrganizerFollowed(org);
     const verifiedBadge = org.verified
       ? `<span class="tag">✓ Verified Organizer</span>`
       : `<span class="tag used">Unverified Host</span>`;
@@ -463,11 +539,12 @@ function openOrganizerModal(orgKey) {
     return items.map(({ ev }) => {
       const evTitle = ev.title || ev.name || 'Campus Event';
       const evDesc = ev.description || ev.desc || '';
+      const evCampus = ev.campus || ev.campus_name || org.campus;
       const tiers = normalizeEventTiers(ev);
       const safeEventId = esc(escAttr(ev.id));
 
       const tierButtons = tiers.map(tier => {
-        const priceLabel = tier.price > 0 ? `₦${Number(tier.price).toLocaleString()}` : 'Free';
+        const priceLabel = tier.price > 0 ? `₦${tier.price.toLocaleString()}` : 'Free';
         return `
           <button
             type="button"
@@ -484,7 +561,7 @@ function openOrganizerModal(orgKey) {
           <strong>${esc(evTitle)}</strong>
           <div class="meta">
             <span>📅 ${esc(formatEventDate(ev))}</span>
-            <span>📍 ${esc(ev.venue || 'Venue TBA')} • 🎓 ${esc(ev.campus || ev.campus_name || org.campus)}</span>
+            <span>📍 ${esc(ev.venue || 'Venue TBA')} • 🎓 ${esc(evCampus)}</span>
           </div>
           ${evDesc ? `<p style="margin:0;color:var(--muted);font-size:13px;">${esc(evDesc)}</p>` : ''}
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">${tierButtons}</div>
@@ -521,10 +598,10 @@ async function claimEventTicket(eventId, tierIndex = 0) {
     return;
   }
 
-  // Fetch authoritative event & tier details from Supabase
+  // Re-fetch authoritative event data so price, tiers, and date cannot be tampered with in the browser
   const { data: eventRow, error: eventError } = await supabaseClient
     .from('events')
-    .select('id, title, name, price, ticket_price_ngn, tiers, status')
+    .select('id, title, name, date, starts_at, price, ticket_price_ngn, tiers, status')
     .eq('id', eventId)
     .maybeSingle();
 
@@ -533,7 +610,13 @@ async function claimEventTicket(eventId, tierIndex = 0) {
     return;
   }
 
-  // Check if user already holds a ticket for this event
+  const evTs = parseEventTimestamp(eventRow);
+  if (evTs !== null && evTs < Date.now()) {
+    showToast('EVENT ENDED', 'Tickets are no longer available for past events.', '⚠️');
+    return;
+  }
+
+  // Prevent duplicate tickets for the same user and event
   const { data: existingTickets, error: existingError } = await supabaseClient
     .from('tickets')
     .select('id, status')
@@ -552,7 +635,11 @@ async function claimEventTicket(eventId, tierIndex = 0) {
   }
 
   const tiers = normalizeEventTiers(eventRow);
-  const chosenTier = tiers[tierIndex] || tiers[0];
+  const safeIdx = Number.isInteger(Number(tierIndex)) && tiers[Number(tierIndex)] ? Number(tierIndex) : 0;
+  const chosenTier = tiers[safeIdx];
+
+  // Keep ticket initially 'pending_payment' when price > 0 until payment is verified
+  const initialStatus = chosenTier.price > 0 ? 'pending_payment' : 'valid';
   const ticketId = `TL-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
   const attendeeName = currentProfile?.name || currentProfile?.nickname || currentUser.email || 'Attendee';
 
@@ -565,7 +652,7 @@ async function claimEventTicket(eventId, tierIndex = 0) {
       user_name: attendeeName,
       tier_name: chosenTier.name,
       price: chosenTier.price,
-      status: 'valid'
+      status: initialStatus
     }]);
 
   if (insertError) {
@@ -573,7 +660,11 @@ async function claimEventTicket(eventId, tierIndex = 0) {
     return;
   }
 
-  showToast('PASS ISSUED', `Ticket ${ticketId} added to My Tickets.`, '✅');
+  if (initialStatus === 'pending_payment') {
+    showToast('PAYMENT PENDING', `Pass ${ticketId} created — complete payment to activate.`, '💳');
+  } else {
+    showToast('PASS ISSUED', `Ticket ${ticketId} added to My Tickets.`, '✅');
+  }
 }
 
 async function loadOrganizersData() {
@@ -588,7 +679,7 @@ async function loadOrganizersData() {
       .select('id, role, nickname, name, campus, verified, bio, avatar_url'),
     supabaseClient
       .from('events')
-      .select('id, title, name, description, desc, category, campus, campus_name, venue, date, starts_at, price, ticket_price_ngn, tiers, organizer, organizer_name, organizer_id, submitted_by, status, created_at')
+      .select('id, title, name, description, desc, category, campus, campus_name, venue, date, starts_at, price, ticket_price_ngn, tiers, organizer, organizer_name, organizer_id, submitted_by, status')
   ]);
 
   if (profilesRes.error || eventsRes.error) {
@@ -602,6 +693,7 @@ async function loadOrganizersData() {
 
   allEvents = eventsRes.data || [];
   allOrganizers = buildOrganizersList(profilesRes.data || [], allEvents);
+  await loadFollowedOrganizers();
   renderOrganizers();
 }
 
@@ -613,7 +705,6 @@ window.closeOrganizerModal = closeOrganizerModal;
 window.claimEventTicket = claimEventTicket;
 
 document.addEventListener('DOMContentLoaded', async () => {
-  loadFollowedOrganizers();
   renderNavbar();
   await syncAuthState();
   renderNavbar();
