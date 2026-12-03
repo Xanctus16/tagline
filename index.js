@@ -1,943 +1,928 @@
-const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+:root {
+  --bg: #0c1020;
+  --panel: #151b30;
+  --panel2: #1c2440;
+  --text: #f4f6ff;
+  --muted: #aeb8d4;
+  --accent: #ff7b36;
+  --accent2: #8c7bff;
+  --green: #61d6a4;
+  --line: #2b3454;
+  --sidebar-w: 250px;
+}
 
-let events = [];
-let isLoadingEvents = true;
-let fetchErrorMessage = '';
-let lastFocusedElement = null;
-let authSession = null;
-let verifiedProfile = null;
-let authReady = false;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-function readStorageJson(storage, key, fallback = null) {
-  if (!storage || !key) return fallback;
-  try {
-    const raw = storage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return parsed ?? fallback;
-  } catch (e) {
-    return fallback;
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 80% 0, #25204d 0, transparent 35%), var(--bg);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+}
+
+body.drawer-open,
+body.modal-open {
+  overflow: hidden;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-weight: 750;
+  background: var(--accent);
+  color: #20120b;
+  transition: filter 0.2s, border-color 0.2s, background 0.2s, transform 0.15s;
+}
+
+button.secondary {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* App Shell: Left Sidebar + Main Workspace */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+}
+
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: rgba(15, 20, 38, 0.96);
+  border-right: 1px solid var(--line);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 900;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  color: var(--text);
+  padding: 2px 6px;
+}
+
+.logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), #ffcb69);
+  display: grid;
+  place-items: center;
+  color: #261306;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.brand small {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-group + .nav-group {
+  margin-top: 12px;
+}
+
+.nav-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: #7c87ab;
+  padding: 4px 10px 6px;
+}
+
+.nav a,
+.nav button.side-link {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--muted);
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  border: 1px solid transparent;
+}
+
+.nav a:hover,
+.nav button.side-link:hover {
+  color: var(--text);
+  background: var(--panel2);
+  border-color: var(--line);
+  filter: none;
+}
+
+.nav a.active,
+.nav button.side-link.active {
+  background: var(--accent);
+  color: #20120b;
+  font-weight: 800;
+  border-color: transparent;
+}
+
+.nav a.logout-btn,
+.nav button.logout-btn {
+  color: #ffb38b;
+  border-color: rgba(255, 123, 54, 0.25);
+  background: rgba(255, 123, 54, 0.06);
+}
+
+.nav a.logout-btn:hover,
+.nav button.logout-btn:hover {
+  background: rgba(255, 123, 54, 0.16);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 17, 0.75);
+  backdrop-filter: blur(2px);
+  z-index: 850;
+}
+
+.drawer-backdrop.active {
+  display: block;
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+}
+
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 24px;
+}
+
+/* Top Bar inside Workspace */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobile-brand {
+  display: none;
+}
+
+.menu-toggle {
+  display: none;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 1.15rem;
+  padding: 8px 12px;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+}
+
+.vibe-tagline {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.hero {
+  padding: 28px;
+  border: 1px solid #343558;
+  border-radius: 26px;
+  background: linear-gradient(115deg, rgba(255, 123, 54, 0.17), rgba(140, 123, 255, 0.16)), var(--panel);
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.eyebrow {
+  color: #ffb38b;
+  font-size: 12px;
+  font-weight: 850;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  font-size: clamp(30px, 5vw, 54px);
+  line-height: 1.03;
+  letter-spacing: -2px;
+  margin: 12px 0;
+}
+
+.hero p {
+  color: var(--muted);
+  line-height: 1.6;
+  max-width: 620px;
+}
+
+.hero-art {
+  min-height: 204px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 22% 20%, rgba(255, 224, 130, 0.55), transparent 45%),
+    radial-gradient(circle at 82% 78%, rgba(97, 214, 164, 0.28), transparent 45%),
+    linear-gradient(135deg, #ff7b36 0%, #ff9e5e 42%, #8c7bff 43%, #2b2366 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 16px 36px rgba(6, 9, 22, 0.45);
+}
+
+.hero-art::before {
+  content: '✦';
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  font-size: 28px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.hero-art-badge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(18, 15, 39, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 14px 16px;
+  border-radius: 16px;
+  font-weight: 800;
+}
+
+.hero-live-pill {
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--green);
+  font-weight: 850;
+}
+
+.hero-art strong {
+  font-size: 17px;
+  letter-spacing: 0.4px;
+}
+
+.hero-art span {
+  color: #ffc18f;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+
+.filters input,
+.filters select {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--text);
+  outline: none;
+  min-height: 44px;
+}
+
+.filters input {
+  flex: 1 1 220px;
+  min-width: 190px;
+}
+
+.filters select {
+  flex: 0 1 190px;
+  min-width: 145px;
+}
+
+.filters input:focus,
+.filters select:focus {
+  border-color: var(--accent);
+}
+
+.sectionhead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 14px;
+}
+
+.sectionhead h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.7px;
+}
+
+.sectionhead p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 123, 54, 0.45);
+  box-shadow: 0 12px 24px rgba(5, 8, 20, 0.35);
+}
+
+.poster {
+  height: 164px;
+  padding: 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #fd7b4c, #e43f76);
+}
+
+.poster.has-image {
+  background: var(--panel2);
+}
+
+.poster-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 16, 32, 0.1) 0%, rgba(12, 16, 32, 0.82) 100%);
+  pointer-events: none;
+}
+
+.poster span {
+  position: relative;
+  z-index: 1;
+  font-size: 20px;
+  font-weight: 950;
+  max-width: 85%;
+  line-height: 1.08;
+  text-shadow: 0 2px 8px #0006;
+}
+
+.cardbody {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.desc {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-host-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cardfoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(43, 52, 84, 0.65);
+}
+
+.price {
+  font-weight: 900;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  background: #282b4a;
+  color: #d9d7ff;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.tag.past-tag {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+
+.tag.active-tag {
+  background: rgba(97, 214, 164, 0.15);
+  color: var(--green);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auth-gate-btn {
+  width: 100%;
+  min-height: 42px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: #ffb38b;
+  font-size: 12.5px;
+  font-weight: 750;
+  text-align: center;
+}
+
+.box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.modal-info-box {
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.modal-info-box p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.modal-desc {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.modal-sub {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.tier-list {
+  margin-bottom: 16px;
+}
+
+.tier-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  min-height: 46px;
+}
+
+.tier-option strong {
+  margin-left: 8px;
+}
+
+.tier-price {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.modal-cta {
+  width: 100%;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.modal-cta.disabled-pass {
+  background: var(--panel2);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.footer {
+  color: #7782a4;
+  font-size: 12px;
+  text-align: center;
+  padding: 30px 0 10px;
+}
+
+.empty {
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.empty-sub {
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 480px;
+  line-height: 1.5;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: #050711d9;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  z-index: 1200;
+  overflow-y: auto;
+}
+
+.modalbox {
+  position: relative;
+  max-width: 520px;
+  width: 100%;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 24px 22px 22px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+.close {
+  position: sticky;
+  top: 0;
+  float: right;
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  font-size: 20px;
+  line-height: 1;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Toast Notification Banner */
+.cv-toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.cv-toast {
+  pointer-events: auto;
+  background: rgba(21, 27, 48, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 18px;
+  padding: 14px 18px;
+  min-width: 260px;
+  max-width: min(380px, calc(100vw - 24px));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  position: relative;
+}
+
+.cv-toast-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.cv-toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.cv-toast-tag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--green);
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cv-toast-tag::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  display: inline-block;
+  box-shadow: 0 0 8px var(--green);
+}
+
+.cv-toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 2px 0;
+  word-wrap: break-word;
+}
+
+.cv-toast-time {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.cv-toast-close {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 18px;
+  padding: 0 4px;
+  min-width: 28px;
+  min-height: 28px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-function writeStorageJson(storage, key, value) {
-  if (!storage || !key) return false;
-  try {
-    storage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch (e) {
-    return false;
+@keyframes slideOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
   }
 }
 
-function readCachedUserFallback() {
-  const cached = readStorageJson(localStorage, 'cv_user', null);
-  if (!cached || typeof cached !== 'object') return null;
-  return cached;
-}
-
-function getAuthenticatedUserId() {
-  return authSession?.user?.id || null;
-}
-
-function getCurrentUserForDisplay() {
-  if (authSession?.user) {
-    const cached = readCachedUserFallback();
-    const sameUser = cached && String(cached.id) === String(authSession.user.id);
-    return {
-      id: authSession.user.id,
-      email: authSession.user.email || '',
-      role: verifiedProfile?.role || (sameUser ? cached.role : 'user') || 'user',
-      nickname: verifiedProfile?.nickname || (sameUser ? cached.nickname : '') || '',
-      name: verifiedProfile?.name || (sameUser ? cached.name : '') || '',
-      campus: verifiedProfile?.campus || (sameUser ? cached.campus : '') || ''
-    };
+/* Tablet & Mobile Slide-Out Sidebar */
+@media (max-width: 900px) {
+  .menu-toggle {
+    display: inline-flex;
+    min-width: 42px;
+    min-height: 42px;
   }
-  return null;
-}
-
-function hasVerifiedOrganizerRole() {
-  if (!authSession?.user) return false;
-  if (verifiedProfile && typeof verifiedProfile.role === 'string') {
-    return verifiedProfile.role === 'organizer';
+  .mobile-brand {
+    display: flex;
   }
-  const cached = readCachedUserFallback();
-  return Boolean(cached && String(cached.id) === String(authSession.user.id) && cached.role === 'organizer');
-}
-
-async function refreshAuthSession() {
-  try {
-    const { data, error } = await supabaseClient.auth.getSession();
-    if (error) {
-      authSession = null;
-      verifiedProfile = null;
-      authReady = true;
-      return null;
-    }
-
-    authSession = data?.session || null;
-
-    if (!authSession?.user) {
-      verifiedProfile = null;
-      authReady = true;
-      return null;
-    }
-
-    const { data: profileRow, error: profileErr } = await supabaseClient
-      .from('profiles')
-      .select('id, role, nickname, name, campus, verified')
-      .eq('id', authSession.user.id)
-      .maybeSingle();
-
-    if (!profileErr && profileRow) {
-      verifiedProfile = profileRow;
-      writeStorageJson(localStorage, 'cv_user', {
-        id: profileRow.id,
-        role: profileRow.role || 'user',
-        nickname: profileRow.nickname || '',
-        name: profileRow.name || '',
-        campus: profileRow.campus || '',
-        verified: profileRow.verified === true
-      });
-    } else {
-      verifiedProfile = null;
-    }
-  } catch (e) {
-    authSession = null;
-    verifiedProfile = null;
+  .sidebar {
+    position: fixed;
+    left: calc(var(--sidebar-w) * -1);
+    top: 0;
+    height: 100vh;
+    transition: left 0.25s ease;
+    z-index: 1100;
   }
-
-  authReady = true;
-  return authSession;
-}
-
-function getFollowsStorageKey() {
-  const uid = getAuthenticatedUserId();
-  return uid ? `cv_follows_${uid}` : 'cv_follows_guest';
-}
-
-function loadFollowsFromStorage() {
-  const key = getFollowsStorageKey();
-  const parsed = readStorageJson(localStorage, key, null);
-  if (Array.isArray(parsed)) return parsed.map(String);
-
-  if (!getAuthenticatedUserId()) {
-    const legacy = readStorageJson(localStorage, 'cv_follows', []);
-    return Array.isArray(legacy) ? legacy.map(String) : [];
+  .sidebar.active {
+    left: 0;
   }
-  return [];
-}
-
-let follows = loadFollowsFromStorage();
-
-// Mobile Sidebar Drawer Toggle
-const menuToggle = document.getElementById('menuToggle');
-const sidebarEl = document.getElementById('sidebar');
-const drawerBackdrop = document.getElementById('drawerBackdrop');
-
-function setDrawerOpen(open) {
-  if (!sidebarEl || !drawerBackdrop) return;
-  const isOpen = Boolean(open);
-  sidebarEl.classList.toggle('active', isOpen);
-  drawerBackdrop.classList.toggle('active', isOpen);
-  document.body.classList.toggle('drawer-open', isOpen);
-  if (menuToggle) {
-    menuToggle.textContent = isOpen ? '✕' : '☰';
-    menuToggle.setAttribute('aria-expanded', String(isOpen));
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-if (menuToggle) {
-  menuToggle.addEventListener('click', () => {
-    const isOpen = sidebarEl?.classList.contains('active');
-    setDrawerOpen(!isOpen);
-  });
-}
-
-if (drawerBackdrop) {
-  drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
-}
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, m => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[m]));
-}
-
-function escAttr(s) {
-  return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-}
-
-function normalizeToken(val) {
-  return String(val ?? '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-}
-
-function showToast(badgeText, title, icon = '✦') {
-  let container = document.getElementById('toastContainer');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'toastContainer';
-    container.className = 'cv-toast-container';
-    container.setAttribute('aria-live', 'polite');
-    document.body.appendChild(container);
+@media (max-width: 640px) {
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
   }
-
-  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const toast = document.createElement('div');
-  toast.className = 'cv-toast';
-  toast.setAttribute('role', 'status');
-
-  toast.innerHTML = `
-    <div class="cv-toast-icon" aria-hidden="true">${esc(icon)}</div>
-    <div class="cv-toast-content">
-      <div class="cv-toast-tag">${esc(badgeText)}</div>
-      <div class="cv-toast-title">${esc(title)}</div>
-      <div class="cv-toast-time">${esc(now)}</div>
-    </div>
-    <button type="button" class="cv-toast-close" aria-label="Dismiss notification" onclick="this.parentElement.remove()">×</button>
-  `;
-
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.animation = 'slideOut 0.3s forwards';
-    setTimeout(() => toast.remove(), 300);
-  }, 5000);
-}
-
-const pendingToast = readStorageJson(sessionStorage, 'cv_flash_toast', null);
-if (pendingToast && pendingToast.msg) {
-  showToast(pendingToast.tag || 'NOTICE', pendingToast.msg, pendingToast.icon || '✦');
-}
-try {
-  sessionStorage.removeItem('cv_flash_toast');
-} catch (e) {}
-
-function applyUrlCategoryFilter() {
-  const urlCategory = new URLSearchParams(window.location.search).get('category');
-  const catSelect = document.getElementById('category');
-  if (!urlCategory || !catSelect) return;
-
-  const targetNorm = normalizeToken(urlCategory);
-  if (!targetNorm) return;
-
-  const matchedOption = Array.from(catSelect.options).find(opt => {
-    if (!opt.value || opt.value === 'all') return false;
-    return (
-      opt.value.toLowerCase() === urlCategory.trim().toLowerCase() ||
-      normalizeToken(opt.value) === targetNorm ||
-      normalizeToken(opt.textContent) === targetNorm
-    );
-  });
-
-  if (matchedOption) {
-    catSelect.value = matchedOption.value;
+  .filters input,
+  .filters select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+  .sectionhead {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
-function selectCategoryFromSidebar(catValue) {
-  const catSelect = document.getElementById('category');
-  if (catSelect) {
-    const targetNorm = normalizeToken(catValue);
-    const matchedOption = Array.from(catSelect.options).find(
-      opt => opt.value === catValue || normalizeToken(opt.value) === targetNorm
-    );
-    catSelect.value = matchedOption ? matchedOption.value : catValue;
-    renderEvents();
-    document.getElementById('eventGrid')?.scrollIntoView({ behavior: 'smooth' });
+@media (max-width: 520px) {
+  .wrap {
+    padding: 13px;
   }
-  setDrawerOpen(false);
-}
-
-function scrollToEvents() {
-  document.getElementById('eventGrid')?.scrollIntoView({ behavior: 'smooth' });
-}
-
-function renderSidebarNav() {
-  const nav = document.getElementById('navLinks');
-  if (!nav) return;
-
-  const displayUser = getCurrentUserForDisplay();
-  const isOrganizer = hasVerifiedOrganizerRole();
-  const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const isDiscoverActive = currentPage === '' || currentPage === 'index.html';
-
-  const categoryShortcuts = `
-    <div class="nav-group">
-      <div class="nav-label">Vibes &amp; Categories</div>
-      <button type="button" class="side-link" onclick="selectCategoryFromSidebar('Music & Nightlife')">🎵 Music &amp; Nightlife</button>
-      <button type="button" class="side-link" onclick="selectCategoryFromSidebar('Comedy')">🎤 Comedy</button>
-      <button type="button" class="side-link" onclick="selectCategoryFromSidebar('Game Fest/Tournament')">🎮 Gaming</button>
-      <button type="button" class="side-link" onclick="selectCategoryFromSidebar('Campus Carnival')">🎪 Campus Carnival</button>
-    </div>
-  `;
-
-  if (!displayUser) {
-    nav.innerHTML = `
-      <div class="nav-group">
-        <div class="nav-label">Explore</div>
-        <a href="index.html" class="${isDiscoverActive ? 'active' : ''}" ${isDiscoverActive ? 'aria-current="page"' : ''}>✦ Discover</a>
-        <a href="organizers.html" class="${currentPage === 'organizers.html' ? 'active' : ''}">⭐ Organizers</a>
-      </div>
-      ${categoryShortcuts}
-      <div class="nav-group">
-        <div class="nav-label">Account</div>
-        <a href="login.html" class="logout-btn">🔐 Login / Sign Up</a>
-      </div>
-    `;
-    return;
+  .grid {
+    grid-template-columns: 1fr;
   }
-
-  const hostSection = isOrganizer ? `
-    <div class="nav-group">
-      <div class="nav-label">Host Tools</div>
-      <a href="organizer_dashboard.html" class="${currentPage === 'organizer_dashboard.html' ? 'active' : ''}">📊 My Dashboard</a>
-      <a href="organizer.html" class="${currentPage === 'organizer.html' ? 'active' : ''}">+ Create Event</a>
-      <a href="verify.html" class="${currentPage === 'verify.html' ? 'active' : ''}">🔍 Scan Tickets</a>
-    </div>
-  ` : '';
-
-  const userLabel = displayUser.nickname || displayUser.name || displayUser.email || 'User';
-
-  nav.innerHTML = `
-    <div class="nav-group">
-      <div class="nav-label">Explore</div>
-      <a href="index.html" class="${isDiscoverActive ? 'active' : ''}" ${isDiscoverActive ? 'aria-current="page"' : ''}>✦ Discover</a>
-      <a href="ticket.html" class="${currentPage === 'ticket.html' ? 'active' : ''}">🎟️ My Tickets</a>
-      <a href="organizers.html" class="${currentPage === 'organizers.html' ? 'active' : ''}">⭐ Organizers</a>
-    </div>
-    ${categoryShortcuts}
-    ${hostSection}
-    <div class="nav-group">
-      <div class="nav-label">Account</div>
-      <button type="button" onclick="logout()" class="logout-btn">Logout (${esc(userLabel)})</button>
-    </div>
-  `;
-}
-
-async function logout() {
-  try {
-    await supabaseClient.auth.signOut();
-  } catch (e) {
-    // Proceed with local cleanup and redirect
+  .poster {
+    height: 148px;
   }
-  authSession = null;
-  verifiedProfile = null;
-  try {
-    localStorage.removeItem('cv_user');
-  } catch (e) {}
-  writeStorageJson(sessionStorage, 'cv_flash_toast', {
-    tag: 'AUTHENTICATION',
-    msg: 'Logged out successfully.',
-    icon: '🔒'
-  });
-  window.location.href = 'login.html';
-}
-
-function getEventTitle(e) {
-  return e.title || e.name || 'Untitled Event';
-}
-
-function getEventDescription(e) {
-  return e.description ?? e.desc ?? 'Discover this event.';
-}
-
-function getEventCampus(e) {
-  return e.campus_name || e.campus || 'Campus TBA';
-}
-
-function getEventOrganizer(e) {
-  return e.organizer_name || e.organizer || 'Campus Host';
-}
-
-function getEventCategory(e) {
-  return e.category || 'Uncategorized';
-}
-
-function getEventPrice(e) {
-  const raw = e.ticket_price_ngn ?? e.price ?? 0;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-}
-
-function getEventDateValue(e) {
-  return e.starts_at || e.date || '';
-}
-
-function parseDateSafe(d) {
-  if (!d) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(String(d).trim())) {
-    return new Date(`${String(d).trim()}T12:00:00`);
+  .hero {
+    padding: 20px;
   }
-  const dt = new Date(d);
-  return Number.isNaN(dt.getTime()) ? null : dt;
-}
-
-function sortEventsByDateAsc(list) {
-  return [...list].sort((a, b) => {
-    const dtA = parseDateSafe(getEventDateValue(a));
-    const dtB = parseDateSafe(getEventDateValue(b));
-    const timeA = dtA ? dtA.getTime() : Number.MAX_SAFE_INTEGER;
-    const timeB = dtB ? dtB.getTime() : Number.MAX_SAFE_INTEGER;
-    return timeA - timeB;
-  });
-}
-
-function matchesCampusFilter(eventCampus, selectedCampus) {
-  if (!selectedCampus || selectedCampus === 'all') return true;
-  const evNorm = normalizeToken(eventCampus);
-  const selNorm = normalizeToken(selectedCampus);
-  if (!evNorm || !selNorm) return false;
-  return evNorm === selNorm || evNorm.includes(selNorm) || selNorm.includes(evNorm);
-}
-
-function matchesCategoryFilter(eventCategory, selectedCategory) {
-  if (!selectedCategory || selectedCategory === 'all') return true;
-  const evNorm = normalizeToken(eventCategory);
-  const selNorm = normalizeToken(selectedCategory);
-  if (!evNorm || !selNorm) return false;
-  return evNorm === selNorm || evNorm.includes(selNorm);
-}
-
-function matchesSearchQuery(e, rawQuery) {
-  const trimmed = String(rawQuery ?? '').trim().toLowerCase();
-  if (!trimmed) return true;
-
-  const searchableFields = [
-    getEventTitle(e),
-    e.name,
-    e.title,
-    getEventDescription(e),
-    e.description,
-    e.desc,
-    getEventCampus(e),
-    e.campus_name,
-    e.campus,
-    getEventCategory(e),
-    getEventOrganizer(e),
-    e.organizer_name,
-    e.organizer,
-    e.venue
-  ].filter(Boolean);
-
-  const rawHaystack = searchableFields.join(' ').toLowerCase();
-  if (rawHaystack.includes(trimmed)) return true;
-
-  const normQuery = normalizeToken(trimmed);
-  if (!normQuery) return true;
-  const normHaystack = normalizeToken(searchableFields.join(' '));
-  return normQuery.split(' ').every(token => normHaystack.includes(token));
-}
-
-function renderGridMessage(title, subtitle, actionHtml = '') {
-  const grid = document.getElementById('eventGrid');
-  if (!grid) return;
-  grid.innerHTML = `
-    <div class="empty">
-      <div><strong>${esc(title)}</strong></div>
-      ${subtitle ? `<div class="empty-sub">${esc(subtitle)}</div>` : ''}
-      ${actionHtml}
-    </div>
-  `;
-}
-
-async function fetchEventsFromSupabase() {
-  isLoadingEvents = true;
-  fetchErrorMessage = '';
-  renderEvents();
-
-  const { data, error } = await supabaseClient
-    .from('events')
-    .select('*')
-    .eq('status', 'approved');
-
-  isLoadingEvents = false;
-
-  if (error) {
-    console.error('Error fetching events:', error);
-    fetchErrorMessage = error.message || 'Could not reach the events database.';
-    events = [];
-    renderEvents();
-    showToast('DATABASE ERROR', 'Unable to load events right now.', '⚠️');
-    return;
+  .hero-art {
+    min-height: 150px;
   }
-
-  events = sortEventsByDateAsc(Array.isArray(data) ? data : []);
-  renderEvents();
-}
-
-function saveLocal() {
-  writeStorageJson(localStorage, getFollowsStorageKey(), follows);
-}
-
-function niceDate(d) {
-  const dt = parseDateSafe(d);
-  if (!dt) return 'Date TBA';
-  return dt.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function money(n) {
-  return Number(n) === 0 ? 'Free' : '₦' + Number(n).toLocaleString('en-NG');
-}
-
-function isPastEvent(eventDateStr) {
-  const dt = parseDateSafe(eventDateStr);
-  if (!dt) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const endOfEventDay = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 23, 59, 59, 999);
-  return endOfEventDay < today;
-}
-
-function resetFilters() {
-  const searchEl = document.getElementById('search');
-  const campusEl = document.getElementById('campus');
-  const categoryEl = document.getElementById('category');
-  if (searchEl) searchEl.value = '';
-  if (campusEl) campusEl.value = 'all';
-  if (categoryEl) categoryEl.value = 'all';
-  renderEvents();
-}
-
-function renderPosterHtml(e) {
-  const title = getEventTitle(e);
-  const imageUrl = typeof e.image_url === 'string' ? e.image_url.trim() : '';
-  const safeUrl = imageUrl && /^(https?:\/\/|\/|\.\/|\.\.\/)/i.test(imageUrl) ? esc(imageUrl) : '';
-
-  if (!safeUrl) {
-    return `<div class="poster"><span>${esc(title)}</span></div>`;
+  .vibe-tagline {
+    display: none;
   }
-
-  return `
-    <div class="poster has-image">
-      <img
-        class="poster-img"
-        src="${safeUrl}"
-        alt="${esc(title)} event poster"
-        loading="lazy"
-        onerror="this.remove(); this.parentElement.classList.remove('has-image');"
-      >
-      <span>${esc(title)}</span>
-    </div>
-  `;
-}
-
-function renderEvents() {
-  const countEl = document.getElementById('count');
-  const grid = document.getElementById('eventGrid');
-  if (!grid) return;
-
-  if (isLoadingEvents) {
-    if (countEl) countEl.textContent = 'Loading…';
-    renderGridMessage('Loading approved events…', 'Fetching the latest campus events from Supabase.');
-    return;
+  .modal {
+    padding: 12px;
   }
-
-  if (fetchErrorMessage) {
-    if (countEl) countEl.textContent = '0 events';
-    renderGridMessage(
-      'Unable to load events',
-      fetchErrorMessage,
-      `<button type="button" class="secondary" onclick="fetchEventsFromSupabase()">↻ Retry</button>`
-    );
-    return;
+  .modalbox {
+    padding: 18px 16px 16px;
+    max-height: calc(100vh - 24px);
+    border-radius: 18px;
   }
-
-  const isAuthenticated = Boolean(getAuthenticatedUserId());
-  const q = document.getElementById('search')?.value || '';
-  const c = document.getElementById('campus')?.value || 'all';
-  const k = document.getElementById('category')?.value || 'all';
-
-  const filtered = events.filter(e =>
-    matchesCampusFilter(getEventCampus(e), c) &&
-    matchesCategoryFilter(getEventCategory(e), k) &&
-    matchesSearchQuery(e, q)
-  );
-
-  const list = sortEventsByDateAsc(filtered);
-
-  if (countEl) countEl.textContent = list.length + (list.length === 1 ? ' event' : ' events');
-  grid.innerHTML = '';
-
-  if (!list.length) {
-    const hasActiveFilters = Boolean(q.trim() || c !== 'all' || k !== 'all');
-    renderGridMessage(
-      'No approved events found matching your filter.',
-      hasActiveFilters
-        ? 'Try clearing a filter or searching another keyword.'
-        : 'Check back soon for newly approved events.',
-      hasActiveFilters
-        ? `<button type="button" class="secondary" onclick="resetFilters()">Clear filters</button>`
-        : ''
-    );
-    return;
+  .cv-toast-container {
+    top: 12px;
+    right: 12px;
+    left: 12px;
   }
-
-  list.forEach(e => {
-    const organizerVal = getEventOrganizer(e);
-    const titleVal = getEventTitle(e);
-    const descVal = getEventDescription(e);
-    const campusVal = getEventCampus(e);
-    const categoryVal = getEventCategory(e);
-    const priceVal = getEventPrice(e);
-    const dateVal = getEventDateValue(e);
-
-    const f = follows.includes(organizerVal);
-    const isPast = isPastEvent(dateVal);
-    const d = document.createElement('article');
-    d.className = 'card';
-
-    const actionArea = isAuthenticated ? `
-      <div class="actions">
-        <button
-          type="button"
-          class="secondary"
-          aria-pressed="${f ? 'true' : 'false'}"
-          onclick="toggleFollow('${esc(escAttr(organizerVal))}')"
-        >${f ? 'Following' : '＋ Follow'}</button>
-        <button type="button" onclick="eventDetails('${esc(escAttr(e.id))}')">${isPast ? 'View Pass' : 'View event'}</button>
-      </div>
-    ` : `
-      <button type="button" class="auth-gate-btn" onclick="window.location.href='login.html'">
-        🔐 Login or create account first
-      </button>
-    `;
-
-    d.innerHTML = `
-      ${renderPosterHtml(e)}
-      <div class="cardbody">
-        <div class="meta">
-          <span>📍 ${esc(campusVal)}</span>
-          <span>•</span>
-          <span>📅 ${niceDate(dateVal)}</span>
-          <span class="tag ${isPast ? 'past-tag' : 'active-tag'}">${isPast ? 'PAST EVENT' : 'UPCOMING'}</span>
-        </div>
-        <h3>${esc(titleVal)}</h3>
-        <p class="desc">${esc(descVal)}</p>
-        <div class="card-host-row">
-          <span class="tag">${esc(categoryVal)}</span>
-          <span>By ${esc(organizerVal)}</span>
-        </div>
-        <div class="cardfoot">
-          <span class="price">${money(priceVal)}</span>
-          ${actionArea}
-        </div>
-      </div>`;
-    grid.appendChild(d);
-  });
-}
-
-function newTicketId() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const buf = new Uint32Array(8);
-  crypto.getRandomValues(buf);
-  return 'TL-' + Array.from(buf, n => chars[n % chars.length]).join('');
-}
-
-async function requireAuthenticatedUser() {
-  await refreshAuthSession();
-  renderSidebarNav();
-  follows = loadFollowsFromStorage();
-  renderEvents();
-  const uid = getAuthenticatedUserId();
-  if (!uid) {
-    window.location.href = 'login.html';
-    return null;
-  }
-  return authSession.user;
-}
-
-async function toggleFollow(name) {
-  const authedUser = await requireAuthenticatedUser();
-  if (!authedUser) return;
-
-  const cleanName = String(name ?? '').trim();
-  if (!cleanName) return;
-
-  if (follows.includes(cleanName)) {
-    follows = follows.filter(x => x !== cleanName);
-    showToast('ORGANIZER UNFOLLOWED', `You unfollowed ${cleanName}`, '👥');
-  } else {
-    follows.push(cleanName);
-    showToast('ORGANIZER FOLLOWED', `You are now following ${cleanName}`, '⭐');
-  }
-  saveLocal();
-  renderEvents();
-}
-
-function openModalWithContent(html) {
-  lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const contentEl = document.getElementById('modalContent');
-  const modalEl = document.getElementById('modal');
-  if (!contentEl || !modalEl) return;
-
-  contentEl.innerHTML = html;
-  modalEl.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-
-  const closeBtn = modalEl.querySelector('.close');
-  if (closeBtn instanceof HTMLElement) {
-    closeBtn.focus();
+  .cv-toast {
+    min-width: 0;
+    width: 100%;
   }
 }
-
-function getNormalizedTiers(e) {
-  const fallbackPrice = getEventPrice(e);
-  let tiers = e.tiers;
-  if (typeof tiers === 'string') {
-    tiers = readStorageJson({ getItem: () => tiers }, 'tier_str', null);
-  }
-  if (!Array.isArray(tiers) || !tiers.length) {
-    return [{ name: 'Regular Pass', price: fallbackPrice }];
-  }
-
-  return tiers.map((t, idx) => {
-    const rawPrice = Number(t?.price);
-    const validPrice = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : fallbackPrice;
-    const cleanName = String(t?.name ?? '').trim() || `Tier ${idx + 1}`;
-    return { name: cleanName, price: validPrice };
-  });
-}
-
-async function eventDetails(id) {
-  const authedUser = await requireAuthenticatedUser();
-  if (!authedUser) return;
-
-  const cleanId = String(id ?? '').trim();
-  const e = events.find(x => String(x.id) === cleanId);
-  if (!e) {
-    showToast('EVENT NOT FOUND', 'This event may no longer be available.', '⚠️');
-    return;
-  }
-
-  const titleVal = getEventTitle(e);
-  const descVal = getEventDescription(e);
-  const campusVal = getEventCampus(e);
-  const organizerVal = getEventOrganizer(e);
-  const categoryVal = getEventCategory(e);
-  const dateVal = getEventDateValue(e);
-  const isPast = isPastEvent(dateVal);
-
-  openModalWithContent(`
-    <div class="eyebrow">${esc(categoryVal)} • ${isPast ? 'PAST EVENT' : 'UPCOMING'}</div>
-    <h2 id="modalTitle">${esc(titleVal)}</h2>
-    <p class="modal-desc">${esc(descVal)}</p>
-    <div class="box modal-info-box">
-      <p>
-        📍 <strong>Venue:</strong> ${esc(e.venue || 'Venue TBA')}<br>
-        🎓 <strong>Location:</strong> ${esc(campusVal)}<br>
-        📅 <strong>Date:</strong> ${niceDate(dateVal)}<br>
-        👤 <strong>Organizer:</strong> ${esc(organizerVal)}
-      </p>
-    </div>
-    ${isPast
-      ? `<button type="button" disabled class="modal-cta disabled-pass">⌛ Event Has Ended</button>`
-      : `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">🎟️ Claim Ticket Pass</button>`
-    }
-  `);
-}
-
-async function showTierSelection(eventId) {
-  const authedUser = await requireAuthenticatedUser();
-  if (!authedUser) return;
-
-  const cleanId = String(eventId ?? '').trim();
-  const e = events.find(x => String(x.id) === cleanId);
-  if (!e) return;
-
-  if (isPastEvent(getEventDateValue(e))) {
-    showToast('EVENT ENDED', 'Tickets cannot be claimed for past events.', '⚠️');
-    return;
-  }
-
-  const titleVal = getEventTitle(e);
-  const tiers = getNormalizedTiers(e);
-
-  const tierOptionsHTML = tiers.map((t, idx) => `
-    <label class="tier-option">
-      <div>
-        <input type="radio" name="selectedTier" value="${esc(idx)}" ${idx === 0 ? 'checked' : ''}>
-        <strong>${esc(t.name)}</strong>
-      </div>
-      <span class="tier-price">${money(t.price)}</span>
-    </label>
-  `).join('');
-
-  openModalWithContent(`
-    <h2 id="modalTitle">Select Package / Table Tier</h2>
-    <p class="modal-sub">Choose your pass or table tier for <strong>${esc(titleVal)}</strong>:</p>
-
-    <form onsubmit="confirmTierTicket(event, '${esc(escAttr(e.id))}')">
-      <div class="tier-list">
-        ${tierOptionsHTML}
-      </div>
-      <button type="submit" class="modal-cta">Confirm &amp; Claim Pass</button>
-    </form>
-  `);
-}
-
-async function confirmTierTicket(eventObj, eventId) {
-  eventObj.preventDefault();
-  const submitBtn = eventObj.target?.querySelector('button[type="submit"]');
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Reserving Pass…';
-  }
-
-  const authedUser = await requireAuthenticatedUser();
-  if (!authedUser) return;
-
-  const cleanEventId = String(eventId ?? '').trim();
-  if (!cleanEventId) {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Confirm & Claim Pass';
-    }
-    showToast('INVALID EVENT', 'Missing event reference.', '⚠️');
-    return;
-  }
-
-  // Re-fetch authoritative event record from database to validate status, date, and tier pricing
-  const { data: dbEvent, error: dbEventErr } = await supabaseClient
-    .from('events')
-    .select('*')
-    .eq('id', cleanEventId)
-    .eq('status', 'approved')
-    .maybeSingle();
-
-  const e = (!dbEventErr && dbEvent) ? dbEvent : events.find(x => String(x.id) === cleanEventId);
-  if (!e) {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Confirm & Claim Pass';
-    }
-    showToast('BOOKING ERROR', 'Event could not be verified as approved.', '⚠️');
-    return;
-  }
-
-  const dateVal = getEventDateValue(e);
-  if (isPastEvent(dateVal)) {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Confirm & Claim Pass';
-    }
-    showToast('EVENT ENDED', 'Passes are no longer available for past events.', '⚠️');
-    return;
-  }
-
-  const tiers = getNormalizedTiers(e);
-  const rawIdx = Number(document.querySelector('input[name="selectedTier"]:checked')?.value);
-  const safeIdx = Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < tiers.length ? rawIdx : 0;
-  const chosenTier = tiers[safeIdx];
-
-  const ticketId = newTicketId();
-  const displayUser = getCurrentUserForDisplay();
-  const attendeeName = (displayUser?.name || displayUser?.nickname || authedUser.email || 'Attendee').trim().slice(0, 120);
-
-  const { error } = await supabaseClient.from('tickets').insert([
-    {
-      id: ticketId,
-      event_id: e.id,
-      user_id: authedUser.id,
-      user_name: attendeeName,
-      tier_name: chosenTier.name,
-      price: chosenTier.price,
-      status: 'valid'
-    }
-  ]);
-
-  if (error) {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Confirm & Claim Pass';
-    }
-    showToast('BOOKING ERROR', error.message, '⚠️');
-    return;
-  }
-
-  const localTickets = readStorageJson(localStorage, 'cv_tickets', []);
-  const nextTickets = Array.isArray(localTickets) ? localTickets : [];
-  nextTickets.push({
-    id: ticketId,
-    user_id: authedUser.id,
-    name: `${getEventTitle(e)} (${chosenTier.name})`,
-    date: dateVal,
-    venue: e.venue,
-    campus: getEventCampus(e),
-    tier_name: chosenTier.name,
-    price: chosenTier.price,
-    status: 'valid'
-  });
-  writeStorageJson(localStorage, 'cv_tickets', nextTickets);
-
-  closeModal();
-  showToast('PASS RESERVED', `Pass generated for ${chosenTier.name}! Ref: ${ticketId}`, '🎟️');
-}
-
-function closeModal() {
-  const modalEl = document.getElementById('modal');
-  if (modalEl) {
-    modalEl.classList.add('hidden');
-  }
-  document.body.classList.remove('modal-open');
-  if (lastFocusedElement && lastFocusedElement.isConnected) {
-    lastFocusedElement.focus();
-    lastFocusedElement = null;
-  }
-}
-
-document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
-  const modalEl = document.getElementById('modal');
-  if (modalEl && !modalEl.classList.contains('hidden')) {
-    closeModal();
-    return;
-  }
-  if (sidebarEl?.classList.contains('active')) {
-    setDrawerOpen(false);
-  }
-});
-
-supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-  authSession = session || null;
-  if (authSession?.user) {
-    await refreshAuthSession();
-  } else {
-    verifiedProfile = null;
-  }
-  authReady = true;
-  follows = loadFollowsFromStorage();
-  renderSidebarNav();
-  renderEvents();
-});
-
-window.scrollToEvents = scrollToEvents;
-window.selectCategoryFromSidebar = selectCategoryFromSidebar;
-window.logout = logout;
-window.renderEvents = renderEvents;
-window.fetchEventsFromSupabase = fetchEventsFromSupabase;
-window.resetFilters = resetFilters;
-window.toggleFollow = toggleFollow;
-window.eventDetails = eventDetails;
-window.showTierSelection = showTierSelection;
-window.confirmTierTicket = confirmTierTicket;
-window.closeModal = closeModal;
-
-(async function initPage() {
-  renderSidebarNav();
-  applyUrlCategoryFilter();
-  await refreshAuthSession();
-  follows = loadFollowsFromStorage();
-  renderSidebarNav();
-  await fetchEventsFromSupabase();
-})();
