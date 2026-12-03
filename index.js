@@ -6,24 +6,131 @@ let events = [];
 let isLoadingEvents = true;
 let fetchErrorMessage = '';
 let lastFocusedElement = null;
+let authSession = null;
+let verifiedProfile = null;
+let authReady = false;
 
-// Same per-user key as organizers.html so follows stay in sync between pages
-let followsUser = null;
-try {
-  followsUser = JSON.parse(localStorage.getItem('cv_user') || 'null');
-} catch (e) {
-  followsUser = null;
+function readStorageJson(storage, key, fallback = null) {
+  if (!storage || !key) return fallback;
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (e) {
+    return fallback;
+  }
 }
 
-const followsKey = followsUser ? `cv_follows_${followsUser.id}` : 'cv_follows_guest';
-let follows = [];
-try {
-  const rawFollows = localStorage.getItem(followsKey) || localStorage.getItem('cv_follows') || '[]';
-  const parsedFollows = JSON.parse(rawFollows);
-  follows = Array.isArray(parsedFollows) ? parsedFollows : [];
-} catch (e) {
-  follows = [];
+function writeStorageJson(storage, key, value) {
+  if (!storage || !key) return false;
+  try {
+    storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
+
+function readCachedUserFallback() {
+  const cached = readStorageJson(localStorage, 'cv_user', null);
+  if (!cached || typeof cached !== 'object') return null;
+  return cached;
+}
+
+function getAuthenticatedUserId() {
+  return authSession?.user?.id || null;
+}
+
+function getCurrentUserForDisplay() {
+  if (authSession?.user) {
+    const cached = readCachedUserFallback();
+    const sameUser = cached && String(cached.id) === String(authSession.user.id);
+    return {
+      id: authSession.user.id,
+      email: authSession.user.email || '',
+      role: verifiedProfile?.role || (sameUser ? cached.role : 'user') || 'user',
+      nickname: verifiedProfile?.nickname || (sameUser ? cached.nickname : '') || '',
+      name: verifiedProfile?.name || (sameUser ? cached.name : '') || '',
+      campus: verifiedProfile?.campus || (sameUser ? cached.campus : '') || ''
+    };
+  }
+  return null;
+}
+
+function hasVerifiedOrganizerRole() {
+  if (!authSession?.user) return false;
+  if (verifiedProfile && typeof verifiedProfile.role === 'string') {
+    return verifiedProfile.role === 'organizer';
+  }
+  const cached = readCachedUserFallback();
+  return Boolean(cached && String(cached.id) === String(authSession.user.id) && cached.role === 'organizer');
+}
+
+async function refreshAuthSession() {
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) {
+      authSession = null;
+      verifiedProfile = null;
+      authReady = true;
+      return null;
+    }
+
+    authSession = data?.session || null;
+
+    if (!authSession?.user) {
+      verifiedProfile = null;
+      authReady = true;
+      return null;
+    }
+
+    const { data: profileRow, error: profileErr } = await supabaseClient
+      .from('profiles')
+      .select('id, role, nickname, name, campus, verified')
+      .eq('id', authSession.user.id)
+      .maybeSingle();
+
+    if (!profileErr && profileRow) {
+      verifiedProfile = profileRow;
+      writeStorageJson(localStorage, 'cv_user', {
+        id: profileRow.id,
+        role: profileRow.role || 'user',
+        nickname: profileRow.nickname || '',
+        name: profileRow.name || '',
+        campus: profileRow.campus || '',
+        verified: profileRow.verified === true
+      });
+    } else {
+      verifiedProfile = null;
+    }
+  } catch (e) {
+    authSession = null;
+    verifiedProfile = null;
+  }
+
+  authReady = true;
+  return authSession;
+}
+
+function getFollowsStorageKey() {
+  const uid = getAuthenticatedUserId();
+  return uid ? `cv_follows_${uid}` : 'cv_follows_guest';
+}
+
+function loadFollowsFromStorage() {
+  const key = getFollowsStorageKey();
+  const parsed = readStorageJson(localStorage, key, null);
+  if (Array.isArray(parsed)) return parsed.map(String);
+
+  if (!getAuthenticatedUserId()) {
+    const legacy = readStorageJson(localStorage, 'cv_follows', []);
+    return Array.isArray(legacy) ? legacy.map(String) : [];
+  }
+  return [];
+}
+
+let follows = loadFollowsFromStorage();
 
 // Mobile Sidebar Drawer Toggle
 const menuToggle = document.getElementById('menuToggle');
@@ -108,15 +215,13 @@ function showToast(badgeText, title, icon = '✦') {
   }, 5000);
 }
 
-try {
-  const pendingToast = JSON.parse(sessionStorage.getItem('cv_flash_toast') || 'null');
-  if (pendingToast) {
-    showToast(pendingToast.tag, pendingToast.msg, pendingToast.icon);
-    sessionStorage.removeItem('cv_flash_toast');
-  }
-} catch (e) {
-  sessionStorage.removeItem('cv_flash_toast');
+const pendingToast = readStorageJson(sessionStorage, 'cv_flash_toast', null);
+if (pendingToast && pendingToast.msg) {
+  showToast(pendingToast.tag || 'NOTICE', pendingToast.msg, pendingToast.icon || '✦');
 }
+try {
+  sessionStorage.removeItem('cv_flash_toast');
+} catch (e) {}
 
 function applyUrlCategoryFilter() {
   const urlCategory = new URLSearchParams(window.location.search).get('category');
@@ -159,17 +264,11 @@ function scrollToEvents() {
 }
 
 function renderSidebarNav() {
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  } catch (e) {
-    user = null;
-  }
-
   const nav = document.getElementById('navLinks');
   if (!nav) return;
 
-  const isOrganizer = Boolean(user && (user.role === 'organizer' || user.is_organizer === true));
+  const displayUser = getCurrentUserForDisplay();
+  const isOrganizer = hasVerifiedOrganizerRole();
   const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const isDiscoverActive = currentPage === '' || currentPage === 'index.html';
 
@@ -183,7 +282,7 @@ function renderSidebarNav() {
     </div>
   `;
 
-  if (!user) {
+  if (!displayUser) {
     nav.innerHTML = `
       <div class="nav-group">
         <div class="nav-label">Explore</div>
@@ -208,6 +307,8 @@ function renderSidebarNav() {
     </div>
   ` : '';
 
+  const userLabel = displayUser.nickname || displayUser.name || displayUser.email || 'User';
+
   nav.innerHTML = `
     <div class="nav-group">
       <div class="nav-label">Explore</div>
@@ -219,19 +320,27 @@ function renderSidebarNav() {
     ${hostSection}
     <div class="nav-group">
       <div class="nav-label">Account</div>
-      <button type="button" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name || 'User')})</button>
+      <button type="button" onclick="logout()" class="logout-btn">Logout (${esc(userLabel)})</button>
     </div>
   `;
 }
 
-function logout() {
-  localStorage.removeItem('cv_user');
-  supabaseClient.auth.signOut();
-  sessionStorage.setItem('cv_flash_toast', JSON.stringify({
+async function logout() {
+  try {
+    await supabaseClient.auth.signOut();
+  } catch (e) {
+    // Proceed with local cleanup and redirect
+  }
+  authSession = null;
+  verifiedProfile = null;
+  try {
+    localStorage.removeItem('cv_user');
+  } catch (e) {}
+  writeStorageJson(sessionStorage, 'cv_flash_toast', {
     tag: 'AUTHENTICATION',
     msg: 'Logged out successfully.',
     icon: '🔒'
-  }));
+  });
   window.location.href = 'login.html';
 }
 
@@ -368,7 +477,7 @@ async function fetchEventsFromSupabase() {
 }
 
 function saveLocal() {
-  localStorage.setItem(followsKey, JSON.stringify(follows));
+  writeStorageJson(localStorage, getFollowsStorageKey(), follows);
 }
 
 function niceDate(d) {
@@ -444,13 +553,7 @@ function renderEvents() {
     return;
   }
 
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  } catch (e) {
-    user = null;
-  }
-
+  const isAuthenticated = Boolean(getAuthenticatedUserId());
   const q = document.getElementById('search')?.value || '';
   const c = document.getElementById('campus')?.value || 'all';
   const k = document.getElementById('category')?.value || 'all';
@@ -494,7 +597,7 @@ function renderEvents() {
     const d = document.createElement('article');
     d.className = 'card';
 
-    const actionArea = user ? `
+    const actionArea = isAuthenticated ? `
       <div class="actions">
         <button
           type="button"
@@ -541,25 +644,32 @@ function newTicketId() {
   return 'TL-' + Array.from(buf, n => chars[n % chars.length]).join('');
 }
 
-function toggleFollow(name) {
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  } catch (e) {
-    user = null;
-  }
-
-  if (!user) {
+async function requireAuthenticatedUser() {
+  await refreshAuthSession();
+  renderSidebarNav();
+  follows = loadFollowsFromStorage();
+  renderEvents();
+  const uid = getAuthenticatedUserId();
+  if (!uid) {
     window.location.href = 'login.html';
-    return;
+    return null;
   }
+  return authSession.user;
+}
 
-  if (follows.includes(name)) {
-    follows = follows.filter(x => x !== name);
-    showToast('ORGANIZER UNFOLLOWED', `You unfollowed ${name}`, '👥');
+async function toggleFollow(name) {
+  const authedUser = await requireAuthenticatedUser();
+  if (!authedUser) return;
+
+  const cleanName = String(name ?? '').trim();
+  if (!cleanName) return;
+
+  if (follows.includes(cleanName)) {
+    follows = follows.filter(x => x !== cleanName);
+    showToast('ORGANIZER UNFOLLOWED', `You unfollowed ${cleanName}`, '👥');
   } else {
-    follows.push(name);
-    showToast('ORGANIZER FOLLOWED', `You are now following ${name}`, '⭐');
+    follows.push(cleanName);
+    showToast('ORGANIZER FOLLOWED', `You are now following ${cleanName}`, '⭐');
   }
   saveLocal();
   renderEvents();
@@ -581,21 +691,34 @@ function openModalWithContent(html) {
   }
 }
 
-function eventDetails(id) {
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  } catch (e) {
-    user = null;
+function getNormalizedTiers(e) {
+  const fallbackPrice = getEventPrice(e);
+  let tiers = e.tiers;
+  if (typeof tiers === 'string') {
+    tiers = readStorageJson({ getItem: () => tiers }, 'tier_str', null);
+  }
+  if (!Array.isArray(tiers) || !tiers.length) {
+    return [{ name: 'Regular Pass', price: fallbackPrice }];
   }
 
-  if (!user) {
-    window.location.href = 'login.html';
+  return tiers.map((t, idx) => {
+    const rawPrice = Number(t?.price);
+    const validPrice = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : fallbackPrice;
+    const cleanName = String(t?.name ?? '').trim() || `Tier ${idx + 1}`;
+    return { name: cleanName, price: validPrice };
+  });
+}
+
+async function eventDetails(id) {
+  const authedUser = await requireAuthenticatedUser();
+  if (!authedUser) return;
+
+  const cleanId = String(id ?? '').trim();
+  const e = events.find(x => String(x.id) === cleanId);
+  if (!e) {
+    showToast('EVENT NOT FOUND', 'This event may no longer be available.', '⚠️');
     return;
   }
-
-  const e = events.find(x => String(x.id) === String(id));
-  if (!e) return;
 
   const titleVal = getEventTitle(e);
   const descVal = getEventDescription(e);
@@ -624,21 +747,21 @@ function eventDetails(id) {
   `);
 }
 
-function showTierSelection(eventId) {
-  const e = events.find(x => String(x.id) === String(eventId));
+async function showTierSelection(eventId) {
+  const authedUser = await requireAuthenticatedUser();
+  if (!authedUser) return;
+
+  const cleanId = String(eventId ?? '').trim();
+  const e = events.find(x => String(x.id) === cleanId);
   if (!e) return;
 
+  if (isPastEvent(getEventDateValue(e))) {
+    showToast('EVENT ENDED', 'Tickets cannot be claimed for past events.', '⚠️');
+    return;
+  }
+
   const titleVal = getEventTitle(e);
-  const fallbackPrice = getEventPrice(e);
-
-  let tiers = e.tiers;
-  if (typeof tiers === 'string') {
-    try { tiers = JSON.parse(tiers); } catch (err) { tiers = null; }
-  }
-
-  if (!Array.isArray(tiers) || !tiers.length) {
-    tiers = [{ name: 'Regular Pass', price: fallbackPrice }];
-  }
+  const tiers = getNormalizedTiers(e);
 
   const tierOptionsHTML = tiers.map((t, idx) => `
     <label class="tier-option">
@@ -671,40 +794,62 @@ async function confirmTierTicket(eventObj, eventId) {
     submitBtn.textContent = 'Reserving Pass…';
   }
 
-  const user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  const e = events.find(x => String(x.id) === String(eventId));
-  if (!e || !user) {
+  const authedUser = await requireAuthenticatedUser();
+  if (!authedUser) return;
+
+  const cleanEventId = String(eventId ?? '').trim();
+  if (!cleanEventId) {
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Confirm & Claim Pass';
     }
+    showToast('INVALID EVENT', 'Missing event reference.', '⚠️');
     return;
   }
 
-  const titleVal = getEventTitle(e);
-  const campusVal = getEventCampus(e);
+  // Re-fetch authoritative event record from database to validate status, date, and tier pricing
+  const { data: dbEvent, error: dbEventErr } = await supabaseClient
+    .from('events')
+    .select('*')
+    .eq('id', cleanEventId)
+    .eq('status', 'approved')
+    .maybeSingle();
+
+  const e = (!dbEventErr && dbEvent) ? dbEvent : events.find(x => String(x.id) === cleanEventId);
+  if (!e) {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Confirm & Claim Pass';
+    }
+    showToast('BOOKING ERROR', 'Event could not be verified as approved.', '⚠️');
+    return;
+  }
+
   const dateVal = getEventDateValue(e);
-  const fallbackPrice = getEventPrice(e);
-
-  let tiers = e.tiers;
-  if (typeof tiers === 'string') {
-    try { tiers = JSON.parse(tiers); } catch (err) { tiers = null; }
+  if (isPastEvent(dateVal)) {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Confirm & Claim Pass';
+    }
+    showToast('EVENT ENDED', 'Passes are no longer available for past events.', '⚠️');
+    return;
   }
-  if (!Array.isArray(tiers) || !tiers.length) {
-    tiers = [{ name: 'Regular Pass', price: fallbackPrice }];
-  }
 
-  const selectedIndex = document.querySelector('input[name="selectedTier"]:checked')?.value || 0;
-  const chosenTier = tiers[selectedIndex] || tiers[0];
+  const tiers = getNormalizedTiers(e);
+  const rawIdx = Number(document.querySelector('input[name="selectedTier"]:checked')?.value);
+  const safeIdx = Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < tiers.length ? rawIdx : 0;
+  const chosenTier = tiers[safeIdx];
 
   const ticketId = newTicketId();
+  const displayUser = getCurrentUserForDisplay();
+  const attendeeName = (displayUser?.name || displayUser?.nickname || authedUser.email || 'Attendee').trim().slice(0, 120);
 
   const { error } = await supabaseClient.from('tickets').insert([
     {
       id: ticketId,
-      event_id: eventId,
-      user_id: user.id,
-      user_name: user.name || user.nickname || 'Attendee',
+      event_id: e.id,
+      user_id: authedUser.id,
+      user_name: attendeeName,
       tier_name: chosenTier.name,
       price: chosenTier.price,
       status: 'valid'
@@ -720,19 +865,20 @@ async function confirmTierTicket(eventObj, eventId) {
     return;
   }
 
-  const localTickets = JSON.parse(localStorage.getItem('cv_tickets') || '[]');
-  localTickets.push({
+  const localTickets = readStorageJson(localStorage, 'cv_tickets', []);
+  const nextTickets = Array.isArray(localTickets) ? localTickets : [];
+  nextTickets.push({
     id: ticketId,
-    user_id: user.id,
-    name: titleVal + ' (' + chosenTier.name + ')',
+    user_id: authedUser.id,
+    name: `${getEventTitle(e)} (${chosenTier.name})`,
     date: dateVal,
     venue: e.venue,
-    campus: campusVal,
+    campus: getEventCampus(e),
     tier_name: chosenTier.name,
     price: chosenTier.price,
     status: 'valid'
   });
-  localStorage.setItem('cv_tickets', JSON.stringify(localTickets));
+  writeStorageJson(localStorage, 'cv_tickets', nextTickets);
 
   closeModal();
   showToast('PASS RESERVED', `Pass generated for ${chosenTier.name}! Ref: ${ticketId}`, '🎟️');
@@ -762,6 +908,19 @@ document.addEventListener('keydown', event => {
   }
 });
 
+supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+  authSession = session || null;
+  if (authSession?.user) {
+    await refreshAuthSession();
+  } else {
+    verifiedProfile = null;
+  }
+  authReady = true;
+  follows = loadFollowsFromStorage();
+  renderSidebarNav();
+  renderEvents();
+});
+
 window.scrollToEvents = scrollToEvents;
 window.selectCategoryFromSidebar = selectCategoryFromSidebar;
 window.logout = logout;
@@ -774,6 +933,11 @@ window.showTierSelection = showTierSelection;
 window.confirmTierTicket = confirmTierTicket;
 window.closeModal = closeModal;
 
-renderSidebarNav();
-applyUrlCategoryFilter();
-fetchEventsFromSupabase();
+(async function initPage() {
+  renderSidebarNav();
+  applyUrlCategoryFilter();
+  await refreshAuthSession();
+  follows = loadFollowsFromStorage();
+  renderSidebarNav();
+  await fetchEventsFromSupabase();
+})();
