@@ -134,6 +134,12 @@ function getEventReferenceEndMs(eventDateStr) {
   return Number.isNaN(dt.getTime()) ? null : dt.getTime();
 }
 
+function isPastEvent(eventDateStr) {
+  const refEndMs = getEventReferenceEndMs(eventDateStr);
+  if (refEndMs === null) return false;
+  return Date.now() > refEndMs;
+}
+
 function isExpiredPastEvent(eventDateStr) {
   const refEndMs = getEventReferenceEndMs(eventDateStr);
   if (refEndMs === null) return false;
@@ -158,12 +164,6 @@ function niceDate(d) {
 
 function money(n) {
   return Number(n) === 0 ? 'Free' : '₦' + Number(n).toLocaleString('en-NG');
-}
-
-function isPastEvent(eventDateStr) {
-  const refEndMs = getEventReferenceEndMs(eventDateStr);
-  if (refEndMs === null) return false;
-  return Date.now() > refEndMs;
 }
 
 /* ==========================================================================
