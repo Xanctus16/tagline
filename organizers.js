@@ -2,18 +2,43 @@ const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-let organizersList = [];
-let allEventsList = [];
+const FOLLOW_STORAGE_KEY = 'cv_followed_organizers';
+const MAX_TOASTS = 3;
 
+let allOrganizers = [];
+let allEvents = [];
 let currentUser = null;
-try {
-  currentUser = JSON.parse(localStorage.getItem('cv_user') || 'null');
-} catch (e) {
-  currentUser = null;
+let currentProfile = null;
+let followedOrganizers = new Set();
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[m]));
 }
 
-const followsKey = currentUser ? `cv_follows_${currentUser.id}` : 'cv_follows_guest';
-let follows = JSON.parse(localStorage.getItem(followsKey) || localStorage.getItem('cv_follows') || '[]');
+function escAttr(s) {
+  return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function safeParseJson(raw, fallback) {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function readCachedUser() {
+  const cached = safeParseJson(localStorage.getItem('cv_user'), null);
+  return cached && typeof cached === 'object' ? cached : null;
+}
 
 // Mobile Sidebar Drawer Toggle
 const menuToggle = document.getElementById('menuToggle');
@@ -38,20 +63,6 @@ if (drawerBackdrop) {
   drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
 }
 
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, m => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[m]));
-}
-
-function escAttr(s) {
-  return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-}
-
 function showToast(badgeText, title, icon = '✦') {
   let container = document.getElementById('toastContainer');
   if (!container) {
@@ -59,6 +70,10 @@ function showToast(badgeText, title, icon = '✦') {
     container.id = 'toastContainer';
     container.className = 'cv-toast-container';
     document.body.appendChild(container);
+  }
+
+  while (container.children.length >= MAX_TOASTS) {
+    container.firstElementChild?.remove();
   }
 
   const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -72,39 +87,70 @@ function showToast(badgeText, title, icon = '✦') {
       <div class="cv-toast-title">${esc(title)}</div>
       <div class="cv-toast-time">${esc(now)}</div>
     </div>
-    <button type="button" class="cv-toast-close" onclick="this.parentElement.remove()">×</button>
+    <button type="button" class="cv-toast-close" aria-label="Dismiss notification">×</button>
   `;
 
+  toast.querySelector('.cv-toast-close')?.addEventListener('click', () => toast.remove());
   container.appendChild(toast);
 
   setTimeout(() => {
+    if (!toast.isConnected) return;
     toast.style.animation = 'slideOut 0.3s forwards';
     setTimeout(() => toast.remove(), 300);
-  }, 5000);
+  }, 4500);
 }
 
-const pendingToast = JSON.parse(sessionStorage.getItem('cv_flash_toast') || 'null');
-if (pendingToast) {
-  showToast(pendingToast.tag, pendingToast.msg, pendingToast.icon);
-  sessionStorage.removeItem('cv_flash_toast');
-}
-
-function goToCategory(catValue) {
+function goToCategory(categoryName) {
   setDrawerOpen(false);
-  window.location.href = `index.html?category=${encodeURIComponent(catValue)}#discover`;
+  window.location.href = `index.html?category=${encodeURIComponent(categoryName)}`;
 }
 
-function renderSidebarNav() {
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  } catch (e) {
-    user = null;
-  }
-  currentUser = user;
+async function syncAuthState() {
+  const cachedUser = readCachedUser();
 
+  try {
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    if (!authError && user) {
+      currentUser = user;
+      const { data: profile, error: profError } = await supabaseClient
+        .from('profiles')
+        .select('id, role, nickname, name, campus, verified, bio, avatar_url')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (!profError && profile) {
+        currentProfile = profile;
+        localStorage.setItem('cv_user', JSON.stringify({
+          id: profile.id,
+          role: profile.role || 'user',
+          nickname: profile.nickname || '',
+          name: profile.name || '',
+          campus: profile.campus || '',
+          verified: profile.verified === true
+        }));
+        return;
+      }
+    }
+  } catch (e) {
+    // Fall back to cached session display info only for read-only nav display
+  }
+
+  currentUser = null;
+  currentProfile = cachedUser;
+}
+
+function isVerifiedOrganizerSession() {
+  const role = currentProfile?.role || readCachedUser()?.role;
+  return Boolean(currentUser && role === 'organizer');
+}
+
+function renderNavbar() {
   const nav = document.getElementById('navLinks');
   if (!nav) return;
+
+  const activeUser = currentUser || readCachedUser();
+  const displayName = currentProfile?.nickname || currentProfile?.name || activeUser?.nickname || activeUser?.email || 'Member';
+  const showOrganizerLinks = isVerifiedOrganizerSession();
 
   const categoryShortcuts = `
     <div class="nav-group">
@@ -116,7 +162,7 @@ function renderSidebarNav() {
     </div>
   `;
 
-  if (!user) {
+  if (!activeUser) {
     nav.innerHTML = `
       <div class="nav-group">
         <div class="nav-label">Explore</div>
@@ -132,12 +178,11 @@ function renderSidebarNav() {
     return;
   }
 
-  const isOrganizer = user.role === 'organizer' || user.is_organizer === true;
-  const hostSection = isOrganizer ? `
+  const hostSection = showOrganizerLinks ? `
     <div class="nav-group">
       <div class="nav-label">Host Tools</div>
       <a href="organizer_dashboard.html">📊 My Dashboard</a>
-      <a href="organizer.html">+ Create Event</a>
+      <a href="organizer.html">＋ Create Event</a>
       <a href="verify.html">🔍 Scan Tickets</a>
     </div>
   ` : '';
@@ -153,14 +198,19 @@ function renderSidebarNav() {
     ${hostSection}
     <div class="nav-group">
       <div class="nav-label">Account</div>
-      <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name || 'User')})</a>
+      <a href="#" onclick="logout(event)" class="logout-btn">Logout (${esc(displayName)})</a>
     </div>
   `;
 }
 
-function logout() {
+async function logout(event) {
+  if (event) event.preventDefault();
   localStorage.removeItem('cv_user');
-  supabaseClient.auth.signOut();
+  try {
+    await supabaseClient.auth.signOut();
+  } catch (e) {
+    // Ignore sign-out network errors and proceed to login
+  }
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
     tag: 'AUTHENTICATION',
     msg: 'Logged out successfully.',
@@ -169,365 +219,408 @@ function logout() {
   window.location.href = 'login.html';
 }
 
-function newTicketId() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const buf = new Uint32Array(8);
-  crypto.getRandomValues(buf);
-  return 'TL-' + Array.from(buf, n => chars[n % chars.length]).join('');
+function loadFollowedOrganizers() {
+  const saved = safeParseJson(localStorage.getItem(FOLLOW_STORAGE_KEY), []);
+  followedOrganizers = new Set(Array.isArray(saved) ? saved.map(String) : []);
 }
 
-function niceDate(d) {
-  if (!d) return 'Date TBA';
-  return new Date(d + 'T12:00:00').toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+function saveFollowedOrganizers() {
+  localStorage.setItem(FOLLOW_STORAGE_KEY, JSON.stringify(Array.from(followedOrganizers)));
 }
 
-function money(n) {
-  return Number(n) === 0 ? 'Free' : '₦' + Number(n).toLocaleString('en-NG');
+function getOrganizerKey(org) {
+  return String(org.id || org.handle || org.name).toLowerCase();
 }
 
-function isPastEvent(eventDateStr) {
-  if (!eventDateStr) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const eventDate = new Date(eventDateStr + 'T23:59:59');
-  return eventDate < today;
+function toggleFollowOrganizer(orgKey, event) {
+  if (event) event.stopPropagation();
+  const normalizedKey = String(orgKey).toLowerCase();
+  if (followedOrganizers.has(normalizedKey)) {
+    followedOrganizers.delete(normalizedKey);
+    showToast('FOLLOW UPDATED', 'Unfollowed organizer.', '☆');
+  } else {
+    followedOrganizers.add(normalizedKey);
+    showToast('FOLLOW UPDATED', 'Following organizer.', '⭐');
+  }
+  saveFollowedOrganizers();
+  renderOrganizers();
 }
 
-async function loadData() {
-  const { data: eventsData } = await supabaseClient.from('events').select('*');
-  allEventsList = eventsData || [];
+function parseEventTimestamp(ev) {
+  if (ev.starts_at) {
+    const ts = Date.parse(ev.starts_at);
+    if (!Number.isNaN(ts)) return ts;
+  }
+  if (ev.date) {
+    const ts = Date.parse(ev.date);
+    if (!Number.isNaN(ts)) return ts;
+  }
+  if (ev.created_at) {
+    const ts = Date.parse(ev.created_at);
+    if (!Number.isNaN(ts)) return ts;
+  }
+  return null;
+}
 
-  const { data: profilesData } = await supabaseClient.from('profiles').select('*').eq('role', 'organizer');
+function formatEventDate(ev) {
+  const ts = parseEventTimestamp(ev);
+  if (ts !== null) {
+    return new Date(ts).toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  }
+  return ev.date || 'Date TBA';
+}
 
+function normalizeEventTiers(ev) {
+  if (Array.isArray(ev.tiers) && ev.tiers.length > 0) {
+    return ev.tiers.map((tier, idx) => ({
+      index: idx,
+      name: tier?.name || `Tier ${idx + 1}`,
+      price: Number(tier?.price ?? ev.price ?? ev.ticket_price_ngn ?? 0)
+    }));
+  }
+
+  const basePrice = Number(ev.price ?? ev.ticket_price_ngn ?? 0);
+  return [{
+    index: 0,
+    name: basePrice > 0 ? 'Standard Pass' : 'Free Entry',
+    price: Number.isNaN(basePrice) ? 0 : basePrice
+  }];
+}
+
+function buildOrganizersList(profilesRows, eventsRows) {
   const map = new Map();
 
-  (profilesData || []).forEach(p => {
-    map.set(p.nickname || p.name || 'Organizer', {
-      name: p.nickname || p.name || 'Organizer',
-      verified: p.verified !== false,
-      bio: p.bio || 'Official Event Host on TagLine.',
-      handle: '@' + (p.nickname || 'organizer').toLowerCase().replace(/\s+/g, '')
-    });
-  });
+  for (const p of profilesRows || []) {
+    const isOrgProfile = p.role === 'organizer' || p.verified === true;
+    if (!isOrgProfile) continue;
 
-  allEventsList.forEach(e => {
-    if (e.organizer && !map.has(e.organizer)) {
-      map.set(e.organizer, {
-        name: e.organizer,
-        verified: true,
-        bio: 'Verified Event Organizer on TagLine.',
-        handle: '@' + e.organizer.toLowerCase().replace(/\s+/g, '')
+    const key = String(p.id).toLowerCase();
+    const displayName = p.name || p.nickname || 'Event Organizer';
+    const handle = p.nickname ? `@${String(p.nickname).replace(/^@/, '')}` : '';
+
+    map.set(key, {
+      id: p.id,
+      key,
+      name: displayName,
+      handle,
+      campus: p.campus || 'Campus Community',
+      bio: p.bio || 'Event organizer on Tag Line.',
+      avatar_url: p.avatar_url || '',
+      verified: p.verified === true,
+      role: p.role || 'user',
+      events: []
+    });
+  }
+
+  for (const ev of eventsRows || []) {
+    const hostId = ev.organizer_id || ev.submitted_by || '';
+    const hostName = ev.organizer_name || ev.organizer || 'Campus Host';
+    const key = hostId ? String(hostId).toLowerCase() : `name:${hostName.toLowerCase()}`;
+
+    if (!map.has(key)) {
+      const matchedProfile = hostId
+        ? (profilesRows || []).find(p => String(p.id) === String(hostId))
+        : null;
+
+      map.set(key, {
+        id: matchedProfile?.id || hostId || null,
+        key,
+        name: matchedProfile?.name || matchedProfile?.nickname || hostName,
+        handle: matchedProfile?.nickname ? `@${String(matchedProfile.nickname).replace(/^@/, '')}` : '',
+        campus: matchedProfile?.campus || ev.campus || ev.campus_name || 'Campus Community',
+        bio: matchedProfile?.bio || 'Host profile created from event listings.',
+        avatar_url: matchedProfile?.avatar_url || '',
+        verified: matchedProfile?.verified === true,
+        role: matchedProfile?.role || 'organizer',
+        events: []
       });
     }
-  });
 
-  organizersList = Array.from(map.values());
-  filterOrganizers();
+    const entry = map.get(key);
+    entry.events.push(ev);
+    if (!entry.campus || entry.campus === 'Campus Community') {
+      entry.campus = ev.campus || ev.campus_name || entry.campus;
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.verified !== b.verified) return a.verified ? -1 : 1;
+    return b.events.length - a.events.length || a.name.localeCompare(b.name);
+  });
 }
 
-function filterOrganizers() {
-  const q = (document.getElementById('searchInput').value || '').toLowerCase();
-  const grid = document.getElementById('organizerGrid');
-  grid.innerHTML = '';
+function getFilteredOrganizers() {
+  const inputEl = document.getElementById('organizerSearch') || document.getElementById('searchInput');
+  const query = (inputEl?.value || '').trim().toLowerCase();
+  if (!query) return allOrganizers;
 
-  const list = organizersList.filter(o => o.name.toLowerCase().includes(q) || o.handle.toLowerCase().includes(q));
+  return allOrganizers.filter(org => {
+    const haystack = [org.name, org.handle, org.campus, org.bio]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(query);
+  });
+}
 
+function renderOrganizers() {
+  const container = document.getElementById('organizersGrid') || document.getElementById('organizerList');
+  if (!container) return;
+
+  const list = getFilteredOrganizers();
   if (!list.length) {
-    grid.innerHTML = '<div class="empty">No organizers found matching your search.</div>';
+    container.innerHTML = `<div class="empty">No matching organizers found. Try another name, handle, or campus.</div>`;
     return;
   }
 
-  list.forEach(o => {
-    const orgEvents = allEventsList.filter(e => e.organizer === o.name);
-    const isFollowing = follows.includes(o.name);
+  container.innerHTML = list.map(org => {
+    const isFollowing = followedOrganizers.has(org.key);
+    const verifiedBadge = org.verified
+      ? `<span class="tag">✓ Verified Organizer</span>`
+      : `<span class="tag used">Unverified Host</span>`;
+    const initial = esc((org.name || 'O').charAt(0).toUpperCase());
+    const safeKey = esc(escAttr(org.key));
 
-    const card = document.createElement('div');
-    card.className = 'org-card';
-    card.onclick = (e) => {
-      if (!e.target.classList.contains('follow-btn')) {
-        openOrganizerProfile(o.name);
-      }
-    };
-
-    card.innerHTML = `
-      <div class="org-card-top">
-        <div class="avatar">${esc(o.name.charAt(0).toUpperCase())}</div>
-        <div>
-          <h3>${esc(o.name)}</h3>
-          <span class="verified-badge">✔ Verified Organizer ✦</span>
+    return `
+      <article class="card" onclick="openOrganizerModal('${safeKey}')">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div class="ticket-id">${initial}</div>
+          ${verifiedBadge}
         </div>
-      </div>
-      <p class="org-bio">${esc(o.bio)}</p>
-      <div class="stats-row">
-        <span>Hosted: <strong>${esc(orgEvents.length)} Events</strong></span>
-        <span class="stats-hint">Tap to view profile →</span>
-      </div>
-      <button type="button" class="follow-btn ${isFollowing ? 'secondary' : ''}" onclick="event.stopPropagation(); toggleFollow('${esc(escAttr(o.name))}')">
-        ${isFollowing ? '✓ Following' : '＋ Follow Host'}
-      </button>
+        <h3 style="margin:0;">${esc(org.name)}</h3>
+        <div class="meta">
+          ${org.handle ? `<span>${esc(org.handle)}</span>` : ''}
+          <span>🎓 Campus: ${esc(org.campus)}</span>
+          <span>🎟️ Events: ${org.events.length}</span>
+        </div>
+        <p style="margin:0;color:var(--muted);font-size:13px;line-height:1.5;">${esc(org.bio)}</p>
+        <div style="display:flex;gap:8px;margin-top:auto;">
+          <button type="button" onclick="openOrganizerModal('${safeKey}'); event.stopPropagation();">View Profile</button>
+          <button type="button" class="download-btn" style="width:auto;margin-top:0;" onclick="toggleFollowOrganizer('${safeKey}', event)">
+            ${isFollowing ? '✓ Following' : '+ Follow'}
+          </button>
+        </div>
+      </article>
     `;
-    grid.appendChild(card);
+  }).join('');
+}
+
+function ensureModalElement() {
+  let modal = document.getElementById('organizerModal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'organizerModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(5,7,17,0.8);display:none;align-items:center;justify-content:center;padding:16px;z-index:1200;';
+  modal.innerHTML = `
+    <div id="organizerModalBody" style="background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;max-width:640px;width:100%;max-height:85vh;overflow-y:auto;position:relative;"></div>
+  `;
+  modal.addEventListener('click', e => {
+    if (e.target === modal) closeOrganizerModal();
   });
+  document.body.appendChild(modal);
+  return modal;
 }
 
-function toggleFollow(name) {
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  } catch (e) {
-    user = null;
-  }
-
-  if (!user) {
-    window.location.href = 'login.html';
-    return;
-  }
-
-  const userFollowsKey = `cv_follows_${user.id}`;
-  let userFollows = JSON.parse(localStorage.getItem(userFollowsKey) || '[]');
-
-  if (userFollows.includes(name)) {
-    userFollows = userFollows.filter(x => x !== name);
-    showToast('ORGANIZER UNFOLLOWED', `You unfollowed ${name}`, '👥');
-  } else {
-    userFollows.push(name);
-    showToast('ORGANIZER FOLLOWED', `You are now following ${name}`, '⭐');
-  }
-  localStorage.setItem(userFollowsKey, JSON.stringify(userFollows));
-  follows = userFollows;
-  filterOrganizers();
+function closeOrganizerModal() {
+  const modal = document.getElementById('organizerModal');
+  if (modal) modal.style.display = 'none';
 }
 
-function openOrganizerProfile(orgName) {
-  const o = organizersList.find(x => x.name === orgName) || {
-    name: orgName,
-    verified: true,
-    bio: 'Verified Event Organizer on TagLine.',
-    handle: '@' + orgName.toLowerCase().replace(/\s+/g, '')
+function openOrganizerModal(orgKey) {
+  const org = allOrganizers.find(o => o.key === String(orgKey).toLowerCase());
+  if (!org) return;
+
+  const modal = ensureModalElement();
+  const body = document.getElementById('organizerModalBody');
+  if (!body) return;
+
+  const now = Date.now();
+  const upcoming = [];
+  const past = [];
+
+  for (const ev of org.events) {
+    const ts = parseEventTimestamp(ev);
+    if (ts !== null && ts < now) {
+      past.push({ ev, ts });
+    } else {
+      upcoming.push({ ev, ts: ts ?? Number.MAX_SAFE_INTEGER });
+    }
+  }
+
+  upcoming.sort((a, b) => a.ts - b.ts);
+  past.sort((a, b) => b.ts - a.ts);
+
+  const renderEventItems = (items, isPast) => {
+    if (!items.length) {
+      return `<p style="color:var(--muted);font-size:13px;margin:6px 0 0;">No ${isPast ? 'past' : 'upcoming'} events.</p>`;
+    }
+
+    return items.map(({ ev }) => {
+      const evTitle = ev.title || ev.name || 'Campus Event';
+      const evDesc = ev.description || ev.desc || '';
+      const tiers = normalizeEventTiers(ev);
+      const safeEventId = esc(escAttr(ev.id));
+
+      const tierButtons = tiers.map(tier => {
+        const priceLabel = tier.price > 0 ? `₦${Number(tier.price).toLocaleString()}` : 'Free';
+        return `
+          <button
+            type="button"
+            onclick="claimEventTicket('${safeEventId}', ${tier.index})"
+            ${isPast ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}
+          >
+            ${esc(tier.name)} (${esc(priceLabel)})
+          </button>
+        `;
+      }).join(' ');
+
+      return `
+        <div style="background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <strong>${esc(evTitle)}</strong>
+          <div class="meta">
+            <span>📅 ${esc(formatEventDate(ev))}</span>
+            <span>📍 ${esc(ev.venue || 'Venue TBA')} • 🎓 ${esc(ev.campus || ev.campus_name || org.campus)}</span>
+          </div>
+          ${evDesc ? `<p style="margin:0;color:var(--muted);font-size:13px;">${esc(evDesc)}</p>` : ''}
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">${tierButtons}</div>
+        </div>
+      `;
+    }).join('');
   };
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const orgEvents = allEventsList.filter(e => e.organizer === orgName);
-  const upcoming = orgEvents.filter(e => new Date(e.date + 'T23:59:59') >= today);
-  const past = orgEvents.filter(e => new Date(e.date + 'T23:59:59') < today);
-
-  document.getElementById('modalContent').innerHTML = `
-    <div class="profile-header">
-      <div class="profile-avatar">${esc(o.name.charAt(0).toUpperCase())}</div>
+  body.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
       <div>
-        <h2>${esc(o.name)}</h2>
-        <span class="verified-badge">✔ Verified Organizer ✦</span>
-        <p class="profile-handle">${esc(o.handle)}</p>
+        <h2 style="margin:0;">${esc(org.name)}</h2>
+        <div class="meta" style="margin-top:4px;">
+          ${org.handle ? `<span>${esc(org.handle)}</span>` : ''}
+          <span>🎓 ${esc(org.campus)}</span>
+        </div>
       </div>
+      <button type="button" class="download-btn" style="width:auto;margin:0;" onclick="closeOrganizerModal()">✕ Close</button>
     </div>
-    <p class="profile-bio">${esc(o.bio)}</p>
-
-    <div class="tab-bar">
-      <button type="button" class="tab-btn active" id="tabUpcoming" onclick="switchTab('upcoming')">Upcoming / Live (${esc(upcoming.length)})</button>
-      <button type="button" class="tab-btn" id="tabPast" onclick="switchTab('past')">Past Events (${esc(past.length)})</button>
-    </div>
-
-    <div id="eventsContainer"></div>
+    <p style="margin:14px 0;color:var(--muted);font-size:13.5px;line-height:1.55;">${esc(org.bio)}</p>
+    <h3 style="margin:16px 0 4px;font-size:16px;">Upcoming Events</h3>
+    ${renderEventItems(upcoming, false)}
+    <h3 style="margin:18px 0 4px;font-size:16px;">Past Events</h3>
+    ${renderEventItems(past, true)}
   `;
 
-  window.currentOrgUpcoming = upcoming;
-  window.currentOrgPast = past;
-
-  document.getElementById('modal').classList.remove('hidden');
-  switchTab('upcoming');
+  modal.style.display = 'flex';
 }
 
-function switchTab(type) {
-  const container = document.getElementById('eventsContainer');
-  const tabUpcoming = document.getElementById('tabUpcoming');
-  const tabPast = document.getElementById('tabPast');
-
-  if (type === 'upcoming') {
-    tabUpcoming.classList.add('active');
-    tabPast.classList.remove('active');
-
-    if (!window.currentOrgUpcoming.length) {
-      container.innerHTML = '<div class="empty">No upcoming events scheduled right now.</div>';
-      return;
-    }
-
-    container.innerHTML = window.currentOrgUpcoming.map(e => `
-      <div class="event-mini-card">
-        <div>
-          <h4>${esc(e.name)}</h4>
-          <p>📍 ${esc(e.venue || e.campus)} • 📅 ${niceDate(e.date)}</p>
-        </div>
-        <button type="button" class="mini-action-btn" onclick="eventDetails('${esc(escAttr(e.id))}')">View Event</button>
-      </div>
-    `).join('');
-  } else {
-    tabPast.classList.add('active');
-    tabUpcoming.classList.remove('active');
-
-    if (!window.currentOrgPast.length) {
-      container.innerHTML = '<div class="empty">No past events recorded.</div>';
-      return;
-    }
-
-    container.innerHTML = window.currentOrgPast.map(e => `
-      <div class="event-mini-card past-card">
-        <div>
-          <h4>${esc(e.name)}</h4>
-          <p>📍 ${esc(e.venue || e.campus)} • 📅 ${niceDate(e.date)}</p>
-        </div>
-        <button type="button" class="secondary mini-action-btn" onclick="eventDetails('${esc(escAttr(e.id))}')">View Pass</button>
-      </div>
-    `).join('');
-  }
-}
-
-function eventDetails(id) {
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  } catch (e) {
-    user = null;
-  }
-
-  if (!user) {
+async function claimEventTicket(eventId, tierIndex = 0) {
+  if (!currentUser) {
+    showToast('SIGN IN REQUIRED', 'Please log in to claim a pass.', '🔒');
     window.location.href = 'login.html';
     return;
   }
 
-  const e = allEventsList.find(x => String(x.id) === String(id));
-  if (!e) return;
+  // Fetch authoritative event & tier details from Supabase
+  const { data: eventRow, error: eventError } = await supabaseClient
+    .from('events')
+    .select('id, title, name, price, ticket_price_ngn, tiers, status')
+    .eq('id', eventId)
+    .maybeSingle();
 
-  const isPast = isPastEvent(e.date);
-
-  document.getElementById('modalContent').innerHTML = `
-    <div class="back-row">
-      <button type="button" class="secondary back-btn" onclick="openOrganizerProfile('${esc(escAttr(e.organizer))}')">← Back to Profile</button>
-    </div>
-    <div class="modal-eyebrow">${esc(e.category)} • ${isPast ? 'PAST EVENT' : 'UPCOMING'}</div>
-    <h2>${esc(e.name)}</h2>
-    <p class="modal-desc">${esc(e.desc || '')}</p>
-    <div class="box modal-info-box">
-      <p>
-        📍 <strong>Venue:</strong> ${esc(e.venue)}<br>
-        🎓 <strong>Location:</strong> ${esc(e.campus)}<br>
-        📅 <strong>Date:</strong> ${niceDate(e.date)}<br>
-        👤 <strong>Organizer:</strong> ${esc(e.organizer)}
-      </p>
-    </div>
-    ${isPast
-      ? `<button type="button" disabled class="modal-cta disabled-pass">⌛ Event Has Ended</button>`
-      : `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">🎟️ Claim Ticket Pass</button>`
-    }`;
-}
-
-function showTierSelection(eventId) {
-  const e = allEventsList.find(x => String(x.id) === String(eventId));
-  if (!e) return;
-
-  let tiers = e.tiers;
-  if (typeof tiers === 'string') {
-    try { tiers = JSON.parse(tiers); } catch (err) { tiers = null; }
+  if (eventError || !eventRow) {
+    showToast('BOOKING FAILED', 'Could not verify event details.', '⚠️');
+    return;
   }
 
-  if (!tiers || !tiers.length) {
-    tiers = [{ name: 'Regular Pass', price: e.price || 0 }];
+  // Check if user already holds a ticket for this event
+  const { data: existingTickets, error: existingError } = await supabaseClient
+    .from('tickets')
+    .select('id, status')
+    .eq('event_id', eventRow.id)
+    .eq('user_id', currentUser.id)
+    .limit(1);
+
+  if (existingError) {
+    showToast('BOOKING FAILED', 'Could not check existing passes.', '⚠️');
+    return;
   }
 
-  const tierOptionsHTML = tiers.map((t, idx) => `
-    <label class="tier-option">
-      <div>
-        <input type="radio" name="selectedTier" value="${esc(idx)}" ${idx === 0 ? 'checked' : ''}>
-        <strong>${esc(t.name)}</strong>
-      </div>
-      <span class="tier-price">${money(t.price)}</span>
-    </label>
-  `).join('');
-
-  document.getElementById('modalContent').innerHTML = `
-    <div class="back-row">
-      <button type="button" class="secondary back-btn" onclick="eventDetails('${esc(escAttr(e.id))}')">← Back to Event Details</button>
-    </div>
-    <h2>Select Package / Table Tier</h2>
-    <p class="modal-sub">Choose your pass or table tier for <strong>${esc(e.name)}</strong>:</p>
-
-    <form onsubmit="confirmTierTicket(event, '${esc(escAttr(e.id))}')">
-      <div class="tier-list">
-        ${tierOptionsHTML}
-      </div>
-      <button type="submit" class="modal-cta">Confirm &amp; Claim Pass</button>
-    </form>
-  `;
-}
-
-async function confirmTierTicket(eventObj, eventId) {
-  eventObj.preventDefault();
-  const user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  const e = allEventsList.find(x => String(x.id) === String(eventId));
-
-  let tiers = e.tiers;
-  if (typeof tiers === 'string') {
-    try { tiers = JSON.parse(tiers); } catch (err) { tiers = null; }
-  }
-  if (!tiers || !tiers.length) {
-    tiers = [{ name: 'Regular Pass', price: e.price || 0 }];
+  if (existingTickets && existingTickets.length > 0) {
+    showToast('ALREADY CLAIMED', `Pass ${existingTickets[0].id} is already on your account.`, '🎟️');
+    return;
   }
 
-  const selectedIndex = document.querySelector('input[name="selectedTier"]:checked')?.value || 0;
-  const chosenTier = tiers[selectedIndex] || tiers[0];
+  const tiers = normalizeEventTiers(eventRow);
+  const chosenTier = tiers[tierIndex] || tiers[0];
+  const ticketId = `TL-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+  const attendeeName = currentProfile?.name || currentProfile?.nickname || currentUser.email || 'Attendee';
 
-  const ticketId = newTicketId();
-
-  const { error } = await supabaseClient.from('tickets').insert([
-    {
+  const { error: insertError } = await supabaseClient
+    .from('tickets')
+    .insert([{
       id: ticketId,
-      event_id: eventId,
-      user_id: user.id,
-      user_name: user.name || user.nickname || 'Attendee',
+      event_id: eventRow.id,
+      user_id: currentUser.id,
+      user_name: attendeeName,
       tier_name: chosenTier.name,
       price: chosenTier.price,
       status: 'valid'
-    }
-  ]);
+    }]);
 
-  if (error) {
-    showToast('BOOKING ERROR', error.message, '⚠️');
+  if (insertError) {
+    showToast('BOOKING ERROR', insertError.message || 'Unable to issue ticket.', '⚠️');
     return;
   }
 
-  const localTickets = JSON.parse(localStorage.getItem('cv_tickets') || '[]');
-  localTickets.push({
-    id: ticketId,
-    user_id: user.id,
-    name: e.name + ' (' + chosenTier.name + ')',
-    date: e.date,
-    venue: e.venue,
-    campus: e.campus,
-    tier_name: chosenTier.name,
-    price: chosenTier.price,
-    status: 'valid'
-  });
-  localStorage.setItem('cv_tickets', JSON.stringify(localTickets));
-
-  closeModal();
-  showToast('PASS RESERVED', `Pass generated for ${chosenTier.name}! Ref: ${ticketId}`, '🎟️');
+  showToast('PASS ISSUED', `Ticket ${ticketId} added to My Tickets.`, '✅');
 }
 
-function closeModal() {
-  document.getElementById('modal').classList.add('hidden');
+async function loadOrganizersData() {
+  const container = document.getElementById('organizersGrid') || document.getElementById('organizerList');
+  if (container) {
+    container.innerHTML = `<div class="empty">Loading organizers...</div>`;
+  }
+
+  const [profilesRes, eventsRes] = await Promise.all([
+    supabaseClient
+      .from('profiles')
+      .select('id, role, nickname, name, campus, verified, bio, avatar_url'),
+    supabaseClient
+      .from('events')
+      .select('id, title, name, description, desc, category, campus, campus_name, venue, date, starts_at, price, ticket_price_ngn, tiers, organizer, organizer_name, organizer_id, submitted_by, status, created_at')
+  ]);
+
+  if (profilesRes.error || eventsRes.error) {
+    const errMsg = profilesRes.error?.message || eventsRes.error?.message || 'Database request failed.';
+    if (container) {
+      container.innerHTML = `<div class="empty">Could not load organizers right now (${esc(errMsg)}). Please refresh.</div>`;
+    }
+    showToast('LOAD ERROR', 'Failed to fetch organizers from Supabase.', '⚠️');
+    return;
+  }
+
+  allEvents = eventsRes.data || [];
+  allOrganizers = buildOrganizersList(profilesRes.data || [], allEvents);
+  renderOrganizers();
 }
 
 window.goToCategory = goToCategory;
 window.logout = logout;
-window.filterOrganizers = filterOrganizers;
-window.toggleFollow = toggleFollow;
-window.openOrganizerProfile = openOrganizerProfile;
-window.switchTab = switchTab;
-window.eventDetails = eventDetails;
-window.showTierSelection = showTierSelection;
-window.confirmTierTicket = confirmTierTicket;
-window.closeModal = closeModal;
+window.toggleFollowOrganizer = toggleFollowOrganizer;
+window.openOrganizerModal = openOrganizerModal;
+window.closeOrganizerModal = closeOrganizerModal;
+window.claimEventTicket = claimEventTicket;
 
-renderSidebarNav();
-loadData();
+document.addEventListener('DOMContentLoaded', async () => {
+  loadFollowedOrganizers();
+  renderNavbar();
+  await syncAuthState();
+  renderNavbar();
+  await loadOrganizersData();
+
+  const searchInput = document.getElementById('organizerSearch') || document.getElementById('searchInput');
+  if (searchInput) {
+    searchInput.addEventListener('input', renderOrganizers);
+  }
+});
