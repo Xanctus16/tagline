@@ -4,14 +4,11 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let events = [];
 
-// Same per-user key as organizers.html so follows stay in sync between pages
+// Follows live in Supabase (see follows.js), keyed by the organizer's profile id
 let followsUser = null;
 try {
   followsUser = JSON.parse(localStorage.getItem('cv_user') || 'null');
 } catch (e) {}
-
-const followsKey = followsUser ? `cv_follows_${followsUser.id}` : 'cv_follows_guest';
-let follows = JSON.parse(localStorage.getItem(followsKey) || localStorage.getItem('cv_follows') || '[]');
 
 // Mobile Sidebar Drawer Toggle
 const menuToggle = document.getElementById('menuToggle');
@@ -193,11 +190,26 @@ async function fetchEventsFromSupabase() {
   } else {
     events = data || [];
     renderEvents();
+    await loadFollows();
+    renderEvents();
   }
 }
 
-function saveLocal() {
-  localStorage.setItem(followsKey, JSON.stringify(follows));
+async function loadFollows() {
+  if (!followsUser) return;
+  const ok = await TLFollows.load(supabaseClient, followsUser);
+  if (!ok) return;
+  // name -> organizer ids, so follows saved by older versions can be moved over
+  const nameToIds = {};
+  const add = (n, id) => {
+    if (!n || !id) return;
+    (nameToIds[n] = nameToIds[n] || []);
+    if (!nameToIds[n].includes(id)) nameToIds[n].push(id);
+  };
+  const { data: profs } = await supabaseClient.from('profiles').select('id, nickname').eq('role', 'organizer');
+  (profs || []).forEach(p => add(p.nickname, p.id));
+  events.forEach(e => add(e.organizer, e.submitted_by));
+  await TLFollows.migrateLegacy(supabaseClient, followsUser, nameToIds);
 }
 
 function niceDate(d) {
@@ -245,14 +257,16 @@ function renderEvents() {
   }
 
   list.forEach(e => {
-    const f = follows.includes(e.organizer);
+    const orgId = e.submitted_by || '';
+    const f = TLFollows.has(orgId);
+    const canFollow = orgId && !(user && orgId === user.id);
     const isPast = isPastEvent(e.date);
     const d = document.createElement('article');
     d.className = 'card';
 
     const actionArea = user ? `
       <div class="actions">
-        <button type="button" class="secondary" onclick="toggleFollow('${esc(escAttr(e.organizer))}')">${f ? 'Following' : '＋ Follow'}</button>
+        ${canFollow ? `<button type="button" class="secondary" onclick="toggleFollow('${esc(escAttr(orgId))}', '${esc(escAttr(e.organizer))}')">${f ? 'Following' : '＋ Follow'}</button>` : ''}
         <button type="button" onclick="eventDetails('${esc(escAttr(e.id))}')">${isPast ? 'View Pass' : 'View event'}</button>
       </div>
     ` : `
@@ -289,7 +303,7 @@ function newTicketId() {
   return 'TL-' + Array.from(buf, n => chars[n % chars.length]).join('');
 }
 
-function toggleFollow(name) {
+async function toggleFollow(orgId, name) {
   let user = null;
   try {
     user = JSON.parse(localStorage.getItem('cv_user') || 'null');
@@ -302,14 +316,14 @@ function toggleFollow(name) {
     return;
   }
 
-  if (follows.includes(name)) {
-    follows = follows.filter(x => x !== name);
-    showToast('ORGANIZER UNFOLLOWED', `You unfollowed ${name}`, '👥');
-  } else {
-    follows.push(name);
-    showToast('ORGANIZER FOLLOWED', `You are now following ${name}`, '⭐');
+  const r = await TLFollows.toggle(supabaseClient, user, orgId);
+  if (!r.ok) {
+    showToast('FOLLOW FAILED', r.error, '⚠️');
+    return;
   }
-  saveLocal();
+  showToast(r.following ? 'ORGANIZER FOLLOWED' : 'ORGANIZER UNFOLLOWED',
+    r.following ? `You are now following ${name}` : `You unfollowed ${name}`,
+    r.following ? '⭐' : '👥');
   renderEvents();
 }
 

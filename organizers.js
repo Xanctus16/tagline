@@ -12,8 +12,6 @@ try {
   currentUser = null;
 }
 
-const followsKey = currentUser ? `cv_follows_${currentUser.id}` : 'cv_follows_guest';
-let follows = JSON.parse(localStorage.getItem(followsKey) || localStorage.getItem('cv_follows') || '[]');
 
 // Mobile Sidebar Drawer Toggle
 const menuToggle = document.getElementById('menuToggle');
@@ -199,30 +197,64 @@ async function loadData() {
 
   const { data: profilesData } = await supabaseClient.from('profiles').select('*').eq('role', 'organizer');
 
+  // Organizers are keyed by profile id. Events belong to an organizer through submitted_by.
   const map = new Map();
+  const nameToIds = {};
+  const addName = (n, id) => {
+    if (!n || !id) return;
+    (nameToIds[n] = nameToIds[n] || []);
+    if (!nameToIds[n].includes(id)) nameToIds[n].push(id);
+  };
 
   (profilesData || []).forEach(p => {
-    map.set(p.nickname || p.name || 'Organizer', {
-      name: p.nickname || p.name || 'Organizer',
+    const nm = p.nickname || p.name || 'Organizer';
+    map.set(p.id, {
+      key: p.id,
+      id: p.id,
+      name: nm,
       verified: p.verified !== false,
       bio: p.bio || 'Official Event Host on TagLine.',
-      handle: '@' + (p.nickname || 'organizer').toLowerCase().replace(/\s+/g, '')
+      handle: '@' + nm.toLowerCase().replace(/\s+/g, '')
     });
+    addName(nm, p.id);
   });
 
   allEventsList.forEach(e => {
-    if (e.organizer && !map.has(e.organizer)) {
-      map.set(e.organizer, {
-        name: e.organizer,
-        verified: true,
-        bio: 'Verified Event Organizer on TagLine.',
-        handle: '@' + e.organizer.toLowerCase().replace(/\s+/g, '')
-      });
+    addName(e.organizer, e.submitted_by);
+    // Events without a listed owner still get a card (read-only, cannot be followed)
+    if (e.organizer && !(e.submitted_by && map.has(e.submitted_by))) {
+      const k = 'name:' + e.organizer;
+      if (!map.has(k)) {
+        map.set(k, {
+          key: k,
+          id: null,
+          name: e.organizer,
+          verified: true,
+          bio: 'Verified Event Organizer on TagLine.',
+          handle: '@' + e.organizer.toLowerCase().replace(/\s+/g, '')
+        });
+      }
     }
   });
 
   organizersList = Array.from(map.values());
   filterOrganizers();
+
+  if (currentUser) {
+    const ok = await TLFollows.load(supabaseClient, currentUser);
+    if (ok) {
+      await TLFollows.migrateLegacy(supabaseClient, currentUser, nameToIds);
+      filterOrganizers();
+    }
+  }
+}
+
+function eventsOf(o) {
+  return allEventsList.filter(e => o.id ? e.submitted_by === o.id : (!e.submitted_by || !map_has(e.submitted_by)) && e.organizer === o.name);
+}
+function map_has(id) { return organizersList.some(o => o.id === id); }
+function orgKeyOfEvent(e) {
+  return e.submitted_by && map_has(e.submitted_by) ? e.submitted_by : 'name:' + e.organizer;
 }
 
 function filterOrganizers() {
@@ -238,14 +270,15 @@ function filterOrganizers() {
   }
 
   list.forEach(o => {
-    const orgEvents = allEventsList.filter(e => e.organizer === o.name);
-    const isFollowing = follows.includes(o.name);
+    const orgEvents = eventsOf(o);
+    const isFollowing = TLFollows.has(o.id);
+    const isSelf = !!(currentUser && o.id === currentUser.id);
 
     const card = document.createElement('div');
     card.className = 'org-card';
     card.onclick = (e) => {
       if (!e.target.classList.contains('follow-btn')) {
-        openOrganizerProfile(o.name);
+        openOrganizerProfile(o.key);
       }
     };
 
@@ -262,15 +295,15 @@ function filterOrganizers() {
         <span>Hosted: <strong>${esc(orgEvents.length)} Events</strong></span>
         <span class="stats-hint">Tap to view profile →</span>
       </div>
-      <button type="button" class="follow-btn ${isFollowing ? 'secondary' : ''}" onclick="event.stopPropagation(); toggleFollow('${esc(escAttr(o.name))}')">
+      ${o.id && !isSelf ? `<button type="button" class="follow-btn ${isFollowing ? 'secondary' : ''}" onclick="event.stopPropagation(); toggleFollow('${esc(escAttr(o.id))}', '${esc(escAttr(o.name))}')">
         ${isFollowing ? '✓ Following' : '＋ Follow Host'}
-      </button>
+      </button>` : ''}
     `;
     grid.appendChild(card);
   });
 }
 
-function toggleFollow(name) {
+async function toggleFollow(orgId, name) {
   let user = null;
   try {
     user = JSON.parse(localStorage.getItem('cv_user') || 'null');
@@ -283,33 +316,25 @@ function toggleFollow(name) {
     return;
   }
 
-  const userFollowsKey = `cv_follows_${user.id}`;
-  let userFollows = JSON.parse(localStorage.getItem(userFollowsKey) || '[]');
-
-  if (userFollows.includes(name)) {
-    userFollows = userFollows.filter(x => x !== name);
-    showToast('ORGANIZER UNFOLLOWED', `You unfollowed ${name}`, '👥');
-  } else {
-    userFollows.push(name);
-    showToast('ORGANIZER FOLLOWED', `You are now following ${name}`, '⭐');
+  const r = await TLFollows.toggle(supabaseClient, user, orgId);
+  if (!r.ok) {
+    showToast('FOLLOW FAILED', r.error, '⚠️');
+    return;
   }
-  localStorage.setItem(userFollowsKey, JSON.stringify(userFollows));
-  follows = userFollows;
+  showToast(r.following ? 'ORGANIZER FOLLOWED' : 'ORGANIZER UNFOLLOWED',
+    r.following ? `You are now following ${name}` : `You unfollowed ${name}`,
+    r.following ? '⭐' : '👥');
   filterOrganizers();
 }
 
-function openOrganizerProfile(orgName) {
-  const o = organizersList.find(x => x.name === orgName) || {
-    name: orgName,
-    verified: true,
-    bio: 'Verified Event Organizer on TagLine.',
-    handle: '@' + orgName.toLowerCase().replace(/\s+/g, '')
-  };
+function openOrganizerProfile(orgKey) {
+  const o = organizersList.find(x => x.key === orgKey);
+  if (!o) return;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const orgEvents = allEventsList.filter(e => e.organizer === orgName);
+  const orgEvents = eventsOf(o);
   const upcoming = orgEvents.filter(e => new Date(e.date + 'T23:59:59') >= today);
   const past = orgEvents.filter(e => new Date(e.date + 'T23:59:59') < today);
 
@@ -403,7 +428,7 @@ function eventDetails(id) {
 
   document.getElementById('modalContent').innerHTML = `
     <div class="back-row">
-      <button type="button" class="secondary back-btn" onclick="openOrganizerProfile('${esc(escAttr(e.organizer))}')">← Back to Profile</button>
+      <button type="button" class="secondary back-btn" onclick="openOrganizerProfile('${esc(escAttr(orgKeyOfEvent(e)))}')">← Back to Profile</button>
     </div>
     <div class="modal-eyebrow">${esc(e.category)} • ${isPast ? 'PAST EVENT' : 'UPCOMING'}</div>
     <h2>${esc(e.name)}</h2>
