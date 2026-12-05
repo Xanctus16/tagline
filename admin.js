@@ -53,11 +53,20 @@ function money(n) {
 
 function renderSidebar(profile) {
   const nav = document.getElementById('navLinks');
+  const cat = name => `index.html?category=${encodeURIComponent(name)}`;
   nav.innerHTML = `
     <div class="nav-group">
       <div class="nav-label">Explore</div>
       <a href="index.html">✦ Discover</a>
+      <a href="ticket.html">🎟️ My Tickets</a>
       <a href="organizers.html">⭐ Organizers</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Vibes &amp; Categories</div>
+      <a href="${cat('Music & Nightlife')}">🎵 Music &amp; Nightlife</a>
+      <a href="${cat('Comedy')}">🎤 Comedy</a>
+      <a href="${cat('Game Fest/Tournament')}">🎮 Gaming</a>
+      <a href="${cat('Campus Carnival')}">🎪 Campus Carnival</a>
     </div>
     <div class="nav-group">
       <div class="nav-label">Admin</div>
