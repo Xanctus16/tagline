@@ -269,73 +269,6 @@ const PAYOUT_BANKS = [
   ['Union Bank', '032'], ['Unity Bank', '215'], ['Wema Bank', '035'], ['Zenith Bank', '057']
 ];
 
-// Replaces the phone's native bank list with a styled picker. The hidden select still holds the value.
-function buildBankPicker(select) {
-  select.hidden = true;
-  const wrap = document.createElement('div');
-  wrap.className = 'bank-picker';
-  wrap.innerHTML = `
-    <button type="button" class="bank-trigger" aria-haspopup="listbox" aria-expanded="false">
-      <span class="bank-trigger-text">Choose your bank</span>
-      <span class="bank-chevron" aria-hidden="true"></span>
-    </button>
-    <div class="bank-panel" hidden>
-      <input type="search" class="bank-search" placeholder="Search banks" aria-label="Search banks">
-      <ul class="bank-list" role="listbox"></ul>
-    </div>`;
-  select.insertAdjacentElement('afterend', wrap);
-  const trigger = wrap.querySelector('.bank-trigger');
-  const text = wrap.querySelector('.bank-trigger-text');
-  const panel = wrap.querySelector('.bank-panel');
-  const search = wrap.querySelector('.bank-search');
-  const list = wrap.querySelector('.bank-list');
-
-  const close = () => {
-    panel.hidden = true;
-    trigger.setAttribute('aria-expanded', 'false');
-  };
-  const choose = (code) => {
-    select.value = code;
-    select.dispatchEvent(new Event('change'));
-    const opt = select.options[select.selectedIndex];
-    text.textContent = opt && opt.value ? opt.textContent : 'Choose your bank';
-    trigger.classList.toggle('has-value', !!(opt && opt.value));
-    close();
-  };
-  const render = (query = '') => {
-    const term = query.trim().toLowerCase();
-    list.innerHTML = '';
-    Array.from(select.options).filter(o => o.value).forEach(o => {
-      if (term && !o.textContent.toLowerCase().includes(term)) return;
-      const li = document.createElement('li');
-      li.setAttribute('role', 'option');
-      li.className = 'bank-option' + (o.value === select.value ? ' is-selected' : '');
-      const label = document.createElement('span');
-      label.textContent = o.textContent;
-      li.appendChild(label);
-      li.addEventListener('click', () => choose(o.value));
-      list.appendChild(li);
-    });
-    if (!list.children.length) {
-      const empty = document.createElement('li');
-      empty.className = 'bank-empty';
-      empty.textContent = 'No bank found';
-      list.appendChild(empty);
-    }
-  };
-  const open = () => {
-    panel.hidden = false;
-    trigger.setAttribute('aria-expanded', 'true');
-    search.value = '';
-    render();
-    search.focus();
-  };
-  trigger.addEventListener('click', () => (panel.hidden ? open() : close()));
-  search.addEventListener('input', () => render(search.value));
-  document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-}
-
 async function loadPayoutSettings() {
   const bankSelect = document.getElementById('payoutBank');
   const status = document.getElementById('payoutStatus');
@@ -349,7 +282,7 @@ async function loadPayoutSettings() {
     opt.textContent = name;
     bankSelect.appendChild(opt);
   });
-  buildBankPicker(bankSelect);
+  TagLinePicker.enhance(bankSelect);
 
   const { data: sessionData } = await supabaseClient.auth.getSession();
   const userId = sessionData?.session?.user?.id;

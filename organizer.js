@@ -65,6 +65,7 @@ function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit
     <input type="number" class="tier-qty" placeholder="Tickets (blank = unlimited)" min="1" step="1" value="${esc(defaultLimit ?? '')}">
     <button type="button" class="remove-tier" onclick="this.parentElement.remove()" title="Remove Tier">✕</button>
   `;
+  if (window.TagLinePicker) window.TagLinePicker.enhance(div.querySelector('.tier-type'));
   container.appendChild(div);
 }
 

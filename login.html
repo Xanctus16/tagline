@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./tagline.css">
+<link rel="stylesheet" href="./tagline.css"><link rel="stylesheet" href="./tagline-picker.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -79,7 +79,7 @@
       </div>
       <div class="field">
         <label>Campus</label>
-        <select id="signupCampus" required>
+        <select id="signupCampus" required data-picker>
          <option>SDU, Ozoro</option>
          <option>SDU, Orerokpe</option>
          <option>DELSU, Abraka</option>
@@ -91,7 +91,7 @@
       </div>
       <div class="field">
         <label>Account Type</label>
-        <select id="signupRole" required>
+        <select id="signupRole" required data-picker>
           <option value="user">Regular User (Attendee)</option>
           <option value="organizer">Event Organizer (Host)</option>
         </select>
@@ -113,6 +113,7 @@
   <div class="footer">Tag Line • Seamless Access</div>
 </div>
 
+<script src="tagline-picker.js"></script>
 <script src="./login.js"></script>
 </body>
 </html>

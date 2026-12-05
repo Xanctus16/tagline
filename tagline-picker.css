@@ -1,0 +1,168 @@
+/* Styled dropdowns (see tagline-picker.js). Scoped under .tg-picker so page styles cannot leak in. */
+.tg-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.tg-picker {
+  position: relative;
+  width: 100%;
+}
+
+.tg-picker .tg-picker-trigger {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(20, 33, 61, 0.25);
+  background: #FFFFFF;
+  color: #6B7280;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  box-shadow: none;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.tg-picker .tg-picker-trigger:hover {
+  background: #FFFFFF;
+  border-color: #14213D;
+  filter: none;
+  transform: none;
+}
+
+.tg-picker.is-open .tg-picker-trigger,
+.tg-picker .tg-picker-trigger:focus-visible {
+  outline: none;
+  border-color: #C23B2C;
+  box-shadow: 0 0 0 3px rgba(194, 59, 44, 0.16);
+}
+
+.tg-picker .tg-picker-trigger.has-value {
+  color: #14213D;
+  font-weight: 600;
+}
+
+.tg-picker .tg-picker-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tg-picker .tg-picker-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tg-picker .tg-picker-chevron {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-right: 2px solid #14213D;
+  border-bottom: 2px solid #14213D;
+  transform: rotate(45deg);
+  margin: 0 4px 4px 0;
+  transition: transform 0.2s;
+}
+
+.tg-picker.is-open .tg-picker-chevron {
+  transform: rotate(-135deg);
+  margin: 4px 4px 0 0;
+}
+
+.tg-picker .tg-picker-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 200;
+  background: #FFFFFF;
+  color: #14213D;
+  border: 1px solid rgba(20, 33, 61, 0.15);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgba(10, 16, 32, 0.28);
+  padding: 10px;
+}
+
+.tg-picker .tg-picker-panel[hidden] {
+  display: none;
+}
+
+.tg-picker .tg-picker-search {
+  width: 100%;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 33, 61, 0.2);
+  background: #FFFBF3;
+  color: #14213D;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.tg-picker .tg-picker-search:focus {
+  border-color: #C23B2C;
+  box-shadow: 0 0 0 3px rgba(194, 59, 44, 0.16);
+}
+
+.tg-picker .tg-picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.tg-picker .tg-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  color: #14213D;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.tg-picker .tg-picker-option:hover,
+.tg-picker .tg-picker-option:focus-visible {
+  background: #F4EDE0;
+  outline: none;
+}
+
+.tg-picker .tg-picker-option.is-selected {
+  background: rgba(20, 33, 61, 0.08);
+  font-weight: 700;
+}
+
+.tg-picker .tg-picker-option.is-selected::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #C23B2C;
+}
+
+.tg-picker .tg-picker-empty {
+  padding: 12px;
+  color: #4A5066;
+  font-size: 14px;
+}
