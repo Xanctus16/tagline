@@ -17,6 +17,7 @@
   width: 100%;
 }
 
+/* Closed field: navy, matching the payout fields */
 .tg-picker .tg-picker-trigger {
   width: 100%;
   min-height: 48px;
@@ -26,9 +27,9 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(20, 33, 61, 0.25);
-  background: #FFFFFF;
-  color: #6B7280;
+  border: 1px solid rgba(107, 127, 174, 0.55);
+  background: #14213D;
+  color: #A9B4D0;
   font: inherit;
   font-size: 15px;
   font-weight: 500;
@@ -39,8 +40,8 @@
 }
 
 .tg-picker .tg-picker-trigger:hover {
-  background: #FFFFFF;
-  border-color: #14213D;
+  background: #14213D;
+  border-color: #FF7B36;
   filter: none;
   transform: none;
 }
@@ -48,12 +49,12 @@
 .tg-picker.is-open .tg-picker-trigger,
 .tg-picker .tg-picker-trigger:focus-visible {
   outline: none;
-  border-color: #C23B2C;
-  box-shadow: 0 0 0 3px rgba(194, 59, 44, 0.16);
+  border-color: #FF7B36;
+  box-shadow: 0 0 0 3px rgba(255, 123, 54, 0.22);
 }
 
 .tg-picker .tg-picker-trigger.has-value {
-  color: #14213D;
+  color: #F4EDE0;
   font-weight: 600;
 }
 
@@ -73,8 +74,8 @@
   width: 9px;
   height: 9px;
   flex: 0 0 auto;
-  border-right: 2px solid #14213D;
-  border-bottom: 2px solid #14213D;
+  border-right: 2px solid #FF7B36;
+  border-bottom: 2px solid #FF7B36;
   transform: rotate(45deg);
   margin: 0 4px 4px 0;
   transition: transform 0.2s;
@@ -85,18 +86,20 @@
   margin: 4px 4px 0 0;
 }
 
+/* Open list: dark sheet with radio-style rows */
 .tg-picker .tg-picker-panel {
   position: absolute;
   left: 0;
   right: 0;
   top: calc(100% + 8px);
   z-index: 200;
-  background: #FFFFFF;
-  color: #14213D;
-  border: 1px solid rgba(20, 33, 61, 0.15);
+  background: #2B2B2E;
+  color: #F2F2F2;
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 16px;
-  box-shadow: 0 24px 48px rgba(10, 16, 32, 0.28);
-  padding: 10px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+  padding: 10px 0 6px;
+  overflow: hidden;
 }
 
 .tg-picker .tg-picker-panel[hidden] {
@@ -104,28 +107,31 @@
 }
 
 .tg-picker .tg-picker-search {
-  width: 100%;
+  width: calc(100% - 24px);
+  margin: 0 12px 8px;
   padding: 11px 12px;
-  margin-bottom: 8px;
   border-radius: 10px;
-  border: 1px solid rgba(20, 33, 61, 0.2);
-  background: #FFFBF3;
-  color: #14213D;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #3A3A3E;
+  color: #F2F2F2;
   font: inherit;
   font-size: 14px;
   outline: none;
 }
 
+.tg-picker .tg-picker-search::placeholder {
+  color: #9A9AA0;
+}
+
 .tg-picker .tg-picker-search:focus {
-  border-color: #C23B2C;
-  box-shadow: 0 0 0 3px rgba(194, 59, 44, 0.16);
+  border-color: #FF7B36;
 }
 
 .tg-picker .tg-picker-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 300px;
+  max-height: 320px;
   overflow-y: auto;
 }
 
@@ -133,36 +139,46 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 10px;
-  color: #14213D;
-  font-size: 15px;
+  gap: 14px;
+  padding: 16px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: #F2F2F2;
+  font-size: 16px;
   cursor: pointer;
+}
+
+.tg-picker .tg-picker-option:first-child {
+  border-top: 0;
 }
 
 .tg-picker .tg-picker-option:hover,
 .tg-picker .tg-picker-option:focus-visible {
-  background: #F4EDE0;
+  background: rgba(255, 255, 255, 0.05);
   outline: none;
 }
 
 .tg-picker .tg-picker-option.is-selected {
-  background: rgba(20, 33, 61, 0.08);
   font-weight: 700;
 }
 
-.tg-picker .tg-picker-option.is-selected::after {
+/* Radio circle on the right, filled when selected */
+.tg-picker .tg-picker-option::after {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 22px;
+  height: 22px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #C23B2C;
+  border: 2px solid #8E8E93;
+  box-sizing: border-box;
+}
+
+.tg-picker .tg-picker-option.is-selected::after {
+  border-color: #FF7B36;
+  background: radial-gradient(circle, #FF7B36 0 5px, transparent 6px);
 }
 
 .tg-picker .tg-picker-empty {
-  padding: 12px;
-  color: #4A5066;
+  padding: 16px 18px;
+  color: #9A9AA0;
   font-size: 14px;
 }
