@@ -444,7 +444,7 @@ function getFilteredOrganizers() {
 }
 
 function renderOrganizers() {
-  const container = document.getElementById('organizersGrid') || document.getElementById('organizerList');
+  const container = document.getElementById('organizerGrid') || document.getElementById('organizersGrid') || document.getElementById('organizerList');
   if (!container) return;
 
   const list = getFilteredOrganizers();
@@ -668,7 +668,7 @@ async function claimEventTicket(eventId, tierIndex = 0) {
 }
 
 async function loadOrganizersData() {
-  const container = document.getElementById('organizersGrid') || document.getElementById('organizerList');
+  const container = document.getElementById('organizerGrid') || document.getElementById('organizersGrid') || document.getElementById('organizerList');
   if (container) {
     container.innerHTML = `<div class="empty">Loading organizers...</div>`;
   }
