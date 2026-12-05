@@ -36,7 +36,10 @@ Deno.serve(async (req) => {
     .select("id, status, starts_at, tiers, ticket_price_ngn, submitted_by, organizer_id")
     .eq("id", eventId)
     .maybeSingle();
-  if (!ev || ev.status !== "approved") return json({ error: "This event is not available." }, 404);
+  if (!ev || ev.status !== "approved") {
+    console.error("paystack initialize: event not available", JSON.stringify({ event_id: eventId, found: !!ev, status: ev?.status ?? null }));
+    return json({ error: "This event is not available." }, 404);
+  }
   if (ev.starts_at && new Date(ev.starts_at).getTime() + 24 * 3600 * 1000 < Date.now()) {
     return json({ error: "This event has ended." }, 400);
   }
@@ -79,6 +82,8 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       email: user.email,
       amount: naira * 100,
+      // Tag Line keeps 5% of each ticket; the organizer's subaccount receives the rest.
+      transaction_charge: Math.round(naira * 100 * 0.05),
       currency: "NGN",
       reference,
       subaccount: payout.subaccount_code,
