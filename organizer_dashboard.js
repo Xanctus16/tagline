@@ -336,3 +336,6 @@ async function loadPayoutSettings() {
 renderSidebarAndProfile();
 loadDashboard();
 loadPayoutSettings();
+
+// Show the Admin menu section to admins.
+TagLineAdminNav.attach(supabaseClient);
