@@ -266,8 +266,7 @@ const PAYOUT_BANKS = [
   ['Guaranty Trust Bank (GTBank)', '058'], ['Opay', '999992'], ['Kuda Bank', '50211'],
   ['Moniepoint', '50515'], ['Polaris Bank', '076'], ['Providus Bank', '101'],
   ['Stanbic IBTC Bank', '221'], ['Sterling Bank', '232'], ['UBA', '033'],
-  ['Union Bank', '032'], ['Unity Bank', '215'], ['Wema Bank', '035'], ['Zenith Bank', '057'],
-  ['Paystack Test Bank (test mode only)', '001']
+  ['Union Bank', '032'], ['Unity Bank', '215'], ['Wema Bank', '035'], ['Zenith Bank', '057']
 ];
 
 async function loadPayoutSettings() {
