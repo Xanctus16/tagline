@@ -321,11 +321,11 @@ async function refreshAuthSession() {
 
     appState.authSession = data.session;
 
-    // Reuse the profile for 30 seconds: pages call this on every redraw, and each call was a separate database request.
+    // Reuse the profile for 2 minutes: pages call this on every redraw, and each call was a separate database request.
     const uid = appState.authSession.user.id;
     let profileRow;
     let profileErr = null;
-    if (profileCache.userId === uid && Date.now() - profileCache.at < 30000) {
+    if (profileCache.userId === uid && Date.now() - profileCache.at < 120000) {
       profileRow = profileCache.row;
     } else {
       const res = await supabaseClient
