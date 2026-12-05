@@ -51,6 +51,7 @@ Deno.serve(async (req) => {
   const resolved = await resolveRes.json().catch(() => ({}));
   const accountName = resolved?.data?.account_name;
   if (!resolveRes.ok || !resolved?.status || !accountName) {
+    console.error("paystack resolve failed", resolveRes.status, JSON.stringify(resolved));
     return json({ error: "Could not verify that account. Check the bank and account number." }, 400);
   }
 
