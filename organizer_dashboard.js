@@ -190,9 +190,10 @@ async function loadDashboard() {
 
   const orgIdentifier = (user.nickname || user.name || '').toLowerCase();
 
+  // Only the fields this page reads, so the download is smaller.
   const { data: allEvents, error } = await supabaseClient
     .from('events')
-    .select('*');
+    .select('id, name, title, organizer, organizer_name, venue, campus, campus_name, category, date, starts_at, price, ticket_price_ngn, tiers, status');
 
   if (error) {
     grid.innerHTML = `<div class="empty">Error fetching events: ${esc(error.message)}</div>`;
@@ -212,7 +213,10 @@ async function loadDashboard() {
   }
 
   const eventIds = myEvents.map(e => String(e.id));
-  const { data: allTickets } = await supabaseClient.from('tickets').select('*').in('event_id', eventIds);
+  const { data: allTickets } = await supabaseClient
+    .from('tickets')
+    .select('id, event_id, price, status, tier_name')
+    .in('event_id', eventIds);
 
   const myTickets = (allTickets || []).filter(t => eventIds.includes(String(t.event_id)));
 
