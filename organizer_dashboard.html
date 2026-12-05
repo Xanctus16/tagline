@@ -82,6 +82,23 @@
 
           <div class="sectionhead">
             <div>
+              <h3>Payout Account</h3>
+              <p>Ticket money for your events is paid into this bank account.</p>
+            </div>
+          </div>
+          <div class="stat-card" id="payoutCard" style="margin-bottom:24px">
+            <p id="payoutStatus">Loading payout details...</p>
+            <form id="payoutForm" style="display:grid;gap:12px;margin-top:12px">
+              <select id="payoutBank" required>
+                <option value="">Choose your bank</option>
+              </select>
+              <input id="payoutAccount" type="text" inputmode="numeric" maxlength="10" placeholder="10-digit account number" required>
+              <button type="submit" id="payoutSubmit">Save payout account</button>
+            </form>
+          </div>
+
+          <div class="sectionhead">
+            <div>
               <h3>Your Hosted Events</h3>
               <p>Manage listings and trigger entrance ticket verification.</p>
             </div>

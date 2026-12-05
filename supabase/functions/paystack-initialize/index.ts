@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   // Price comes from the database, never from the browser.
   const { data: ev } = await admin
     .from("events")
-    .select("id, status, starts_at, tiers, submitted_by, organizer_id")
+    .select("id, status, starts_at, tiers, ticket_price_ngn, submitted_by, organizer_id")
     .eq("id", eventId)
     .maybeSingle();
   if (!ev || ev.status !== "approved") return json({ error: "This event is not available." }, 404);
@@ -41,7 +41,10 @@ Deno.serve(async (req) => {
     return json({ error: "This event has ended." }, 400);
   }
 
-  const tiers = Array.isArray(ev.tiers) ? ev.tiers : [];
+  // Mirror the browser: no tier list means one "Regular Pass" at the event's base price.
+  const tiers = Array.isArray(ev.tiers) && ev.tiers.length
+    ? ev.tiers
+    : [{ name: "Regular Pass", price: ev.ticket_price_ngn }];
   const tier = tiers.find((t: any) => String(t?.name || "").trim() === tierName);
   if (!tier) return json({ error: "Ticket type not found." }, 404);
   const naira = Math.round(Number(tier.price) || 0);

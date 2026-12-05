@@ -1073,6 +1073,37 @@ async function confirmTierTicket(eventObj, eventId) {
   const safeIdx = Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < tiers.length ? rawIdx : 0;
   const chosenTier = tiers[safeIdx];
 
+  if (chosenTier.price > 0) {
+    // Paid tiers: the server prices the ticket and starts Paystack checkout. The ticket is created by the webhook after payment.
+    let payData = null;
+    try {
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      const accessToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
+      const resp = await fetch(`${SUPABASE_URL}/functions/v1/paystack-initialize`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ event_id: cleanEventId, tier_name: chosenTier.name })
+      });
+      payData = await resp.json().catch(() => ({}));
+      if (!resp.ok || !payData.authorization_url) {
+        throw new Error(payData.error || 'Could not start payment.');
+      }
+    } catch (err) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Confirm & Claim Pass';
+      }
+      showToast('PAYMENT ERROR', err.message || 'Could not start payment.', '⚠️');
+      return;
+    }
+    window.location.href = payData.authorization_url;
+    return;
+  }
+
   const ticketId = newTicketId();
   const displayUser = getCurrentUserForDisplay();
   const attendeeName = (displayUser?.name || displayUser?.nickname || authedUser.email || 'Attendee').trim().slice(0, 120);
