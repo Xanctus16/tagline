@@ -315,7 +315,7 @@ async function refreshAuthSession() {
 
     const { data: profileRow, error: profileErr } = await supabaseClient
       .from('profiles')
-      .select('id, role, nickname, name, campus, verified')
+      .select('id, role, nickname, name, campus, verified, is_admin')
       .eq('id', appState.authSession.user.id)
       .maybeSingle();
 
@@ -388,7 +388,7 @@ function renderSidebarNav() {
     return;
   }
 
-  const isAdmin = appState.verifiedProfile?.role === 'admin';
+  const isAdmin = appState.verifiedProfile?.is_admin === true;
   const adminSection = isAdmin ? `
     <div class="nav-group">
       <div class="nav-label">Admin</div>
