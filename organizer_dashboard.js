@@ -256,5 +256,83 @@ async function loadDashboard() {
 window.goToCategory = goToCategory;
 window.logout = logout;
 
+// Nigerian banks with Paystack bank codes. The server verifies the account with Paystack, so a wrong code shows as an error.
+const PAYOUT_BANKS = [
+  ['Access Bank', '044'], ['Fidelity Bank', '070'], ['First Bank of Nigeria', '011'],
+  ['Guaranty Trust Bank (GTBank)', '058'], ['Opay', '999992'], ['Kuda Bank', '50211'],
+  ['Moniepoint', '50515'], ['Polaris Bank', '076'], ['Providus Bank', '101'],
+  ['Stanbic IBTC Bank', '221'], ['Sterling Bank', '232'], ['UBA', '033'],
+  ['Union Bank', '032'], ['Unity Bank', '215'], ['Wema Bank', '035'], ['Zenith Bank', '057']
+];
+
+async function loadPayoutSettings() {
+  const bankSelect = document.getElementById('payoutBank');
+  const status = document.getElementById('payoutStatus');
+  const form = document.getElementById('payoutForm');
+  if (!bankSelect || !status || !form) return;
+
+  PAYOUT_BANKS.forEach(([name, code]) => {
+    const opt = document.createElement('option');
+    opt.value = code;
+    opt.dataset.name = name;
+    opt.textContent = name;
+    bankSelect.appendChild(opt);
+  });
+
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const userId = sessionData?.session?.user?.id;
+  if (!userId) {
+    status.textContent = 'Sign in to set up your payout account.';
+    form.style.display = 'none';
+    return;
+  }
+
+  const { data: payout } = await supabaseClient
+    .from('organizer_payouts')
+    .select('bank_name, account_number, account_name')
+    .eq('profile_id', userId)
+    .maybeSingle();
+
+  status.textContent = payout
+    ? `Paid into ${payout.account_name} · ${payout.bank_name} ····${String(payout.account_number).slice(-4)}`
+    : 'No payout account yet. Add one before your paid events can sell tickets.';
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const btn = document.getElementById('payoutSubmit');
+    const selected = bankSelect.options[bankSelect.selectedIndex];
+    const payload = {
+      bank_code: bankSelect.value,
+      bank_name: selected?.dataset.name || selected?.textContent || '',
+      account_number: document.getElementById('payoutAccount').value.trim()
+    };
+    btn.disabled = true;
+    btn.textContent = 'Checking account...';
+    try {
+      const { data: fresh } = await supabaseClient.auth.getSession();
+      const resp = await fetch(`${SUPABASE_URL}/functions/v1/paystack-save-payout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${fresh?.session?.access_token || SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.error || 'Could not save payout account.');
+      status.textContent = `Paid into ${data.account_name} · ${payload.bank_name} ····${payload.account_number.slice(-4)}`;
+      document.getElementById('payoutAccount').value = '';
+      showToast('PAYOUT SAVED', `Account verified: ${data.account_name}`, '✅');
+    } catch (err) {
+      showToast('PAYOUT ERROR', err.message, '⚠️');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save payout account';
+    }
+  });
+}
+
 renderSidebarAndProfile();
 loadDashboard();
+loadPayoutSettings();

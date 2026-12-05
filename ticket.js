@@ -247,3 +247,16 @@ window.downloadTicketImage = downloadTicketImage;
 
 renderNavbar();
 loadUserTickets();
+
+// Returning from Paystack: the webhook may take a few seconds to create the ticket, so refresh until it appears.
+(function waitForPaidTicket() {
+  const ref = new URLSearchParams(window.location.search).get('paid');
+  if (!ref) return;
+  showToast('PAYMENT RECEIVED', 'Confirming your payment. Your pass will appear here shortly.', '🎟️');
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries += 1;
+    loadUserTickets();
+    if (tries >= 10) clearInterval(timer);
+  }, 3000);
+})();
