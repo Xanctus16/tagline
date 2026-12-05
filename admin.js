@@ -203,13 +203,13 @@ function bindEvents() {
 
   const { data: profile, error } = await supabaseClient
     .from('profiles')
-    .select('id, role, nickname, name')
+    .select('id, role, nickname, name, is_admin')
     .eq('id', user.id)
     .maybeSingle();
 
   renderSidebar(profile || { nickname: user.email });
 
-  if (error || !profile || profile.role !== 'admin') {
+  if (error || !profile || profile.is_admin !== true) {
     document.querySelector('.admin-tabs').hidden = true;
     document.getElementById('eventList').innerHTML =
       '<div class="empty admin-denied">This page is for Tag Line admins only.</div>';
