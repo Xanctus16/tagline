@@ -226,7 +226,7 @@ function downloadTicketImage(ticketId) {
   const downloadBtn = cardEl.querySelector('.download-btn');
   if (downloadBtn) downloadBtn.style.display = 'none';
 
-  html2canvas(cardEl, { scale: 3, backgroundColor: '#151b30' }).then(canvas => {
+  html2canvas(cardEl, { scale: 3, backgroundColor: '#FFFBF3' }).then(canvas => {
     if (downloadBtn) downloadBtn.style.display = 'block';
 
     const link = document.createElement('a');
