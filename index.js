@@ -308,6 +308,8 @@ function hasVerifiedOrganizerRole() {
   return Boolean(cached && String(cached.id) === String(appState.authSession.user.id) && cached.role === 'organizer');
 }
 
+let profileCache = { userId: null, row: null, at: 0 };
+
 async function refreshAuthSession() {
   try {
     const { data, error } = await supabaseClient.auth.getSession();
@@ -319,11 +321,24 @@ async function refreshAuthSession() {
 
     appState.authSession = data.session;
 
-    const { data: profileRow, error: profileErr } = await supabaseClient
-      .from('profiles')
-      .select('id, role, nickname, name, campus, verified, is_admin')
-      .eq('id', appState.authSession.user.id)
-      .maybeSingle();
+    // Reuse the profile for 30 seconds: pages call this on every redraw, and each call was a separate database request.
+    const uid = appState.authSession.user.id;
+    let profileRow;
+    let profileErr = null;
+    if (profileCache.userId === uid && Date.now() - profileCache.at < 30000) {
+      profileRow = profileCache.row;
+    } else {
+      const res = await supabaseClient
+        .from('profiles')
+        .select('id, role, nickname, name, campus, verified, is_admin')
+        .eq('id', uid)
+        .maybeSingle();
+      profileRow = res.data;
+      profileErr = res.error;
+      if (!profileErr && profileRow) {
+        profileCache = { userId: uid, row: profileRow, at: Date.now() };
+      }
+    }
 
     if (!profileErr && profileRow) {
       appState.verifiedProfile = profileRow;
