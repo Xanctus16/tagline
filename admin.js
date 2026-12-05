@@ -1,0 +1,210 @@
+/* ==========================================================================
+   Tag Line — Event approvals (admin only)
+   Real access control is in Supabase: a trigger stops non-admins changing
+   event status, and the events table only shows pending events to their
+   owner and to admins. This page is a convenience on top of that.
+   ========================================================================== */
+const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const state = { filter: 'pending', events: [], busyIds: new Set() };
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function showToast(tag, msg, icon = '✦') {
+  let c = document.getElementById('toastContainer');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'toastContainer';
+    c.className = 'cv-toast-container';
+    c.setAttribute('aria-live', 'polite');
+    document.body.appendChild(c);
+  }
+  const t = document.createElement('div');
+  t.className = 'cv-toast';
+  t.setAttribute('role', 'status');
+  t.innerHTML = `<div class="cv-toast-icon" aria-hidden="true">${esc(icon)}</div>
+    <div class="cv-toast-content"><div class="cv-toast-tag">${esc(tag)}</div><div class="cv-toast-title">${esc(msg)}</div></div>
+    <button type="button" class="cv-toast-close" aria-label="Dismiss notification" onclick="this.parentElement.remove()">×</button>`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.animation = 'slideOut 0.3s forwards'; setTimeout(() => t.remove(), 300); }, 5000);
+}
+
+function setMessage(text, isError = false) {
+  const el = document.getElementById('adminMessage');
+  el.textContent = text;
+  el.classList.toggle('error', isError);
+  el.hidden = !text;
+}
+
+function niceDate(d) {
+  if (!d) return 'Date TBA';
+  const dt = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00:00') : new Date(d);
+  return Number.isNaN(dt.getTime()) ? esc(d) : dt.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function money(n) {
+  const v = Number(n) || 0;
+  return v === 0 ? 'Free' : '₦' + v.toLocaleString('en-NG');
+}
+
+function renderSidebar(profile) {
+  const nav = document.getElementById('navLinks');
+  nav.innerHTML = `
+    <div class="nav-group">
+      <div class="nav-label">Explore</div>
+      <a href="index.html">✦ Discover</a>
+      <a href="organizers.html">⭐ Organizers</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Admin</div>
+      <a href="admin.html" class="active" aria-current="page">🛡️ Event Approvals</a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Account</div>
+      <button type="button" class="logout-btn" id="logoutBtn">Logout (${esc(profile.nickname || profile.name || 'Admin')})</button>
+    </div>`;
+  document.getElementById('logoutBtn').addEventListener('click', logout);
+}
+
+async function logout() {
+  try { await supabaseClient.auth.signOut(); } catch (_e) {}
+  try { localStorage.removeItem('cv_user'); } catch (_e) {}
+  window.location.href = 'login.html';
+}
+
+function renderCards() {
+  const list = document.getElementById('eventList');
+  list.innerHTML = '';
+  if (!state.events.length) {
+    list.innerHTML = `<div class="empty">No ${esc(state.filter)} events.</div>`;
+    return;
+  }
+  state.events.forEach(ev => {
+    const title = ev.title || ev.name || 'Untitled event';
+    const desc = ev.description || ev.desc || '';
+    const tiers = Array.isArray(ev.tiers) && ev.tiers.length
+      ? ev.tiers.map(t => `${esc(t?.name || 'Pass')}: ${money(t?.price)}`).join(' • ')
+      : `From ${money(ev.price)}`;
+    const busy = state.busyIds.has(ev.id);
+    const buttons = [];
+    if (state.filter !== 'approved') buttons.push(`<button type="button" data-action="approved" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>✓ Approve</button>`);
+    if (state.filter !== 'rejected') buttons.push(`<button type="button" class="danger" data-action="rejected" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>✕ Reject</button>`);
+    if (state.filter === 'approved') buttons.push(`<button type="button" class="secondary" data-action="pending" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Hide (back to pending)</button>`);
+
+    const card = document.createElement('article');
+    card.className = 'card admin-card';
+    card.innerHTML = `
+      <span class="admin-status ${esc(ev.status)}">${esc(String(ev.status || '').toUpperCase())}</span>
+      <h3>${esc(title)}</h3>
+      <div class="admin-meta">
+        📅 ${niceDate(ev.date || ev.starts_at)} • 📍 ${esc(ev.venue || 'Venue TBA')}<br>
+        🎓 ${esc(ev.campus_name || ev.campus || 'Campus TBA')} • 🏷️ ${esc(ev.category || 'Uncategorized')}<br>
+        👤 Organizer: ${esc(ev.organizer || 'Unknown')} • Submitted ${niceDate(ev.created_at)}
+      </div>
+      ${desc ? `<p class="admin-desc">${esc(desc)}</p>` : ''}
+      <p class="admin-tiers">🎟️ ${tiers}</p>
+      <div class="admin-actions">${buttons.join('')}</div>`;
+    list.appendChild(card);
+  });
+}
+
+async function loadEvents() {
+  setMessage('');
+  document.getElementById('eventList').innerHTML = '<div class="empty">Loading events…</div>';
+  const { data, error } = await supabaseClient
+    .from('events')
+    .select('*')
+    .eq('status', state.filter)
+    .order('created_at', { ascending: true });
+  if (error) {
+    setMessage('Could not load events: ' + error.message, true);
+    document.getElementById('eventList').innerHTML = '';
+    return;
+  }
+  state.events = data || [];
+  renderCards();
+}
+
+async function setStatus(id, status, button) {
+  if (state.busyIds.has(id)) return;
+  state.busyIds.add(id);
+  if (button) button.disabled = true;
+  try {
+    const { data, error } = await supabaseClient
+      .from('events')
+      .update({ status })
+      .eq('id', id)
+      .select('id');
+    if (error) {
+      showToast('UPDATE FAILED', error.message, '⚠️');
+      return;
+    }
+    // RLS can make an update silently touch 0 rows, so check for a real change
+    if (!data || data.length === 0) {
+      showToast('UPDATE FAILED', 'No change was saved. Check that you are signed in as an admin.', '⚠️');
+      return;
+    }
+    const labels = { approved: 'Event approved and live on Discover.', rejected: 'Event rejected.', pending: 'Event moved back to pending.' };
+    showToast('EVENT UPDATED', labels[status] || 'Saved.', status === 'approved' ? '✅' : '🛡️');
+  } finally {
+    state.busyIds.delete(id);
+    await loadEvents();
+  }
+}
+
+function bindEvents() {
+  document.querySelectorAll('.admin-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.filter = tab.dataset.filter;
+      document.querySelectorAll('.admin-tab').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+      loadEvents();
+    });
+  });
+
+  document.getElementById('eventList').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    setStatus(btn.dataset.id, btn.dataset.action, btn);
+  });
+
+  const toggle = document.getElementById('menuToggle');
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('drawerBackdrop');
+  const setDrawer = open => {
+    sidebar.classList.toggle('active', open);
+    backdrop.classList.toggle('active', open);
+    document.body.classList.toggle('drawer-open', open);
+  };
+  toggle.addEventListener('click', () => setDrawer(!sidebar.classList.contains('active')));
+  backdrop.addEventListener('click', () => setDrawer(false));
+}
+
+(async function init() {
+  bindEvents();
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const user = sessionData?.session?.user;
+  if (!user) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  const { data: profile, error } = await supabaseClient
+    .from('profiles')
+    .select('id, role, nickname, name')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  renderSidebar(profile || { nickname: user.email });
+
+  if (error || !profile || profile.role !== 'admin') {
+    document.querySelector('.admin-tabs').hidden = true;
+    document.getElementById('eventList').innerHTML =
+      '<div class="empty admin-denied">This page is for Tag Line admins only.</div>';
+    return;
+  }
+  await loadEvents();
+})();

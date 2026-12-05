@@ -228,7 +228,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
 
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
     tag: 'EVENT CREATED',
-    msg: `"${name}" is now live on the discover feed!`,
+    msg: `"${name}" was submitted and will appear on Discover once an admin approves it.`,
     icon: '🎉'
   }));
 

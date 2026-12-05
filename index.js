@@ -388,6 +388,14 @@ function renderSidebarNav() {
     return;
   }
 
+  const isAdmin = appState.verifiedProfile?.role === 'admin';
+  const adminSection = isAdmin ? `
+    <div class="nav-group">
+      <div class="nav-label">Admin</div>
+      <a href="admin.html" class="${currentPage === 'admin.html' ? 'active' : ''}">🛡️ Event Approvals</a>
+    </div>
+  ` : '';
+
   const hostSection = isOrganizer ? `
     <div class="nav-group">
       <div class="nav-label">Host Tools</div>
@@ -408,6 +416,7 @@ function renderSidebarNav() {
     </div>
     ${categoryShortcuts}
     ${hostSection}
+    ${adminSection}
     <div class="nav-group">
       <div class="nav-label">Account</div>
       <button type="button" onclick="logout()" class="logout-btn">Logout (${esc(userLabel)})</button>
