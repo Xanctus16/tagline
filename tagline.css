@@ -128,6 +128,7 @@ body{overflow-x:clip}
 .price{font-weight:800}
 
 .poster{border-bottom:2px solid #14213D;background:#FF6B5B;color:#14213D}
+.poster:not(.has-image)::after{display:none}
 .poster span{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;text-shadow:none}
 .grid>.card:nth-child(3n+2) .poster{background:#2B3F6E;color:#F4EDE0}
 .grid>.card:nth-child(3n) .poster{background:#E9DCC3;color:#14213D}

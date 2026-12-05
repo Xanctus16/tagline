@@ -53,6 +53,7 @@ function money(n) {
 
 function renderSidebar(profile) {
   const nav = document.getElementById('navLinks');
+  const isOrganizer = profile.role === 'organizer';
   const cat = name => `index.html?category=${encodeURIComponent(name)}`;
   nav.innerHTML = `
     <div class="nav-group">
@@ -68,6 +69,13 @@ function renderSidebar(profile) {
       <a href="${cat('Game Fest/Tournament')}">🎮 Gaming</a>
       <a href="${cat('Campus Carnival')}">🎪 Campus Carnival</a>
     </div>
+    ${isOrganizer ? `
+    <div class="nav-group">
+      <div class="nav-label">Host Tools</div>
+      <a href="organizer_dashboard.html">📊 My Dashboard</a>
+      <a href="organizer.html">+ Create Event</a>
+      <a href="verify.html">🔍 Scan Tickets</a>
+    </div>` : ''}
     <div class="nav-group">
       <div class="nav-label">Admin</div>
       <a href="admin.html" class="active" aria-current="page">🛡️ Event Approvals</a>
