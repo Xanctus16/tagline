@@ -99,6 +99,12 @@ function getEventCategory(e) {
   return e?.category || 'Uncategorized';
 }
 
+// Cards show the lowest tier price, so events with paid tiers are not shown as Free.
+function getLowestTierPrice(e) {
+  const prices = getNormalizedTiers(e).map(t => Number(t.price) || 0);
+  return prices.length ? Math.min(...prices) : getEventPrice(e);
+}
+
 function getEventPrice(e) {
   const raw = e?.ticket_price_ngn ?? e?.price ?? 0;
   const parsed = Number(raw);
@@ -679,7 +685,7 @@ function renderEvents() {
     const descVal = getEventDescription(e);
     const campusVal = getEventCampus(e);
     const categoryVal = getEventCategory(e);
-    const priceVal = getEventPrice(e);
+    const priceVal = getLowestTierPrice(e);
     const dateVal = getEventDateValue(e);
 
     const f = isEventOrganizerFollowed(e);
