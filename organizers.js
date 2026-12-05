@@ -455,30 +455,28 @@ function renderOrganizers() {
 
   container.innerHTML = list.map(org => {
     const isFollowing = isOrganizerFollowed(org);
-    const verifiedBadge = org.verified
-      ? `<span class="tag">✓ Verified</span>`
-      : `<span class="tag used">Unverified Host</span>`;
-    const initial = esc((org.name || 'O').charAt(0).toUpperCase());
     const safeKey = esc(escAttr(org.key));
 
     return `
       <article class="card" onclick="openOrganizerModal('${safeKey}')">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-          <div class="ticket-id">${initial}</div>
-          ${verifiedBadge}
-        </div>
-        <h3 style="margin:0;">${esc(org.name)}</h3>
-        <div class="meta">
-          ${org.handle ? `<span>${esc(org.handle)}</span>` : ''}
-          <span>🎓 Campus: ${esc(org.campus)}</span>
-          <span>🎟️ Events: ${org.events.length}</span>
-        </div>
-        <p style="margin:0;color:var(--muted);font-size:13px;line-height:1.5;">${esc(org.bio)}</p>
-        <div style="display:flex;gap:8px;margin-top:auto;">
-          <button type="button" onclick="openOrganizerModal('${safeKey}'); event.stopPropagation();">View Profile</button>
-          <button type="button" class="download-btn" style="width:auto;margin-top:0;" onclick="toggleFollowOrganizer('${safeKey}', event)">
-            ${isFollowing ? '✓ Following' : '+ Follow'}
-          </button>
+        <div class="cardbody">
+          <div class="meta">
+            <span>🎓 ${esc(org.campus)}</span>
+            <span>•</span>
+            <span>🎟️ ${org.events.length} ${org.events.length === 1 ? 'event' : 'events'}</span>
+            <span class="tag ${org.verified ? 'active-tag' : 'past-tag'}">${org.verified ? 'VERIFIED' : 'UNVERIFIED'}</span>
+          </div>
+          <h3>${esc(org.name)}</h3>
+          <p class="desc">${esc(org.bio)}</p>
+          <div class="card-host-row">
+            ${org.handle ? `<span class="tag">${esc(org.handle)}</span>` : ''}
+          </div>
+          <div class="cardfoot">
+            <button type="button" onclick="openOrganizerModal('${safeKey}'); event.stopPropagation();">View Profile</button>
+            <button type="button" class="secondary" onclick="toggleFollowOrganizer('${safeKey}', event)">
+              ${isFollowing ? 'Following' : '＋ Follow'}
+            </button>
+          </div>
         </div>
       </article>
     `;
