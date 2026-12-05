@@ -61,6 +61,25 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (!payout) return json({ error: "The organizer has not set up payouts yet." }, 400);
 
+  // Ticket limits: sold tickets plus payments still in progress must stay under the tier's limit.
+  const limit = tier.limit == null ? null : Number(tier.limit);
+  if (limit !== null && Number.isFinite(limit)) {
+    const { count: soldCount } = await admin
+      .from("tickets")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .eq("tier_name", tierName);
+    const { count: pendingCount } = await admin
+      .from("payments")
+      .select("reference", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .eq("tier_name", tierName)
+      .eq("status", "pending");
+    if ((soldCount ?? 0) + (pendingCount ?? 0) >= limit) {
+      return json({ error: "Sorry, this ticket type is sold out." }, 409);
+    }
+  }
+
   const reference = `TL-${crypto.randomUUID().replace(/-/g, "")}`;
   const { error: insErr } = await admin.from("payments").insert({
     reference,
