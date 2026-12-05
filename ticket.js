@@ -260,3 +260,6 @@ loadUserTickets();
     if (tries >= 10) clearInterval(timer);
   }, 3000);
 })();
+
+// Show the Admin menu section to admins.
+TagLineAdminNav.attach(supabaseClient);

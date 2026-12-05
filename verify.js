@@ -390,3 +390,6 @@ window.goToCategory = goToCategory;
 window.logout = logout;
 
 renderSidebarNav();
+
+// Show the Admin menu section to admins.
+TagLineAdminNav.attach(supabaseClient);
