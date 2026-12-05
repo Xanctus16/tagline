@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag Line — Event Approvals</title>
+<link rel="stylesheet" href="./organizer_dashboard.css">
+<link rel="stylesheet" href="./admin.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a href="index.html" class="brand">
+      <div class="logo">✦</div>
+      <div>Tag Line <small>SEAMLESS ACCESS</small></div>
+    </a>
+    <nav class="nav" id="navLinks"></nav>
+    <div class="sidebar-footer">Find your people.<br>Catch your vibe.</div>
+  </aside>
+
+  <div class="workspace">
+    <div class="wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Navigation">☰</button>
+          <a href="index.html" class="brand mobile-brand">
+            <div class="logo">✦</div>
+            <div>Tag Line <small>SEAMLESS ACCESS</small></div>
+          </a>
+        </div>
+        <div class="vibe-tagline">Find your people. Catch your vibe.</div>
+      </header>
+
+      <main class="admin-main">
+        <div class="sectionhead sectionhead-top">
+          <div>
+            <h2>Event Approvals</h2>
+            <p>Events stay hidden from Discover until they are approved here.</p>
+          </div>
+        </div>
+
+        <div class="admin-tabs" role="tablist" aria-label="Filter events by status">
+          <button type="button" role="tab" class="admin-tab" data-filter="pending" aria-selected="true">Pending</button>
+          <button type="button" role="tab" class="admin-tab" data-filter="approved" aria-selected="false">Approved</button>
+          <button type="button" role="tab" class="admin-tab" data-filter="rejected" aria-selected="false">Rejected</button>
+        </div>
+
+        <div id="adminMessage" class="admin-message" hidden></div>
+        <div class="grid" id="eventList"></div>
+      </main>
+
+      <div class="footer">Tag Line • Seamless Access</div>
+    </div>
+  </div>
+</div>
+
+<script src="./admin.js"></script>
+</body>
+</html>
