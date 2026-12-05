@@ -69,6 +69,9 @@ Deno.serve(async (req) => {
       headers: paystackHeaders(),
       body: JSON.stringify({ business_name: businessName, settlement_bank: bankCode, account_number: accountNumber }),
     });
+    if (!upd.ok) {
+      console.error("paystack subaccount update failed", upd.status, await upd.text());
+    }
     if (!upd.ok) return json({ error: "Could not update your payout account. Try again." }, 502);
   } else {
     const created = await fetch(`${PAYSTACK}/subaccount`, {
@@ -84,6 +87,7 @@ Deno.serve(async (req) => {
     const createdJson = await created.json().catch(() => ({}));
     subaccountCode = createdJson?.data?.subaccount_code;
     if (!created.ok || !subaccountCode) {
+      console.error("paystack subaccount create failed", created.status, JSON.stringify(createdJson));
       return json({ error: "Could not set up your payout account. Try again." }, 502);
     }
   }
