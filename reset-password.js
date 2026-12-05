@@ -1,7 +1,8 @@
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
-// The client reads the recovery token from the link (URL hash) automatically
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const INVALID = 'This reset link has expired or was already used. Request a new one from the sign-in page.';
+
+const token = new URLSearchParams(window.location.search).get('token') || '';
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -11,16 +12,11 @@ function setStatus(html) {
   document.getElementById('resetStatus').innerHTML = html;
 }
 
-(async function init() {
-  setStatus('<div class="notice">Checking your reset link...</div>');
-  const { data } = await supabaseClient.auth.getSession();
-  if (!data?.session) {
-    setStatus('<div class="notice warning">This reset link has expired or was already used. Request a new one from the sign-in page.</div>');
-    return;
-  }
-  setStatus('');
+if (token.length >= 20) {
   document.getElementById('resetForm').classList.remove('hidden');
-})();
+} else {
+  setStatus(`<div class="notice warning">${esc(INVALID)}</div>`);
+}
 
 document.getElementById('resetForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -37,17 +33,21 @@ document.getElementById('resetForm').addEventListener('submit', async (e) => {
   }
 
   setStatus('<div class="notice">Saving...</div>');
-  const { error } = await supabaseClient.auth.updateUser({ password: pw });
-  if (error) {
-    setStatus(`<div class="notice warning">Error: ${esc(error.message)}</div>`);
-    return;
-  }
-
-  // Sign out the recovery session, then send them to sign in with the new password
-  await supabaseClient.auth.signOut();
   try {
-    localStorage.removeItem('cv_user');
-    sessionStorage.setItem('cv_flash_toast', JSON.stringify({ tag: 'PASSWORD', msg: 'Password updated. Sign in with your new password.', icon: '🔒' }));
-  } catch (_err) {}
-  window.location.href = 'login.html';
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ token, password: pw })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not update your password. Please try again.');
+
+    try {
+      localStorage.removeItem('cv_user');
+      sessionStorage.setItem('cv_flash_toast', JSON.stringify({ tag: 'PASSWORD', msg: 'Password updated. Sign in with your new password.', icon: '🔒' }));
+    } catch (_err) {}
+    window.location.href = 'login.html';
+  } catch (err) {
+    setStatus(`<div class="notice warning">${esc(err.message)}</div>`);
+  }
 });
