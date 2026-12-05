@@ -116,6 +116,39 @@ function switchForm(type) {
   document.getElementById('authStatus').innerHTML = '';
 }
 
+// Forgot password: show the email form, and back again
+function showForgotView(show) {
+  document.querySelector('.tabs').classList.toggle('hidden', show);
+  document.getElementById('loginForm').classList.toggle('hidden', show);
+  document.getElementById('signupForm').classList.add('hidden');
+  document.getElementById('forgotForm').classList.toggle('hidden', !show);
+  document.getElementById('authStatus').innerHTML = '';
+}
+document.getElementById('forgotLink').addEventListener('click', (e) => { e.preventDefault(); showForgotView(true); });
+document.getElementById('backToLoginLink').addEventListener('click', (e) => { e.preventDefault(); showForgotView(false); switchForm('login'); });
+
+document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const statusBox = document.getElementById('authStatus');
+  const email = document.getElementById('forgotEmail').value.trim();
+
+  if (!email.includes('@')) {
+    statusBox.innerHTML = '<div class="notice warning">Password reset works with an email address. If you signed up with only a phone number, please contact the Tag Line team.</div>';
+    return;
+  }
+
+  statusBox.innerHTML = '<div class="notice">Sending reset link...</div>';
+  const redirectTo = new URL('reset-password.html', window.location.href).href;
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+
+  if (error) {
+    statusBox.innerHTML = `<div class="notice warning">Error: ${esc(error.message)}</div>`;
+    return;
+  }
+  // Same message whether or not the account exists, so emails can't be checked this way
+  statusBox.innerHTML = '<div class="notice">If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.</div>';
+});
+
 // Handle Login
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();

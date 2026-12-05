@@ -44,7 +44,20 @@
         <label>Password</label>
         <input type="password" id="loginPassword" required placeholder="••••••••">
       </div>
+      <p style="text-align:right;margin:-4px 0 14px;font-size:13px"><a href="#" id="forgotLink">Forgot password?</a></p>
       <button type="submit">Sign In</button>
+    </form>
+
+    <!-- FORGOT PASSWORD FORM -->
+    <form id="forgotForm" class="hidden">
+      <h2 style="margin:0 0 6px">Reset your password</h2>
+      <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Enter the email on your account and we'll send you a link to choose a new password.</p>
+      <div class="field">
+        <label>Email</label>
+        <input type="text" id="forgotEmail" required placeholder="you@example.com" autocomplete="email">
+      </div>
+      <button type="submit">Send reset link</button>
+      <p style="text-align:center;margin:14px 0 0;font-size:13px"><a href="#" id="backToLoginLink">← Back to sign in</a></p>
     </form>
 
     <!-- SIGNUP FORM -->
