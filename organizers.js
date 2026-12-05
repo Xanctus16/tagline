@@ -106,6 +106,8 @@ function goToCategory(categoryName) {
   window.location.href = `index.html?category=${encodeURIComponent(categoryName)}`;
 }
 
+let orgProfileCache = { userId: null, row: null, at: 0 };
+
 async function syncAuthState() {
   const cachedUser = readCachedUser();
 
@@ -113,11 +115,23 @@ async function syncAuthState() {
     const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
     if (!authError && user) {
       currentUser = user;
-      const { data: profile, error: profError } = await supabaseClient
-        .from('profiles')
-        .select('id, role, nickname, name, campus, verified, bio, avatar_url')
-        .eq('id', user.id)
-        .maybeSingle();
+      // Reuse the profile for 2 minutes; this check ran on every redraw.
+      let profile;
+      let profError = null;
+      if (orgProfileCache.userId === user.id && Date.now() - orgProfileCache.at < 120000) {
+        profile = orgProfileCache.row;
+      } else {
+        const res = await supabaseClient
+          .from('profiles')
+          .select('id, role, nickname, name, campus, verified, bio, avatar_url')
+          .eq('id', user.id)
+          .maybeSingle();
+        profile = res.data;
+        profError = res.error;
+        if (!profError && profile) {
+          orgProfileCache = { userId: user.id, row: profile, at: Date.now() };
+        }
+      }
 
       if (!profError && profile) {
         currentProfile = profile;
