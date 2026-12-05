@@ -48,7 +48,7 @@ const tierOptions = [
   'Table for 10'
 ];
 
-function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0) {
+function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit = '') {
   const container = document.getElementById('tierContainer');
   if (!container) return;
 
@@ -62,6 +62,7 @@ function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0) {
   div.innerHTML = `
     <select class="tier-type" required>${optionsHTML}</select>
     <input type="number" class="tier-price" placeholder="Price (₦) - 0 for Free" min="0" value="${esc(defaultPrice)}" required>
+    <input type="number" class="tier-qty" placeholder="Tickets (blank = unlimited)" min="1" step="1" value="${esc(defaultLimit ?? '')}">
     <button type="button" class="remove-tier" onclick="this.parentElement.remove()" title="Remove Tier">✕</button>
   `;
   container.appendChild(div);
@@ -195,13 +196,17 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
   // Extract tiers & calculate baseline starting price
   const typeElements = document.querySelectorAll('.tier-type');
   const priceElements = document.querySelectorAll('.tier-price');
+  const qtyElements = document.querySelectorAll('.tier-qty');
   const tiers = [];
   let minPrice = Infinity;
 
   typeElements.forEach((el, index) => {
     const typeName = el.value;
     const tierPrice = Number(priceElements[index].value) || 0;
-    tiers.push({ name: typeName, price: tierPrice });
+    // Blank means unlimited; otherwise a whole number of tickets, at least 1.
+    const rawQty = String(qtyElements[index]?.value ?? '').trim();
+    const limit = rawQty === '' ? null : Math.max(1, Math.floor(Number(rawQty)) || 1);
+    tiers.push({ name: typeName, price: tierPrice, limit });
     if (tierPrice < minPrice) minPrice = tierPrice;
   });
 
