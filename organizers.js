@@ -456,14 +456,14 @@ function renderOrganizers() {
   container.innerHTML = list.map(org => {
     const isFollowing = isOrganizerFollowed(org);
     const verifiedBadge = org.verified
-      ? `<span class="tag">✓ Verified Organizer</span>`
+      ? `<span class="tag">✓ Verified</span>`
       : `<span class="tag used">Unverified Host</span>`;
     const initial = esc((org.name || 'O').charAt(0).toUpperCase());
     const safeKey = esc(escAttr(org.key));
 
     return `
       <article class="card" onclick="openOrganizerModal('${safeKey}')">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
           <div class="ticket-id">${initial}</div>
           ${verifiedBadge}
         </div>
@@ -692,7 +692,8 @@ async function loadOrganizersData() {
   }
 
   allEvents = eventsRes.data || [];
-  allOrganizers = buildOrganizersList(profilesRes.data || [], allEvents);
+  // Only show organizers who have at least one event; empty profiles were cluttering the list.
+  allOrganizers = buildOrganizersList(profilesRes.data || [], allEvents).filter(o => o.events.length > 0);
   await loadFollowedOrganizers();
   renderOrganizers();
 }
