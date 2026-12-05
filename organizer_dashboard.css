@@ -798,3 +798,123 @@ button:hover,
     min-width: 0;
   }
 }
+
+/* Bank picker */
+.bank-picker {
+  position: relative;
+}
+
+.bank-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(20, 33, 61, 0.25);
+  background: #FFFFFF;
+  color: #4A5066;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  box-shadow: none;
+}
+
+.bank-trigger:hover {
+  background: #FFFFFF;
+  border-color: #14213D;
+  filter: none;
+  transform: none;
+}
+
+.bank-trigger.has-value {
+  color: #14213D;
+  font-weight: 600;
+}
+
+.bank-chevron {
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid #14213D;
+  border-bottom: 2px solid #14213D;
+  transform: rotate(45deg);
+  margin: 0 4px 4px 0;
+  flex: 0 0 auto;
+}
+
+.bank-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 50;
+  background: #FFFFFF;
+  border: 1px solid rgba(20, 33, 61, 0.15);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgba(10, 16, 32, 0.28);
+  padding: 10px;
+}
+
+.bank-panel[hidden] {
+  display: none;
+}
+
+.bank-search {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 33, 61, 0.2);
+  background: #FFFBF3;
+  color: #14213D;
+  font-size: 14px;
+  outline: none;
+  margin-bottom: 8px;
+}
+
+.bank-search:focus {
+  border-color: #C23B2C;
+  box-shadow: 0 0 0 3px rgba(194, 59, 44, 0.16);
+}
+
+.bank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.bank-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: #14213D;
+  font-size: 15px;
+}
+
+.bank-option:hover {
+  background: #F4EDE0;
+}
+
+.bank-option.is-selected {
+  background: rgba(20, 33, 61, 0.08);
+  font-weight: 700;
+}
+
+.bank-option.is-selected::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #C23B2C;
+}
+
+.bank-empty {
+  padding: 12px;
+  color: #4A5066;
+  font-size: 14px;
+}
