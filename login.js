@@ -138,15 +138,19 @@ document.getElementById('forgotForm').addEventListener('submit', async (e) => {
   }
 
   statusBox.innerHTML = '<div class="notice">Sending reset link...</div>';
-  const redirectTo = new URL('reset-password.html', window.location.href).href;
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
-
-  if (error) {
-    statusBox.innerHTML = `<div class="notice warning">Error: ${esc(error.message)}</div>`;
-    return;
+  try {
+    // Our own function checks the account and sends the email through Brevo
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/request-password-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not send the reset link. Please try again.');
+    statusBox.innerHTML = `<div class="notice">${esc(data.message || 'If an account exists for that email, a reset link is on its way.')}</div>`;
+  } catch (err) {
+    statusBox.innerHTML = `<div class="notice warning">Error: ${esc(err.message)}</div>`;
   }
-  // Same message whether or not the account exists, so emails can't be checked this way
-  statusBox.innerHTML = '<div class="notice">If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.</div>';
 });
 
 // Handle Login
