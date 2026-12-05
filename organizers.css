@@ -747,3 +747,7 @@ button:hover,
     display: none;
   }
 }
+/* Organizer cards: inner spacing and a badge that fits inside the card. */
+#organizerGrid .card{padding:18px 18px 16px;overflow:hidden}
+#organizerGrid .card .tag{white-space:nowrap;font-size:12px;padding:3px 8px;max-width:100%}
+#organizerGrid .card .ticket-id{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
