@@ -1,0 +1,93 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const PAYSTACK = "https://api.paystack.co";
+const SITE_URL = "https://xanctus16.github.io/tagline";
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  const { data: userData, error: userErr } = await admin.auth.getUser(token);
+  if (userErr || !userData?.user) return json({ error: "Please sign in first." }, 401);
+  const user = userData.user;
+  if (!user.email) return json({ error: "Your account has no email address." }, 400);
+
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
+  const eventId = String(body?.event_id || "").trim();
+  const tierName = String(body?.tier_name || "").trim();
+  if (!eventId || !tierName) return json({ error: "Missing event or ticket type." }, 400);
+
+  // Price comes from the database, never from the browser.
+  const { data: ev } = await admin
+    .from("events")
+    .select("id, status, starts_at, tiers, submitted_by, organizer_id")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (!ev || ev.status !== "approved") return json({ error: "This event is not available." }, 404);
+  if (ev.starts_at && new Date(ev.starts_at).getTime() + 24 * 3600 * 1000 < Date.now()) {
+    return json({ error: "This event has ended." }, 400);
+  }
+
+  const tiers = Array.isArray(ev.tiers) ? ev.tiers : [];
+  const tier = tiers.find((t: any) => String(t?.name || "").trim() === tierName);
+  if (!tier) return json({ error: "Ticket type not found." }, 404);
+  const naira = Math.round(Number(tier.price) || 0);
+  if (naira <= 0) return json({ free: true });
+
+  const ownerId = ev.organizer_id || ev.submitted_by;
+  const { data: payout } = await admin
+    .from("organizer_payouts")
+    .select("subaccount_code")
+    .eq("profile_id", ownerId)
+    .maybeSingle();
+  if (!payout) return json({ error: "The organizer has not set up payouts yet." }, 400);
+
+  const reference = `TL-${crypto.randomUUID().replace(/-/g, "")}`;
+  const { error: insErr } = await admin.from("payments").insert({
+    reference,
+    event_id: eventId,
+    user_id: user.id,
+    tier_name: tierName,
+    amount_kobo: naira * 100,
+    status: "pending",
+    paystack_subaccount: payout.subaccount_code,
+  });
+  if (insErr) return json({ error: "Could not start payment. Try again." }, 500);
+
+  const res = await fetch(`${PAYSTACK}/transaction/initialize`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")!}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: user.email,
+      amount: naira * 100,
+      currency: "NGN",
+      reference,
+      subaccount: payout.subaccount_code,
+      callback_url: `${SITE_URL}/ticket.html?paid=${reference}`,
+      metadata: { event_id: eventId, tier_name: tierName, user_id: user.id },
+    }),
+  });
+  const pj = await res.json().catch(() => ({}));
+  if (!res.ok || !pj?.status || !pj?.data?.authorization_url) {
+    await admin.from("payments").update({ status: "failed" }).eq("reference", reference);
+    return json({ error: "Could not start payment. Try again." }, 502);
+  }
+
+  return json({ authorization_url: pj.data.authorization_url, reference });
+});
