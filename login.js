@@ -281,6 +281,3 @@ window.switchForm = switchForm;
 window.logout = logout;
 
 renderNavbar();
-
-// Show the Admin menu section to admins.
-TagLineAdminNav.attach(supabaseClient);
