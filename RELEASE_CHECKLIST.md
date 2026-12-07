@@ -1,0 +1,35 @@
+# Tag Line release checklist
+
+Run this before merging anything that changes the site, the database or the payment functions.
+
+## 1. Before you merge
+- [ ] The change is on a branch with a pull request, not pushed to `main`.
+- [ ] Database changes are saved as a file in `supabase/migrations/` and applied.
+- [ ] Every table a Supabase function reads or writes grants the `service_role` role the access it needs.
+- [ ] Supabase advisors (security and performance) show no new warnings.
+
+## 2. Signed-out visitor
+- [ ] Discover loads, filters work, and event cards show the lowest tier price.
+- [ ] Sign-in and sign-up work. Sign-up never grants organizer access.
+
+## 3. Regular user
+- [ ] A free ticket can be claimed once. A sold-out free tier is refused.
+- [ ] A paid ticket goes to Paystack and returns to My Tickets.
+- [ ] My Tickets shows the ticket after payment.
+
+## 4. Organizer
+- [ ] Create an event. Tier limits (blank = unlimited) are saved.
+- [ ] Payout account saves after verifying the bank account name.
+- [ ] Dashboard loads quickly and shows the correct tickets and revenue.
+
+## 5. Admin
+- [ ] Admin section appears on every page for admin accounts only.
+- [ ] Event approvals work.
+
+## 6. Layout
+- [ ] Check dropdowns, buttons and cards on a phone-sized screen.
+- [ ] Hard-refresh after a deploy: the site can keep an old stylesheet for a few minutes.
+
+## 7. Money checks (test mode first)
+- [ ] A test payment shows the correct split: organizer share and Tag Line's 5%.
+- [ ] The Paystack webhook is set to the correct URL for the current mode (test or live).
