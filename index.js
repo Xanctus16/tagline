@@ -18,7 +18,8 @@ const appState = {
   followsUserCol: 'user_id',
   followsTargetCol: 'organizer_id',
   followedTargetIds: new Set(),
-  followedFallbackKeys: new Set()
+  followedFallbackKeys: new Set(),
+  soldCounts: new Map()
 };
 
 /* ==========================================================================
@@ -605,6 +606,7 @@ async function fetchEventsFromSupabase() {
     const safeRows = Array.isArray(data)
       ? data.filter(row => row && typeof row === 'object' && !isExpiredPastEvent(getEventDateValue(row)))
       : [];
+    await loadSoldCounts();
     appState.events = sortEventsByDateAsc(safeRows);
     renderEvents();
   } catch (_err) {
@@ -705,6 +707,7 @@ function renderEvents() {
 
     const f = isEventOrganizerFollowed(e);
     const isPast = isPastEvent(dateVal);
+    const soldOut = !isPast && isEventSoldOut(e);
     const article = document.createElement('article');
     article.className = 'card';
     article.dataset.eventId = safeId;
@@ -742,6 +745,7 @@ function renderEvents() {
         </div>
         <div class="cardfoot">
           <span class="price">${money(priceVal)}</span>
+          ${soldOut ? '<span class="tag sold-out-tag">SOLD OUT</span>' : ''}
           ${actionArea}
         </div>
       </div>`;
@@ -960,8 +964,34 @@ function getNormalizedTiers(e) {
     const rawPrice = Number(t?.price);
     const validPrice = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : fallbackPrice;
     const cleanName = String(t?.name ?? '').trim() || `Tier ${idx + 1}`;
-    return { name: cleanName, price: validPrice };
+    const rawLimit = t?.limit == null ? null : Number(t.limit);
+    const limit = Number.isFinite(rawLimit) && rawLimit >= 0 ? rawLimit : null;
+    return { name: cleanName, price: validPrice, limit };
   });
+}
+
+// Sold-out labels. Counts come from tier_sold_counts() (totals only). A tier is sold out
+// when its limit has been reached. Tiers without a limit never sell out.
+async function loadSoldCounts() {
+  appState.soldCounts = new Map();
+  try {
+    const { data, error } = await supabaseClient.rpc('tier_sold_counts');
+    if (error || !Array.isArray(data)) return;
+    data.forEach(row => appState.soldCounts.set(`${row.ev_id}|${row.tier}`, Number(row.sold_count) || 0));
+  } catch (_err) {
+    // Without counts, no sold-out labels are shown; sales still stop on the server.
+  }
+}
+
+function isTierSoldOut(eventObj, tier) {
+  if (!tier || tier.limit == null) return false;
+  const sold = appState.soldCounts.get(`${eventObj?.id}|${tier.name}`) || 0;
+  return sold >= tier.limit;
+}
+
+function isEventSoldOut(eventObj) {
+  const tiers = getNormalizedTiers(eventObj);
+  return tiers.length > 0 && tiers.every(t => isTierSoldOut(eventObj, t));
 }
 
 async function eventDetails(id) {
@@ -997,7 +1027,9 @@ async function eventDetails(id) {
     </div>
     ${isPast
       ? `<button type="button" disabled class="modal-cta disabled-pass">⌛ Event Has Ended</button>`
-      : `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">🎟️ Claim Ticket Pass</button>`
+      : isEventSoldOut(e)
+        ? `<button type="button" disabled class="modal-cta disabled-pass">Sold Out</button>`
+        : `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">🎟️ Claim Ticket Pass</button>`
     }
   `);
 }
@@ -1018,15 +1050,27 @@ async function showTierSelection(eventId) {
   const titleVal = getEventTitle(e);
   const tiers = getNormalizedTiers(e);
 
-  const tierOptionsHTML = tiers.map((t, idx) => `
-    <label class="tier-option">
+  const firstAvailable = tiers.findIndex(t => !isTierSoldOut(e, t));
+
+  if (firstAvailable === -1) {
+    openModalWithContent(`
+      <h2 id="modalTitle">Sold Out</h2>
+      <p class="modal-sub">All passes for <strong>${esc(titleVal)}</strong> have been claimed.</p>
+    `);
+    return;
+  }
+
+  const tierOptionsHTML = tiers.map((t, idx) => {
+    const soldOut = isTierSoldOut(e, t);
+    return `
+    <label class="tier-option${soldOut ? ' is-sold-out' : ''}">
       <div>
-        <input type="radio" name="selectedTier" value="${esc(idx)}" ${idx === 0 ? 'checked' : ''}>
-        <strong>${esc(t.name)}</strong>
+        <input type="radio" name="selectedTier" value="${esc(idx)}" ${idx === firstAvailable ? 'checked' : ''} ${soldOut ? 'disabled' : ''}>
+        <strong>${esc(t.name)}</strong>${soldOut ? ' <em class="sold-out-note">Sold out</em>' : ''}
       </div>
       <span class="tier-price">${money(t.price)}</span>
-    </label>
-  `).join('');
+    </label>`;
+  }).join('');
 
   openModalWithContent(`
     <h2 id="modalTitle">Select Package / Table Tier</h2>
