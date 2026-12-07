@@ -213,6 +213,33 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
 
   if (minPrice === Infinity) minPrice = 0;
 
+  // Optional poster: upload first, then save its public link with the event.
+  let imageUrl = null;
+  const posterFile = document.getElementById('eventPoster')?.files?.[0] || null;
+  if (posterFile) {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(posterFile.type) || posterFile.size > 5 * 1024 * 1024) {
+      showToast('POSTER NOT ADDED', 'Use a JPG, PNG or WebP image up to 5 MB.', '⚠️');
+      return;
+    }
+    const { data: authData } = await supabaseClient.auth.getUser();
+    const authId = authData?.user?.id;
+    if (!authId) {
+      showToast('SIGN IN NEEDED', 'Sign in again to add a poster.', '⚠️');
+      return;
+    }
+    const safeFile = posterFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
+    const path = authId + '/' + Date.now() + '-' + safeFile;
+    const { error: uploadErr } = await supabaseClient.storage
+      .from('event-posters')
+      .upload(path, posterFile, { contentType: posterFile.type, upsert: false });
+    if (uploadErr) {
+      showToast('POSTER UPLOAD FAILED', uploadErr.message, '⚠️');
+      return;
+    }
+    imageUrl = supabaseClient.storage.from('event-posters').getPublicUrl(path).data.publicUrl;
+  }
+
   const { error } = await supabaseClient.from('events').insert([
     {
       name,
@@ -223,6 +250,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
       price: minPrice,
       tiers,
       desc,
+      image_url: imageUrl,
       organizer: user?.nickname || user?.name || 'Host'
     }
   ]);
