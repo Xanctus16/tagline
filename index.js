@@ -1194,6 +1194,10 @@ async function confirmTierTicket(eventObj, eventId) {
     return;
   }
 
+  // Email the pass with its QR code. Not awaited: the pass is already issued.
+  supabaseClient.functions.invoke('send-ticket-email', { body: { ticket_id: ticketId } })
+    .catch(err => console.error('Pass email failed', err));
+
   const localTickets = readStorageJson(localStorage, 'cv_tickets', []);
   const nextTickets = Array.isArray(localTickets) ? localTickets : [];
   nextTickets.push({
