@@ -23,6 +23,12 @@
 .admin-actions button { flex: 1 1 auto; }
 .admin-actions .danger { background: #3a1f28; color: #ffb3b3; border: 1px solid #6b2d3d; }
 .admin-denied { grid-column: 1 / -1; }
+.app-note-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.admin-card textarea { width: 100%; box-sizing: border-box; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; resize: vertical; }
+.app-docs { display: flex; flex-direction: column; gap: 6px; }
+.app-doc-link { color: var(--accent); font-weight: 700; word-break: break-all; }
+.app-docs-note { margin: 0; font-size: 13px; color: var(--muted); }
+.app-docs-note.error { color: #ffb3b3; }
 @media (max-width: 720px) {
   .admin-tab { flex: 1 1 auto; text-align: center; }
 }

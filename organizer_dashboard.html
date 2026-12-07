@@ -46,7 +46,7 @@
             <span class="email" id="profEmail">Loading email...</span>
           </div>
           <div class="profile-badges">
-            <div class="badge-verified">✦ VERIFIED ORGANIZER</div>
+            <div class="badge-verified" data-organizer-tool>✦ VERIFIED ORGANIZER</div>
             <div class="badge-campus" id="profCampus">
               <span class="badge-campus-icon">🏛️</span>
               <span id="profCampusText">Main Campus</span>
@@ -61,11 +61,11 @@
               <h2>Organizer Dashboard</h2>
               <p>Real-time analytics and event overview for your hosted campus events.</p>
             </div>
-            <a href="organizer.html"><button type="button">Host New Event</button></a>
+            <a href="organizer.html" data-organizer-tool><button type="button">Host New Event</button></a>
           </div>
 
           <!-- Analytics Cards -->
-          <div class="stats-grid">
+          <div class="stats-grid" data-organizer-tool>
             <div class="stat-card">
               <span class="lbl">Hosted Events</span>
               <span class="num" id="statEvents">0</span>
@@ -80,13 +80,13 @@
             </div>
           </div>
 
-          <div class="sectionhead">
+          <div class="sectionhead" data-organizer-tool>
             <div>
               <h3>Payout Account</h3>
               <p>Ticket money for your events is paid into this bank account.</p>
             </div>
           </div>
-          <div class="stat-card payout-card" id="payoutCard">
+          <div class="stat-card payout-card" id="payoutCard" data-organizer-tool>
             <div class="payout-head">
               <div class="payout-icon" aria-hidden="true">₦</div>
               <div>
@@ -112,14 +112,14 @@
             </form>
           </div>
 
-          <div class="sectionhead">
+          <div class="sectionhead" data-organizer-tool>
             <div>
               <h3>Your Hosted Events</h3>
               <p>Manage listings and trigger entrance ticket verification.</p>
             </div>
           </div>
 
-          <div class="grid" id="myEventsGrid"></div>
+          <div class="grid" id="myEventsGrid" data-organizer-tool></div>
         </main>
       </div>
 
@@ -128,6 +128,7 @@
   </div>
 </div>
 
+<script src="tagline-organizer-gate.js"></script>
 <script src="tagline-admin-nav.js"></script>
 <script src="tagline-picker.js"></script>
 <script src="./organizer_dashboard.js"></script>
