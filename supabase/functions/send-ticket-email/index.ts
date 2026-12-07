@@ -54,70 +54,69 @@ function wrap(text: string, font: any, size: number, maxWidth: number): string[]
 }
 
 const CREAM = rgb(1, 0.984, 0.953);
-const ACCENT = rgb(1, 0.482, 0.212);
-const INK = rgb(0.13, 0.09, 0.06);
+const INK = rgb(0.1, 0.08, 0.06);
 const MUTED = rgb(0.42, 0.36, 0.32);
+const BORDER = rgb(0.84, 0.81, 0.77);
+const RED = rgb(0.76, 0.23, 0.17);
 const WHITE = rgb(1, 1, 1);
-const W = 420;
-const H = 595;
+const W = 340;
+const H = 520;
 
+// Draws the pass in the same layout as the pass card on the ticket page.
 async function buildPassPdf(opts: {
   passId: string; eventName: string; date: string; venue: string; campus: string;
-  tier: string; amountLabel: string; holder: string;
 }): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([W, H]);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const mono = await pdf.embedFont(StandardFonts.CourierBold);
 
+  // Card background and border.
   page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: CREAM });
-  page.drawRectangle({ x: 0, y: H - 64, width: W, height: 64, color: ACCENT });
-  page.drawText("TAG LINE", { x: 24, y: H - 36, size: 20, font: bold, color: INK });
-  page.drawText("SEAMLESS ACCESS", { x: 24, y: H - 52, size: 8, font: regular, color: INK });
+  page.drawRectangle({ x: 8, y: 8, width: W - 16, height: H - 16, borderColor: BORDER, borderWidth: 1, color: WHITE });
 
-  page.drawText(plain("Pass " + opts.passId), { x: 24, y: H - 90, size: 10, font: regular, color: MUTED });
+  // Pass code chip at the top.
+  const code = plain(opts.passId);
+  const chipW = mono.widthOfTextAtSize(code, 10) + 34;
+  page.drawRectangle({ x: 24, y: 478, width: chipW, height: 22, borderColor: BORDER, borderWidth: 1, color: CREAM });
+  page.drawRectangle({ x: 34, y: 486, width: 6, height: 6, color: RED });
+  page.drawText(code, { x: 46, y: 485, size: 10, font: mono, color: INK });
 
-  let y = H - 118;
-  for (const line of wrap(opts.eventName || "Campus Event", bold, 22, W - 48)) {
+  // Event name (up to three lines).
+  let y = 440;
+  for (const line of wrap(opts.eventName || "Campus Event", bold, 22, W - 64)) {
     page.drawText(line, { x: 24, y, size: 22, font: bold, color: INK });
-    y -= 27;
+    y -= 26;
   }
 
-  y -= 10;
-  const details = [
-    ["Date", opts.date],
-    ["Venue", opts.venue],
-    ["Campus", opts.campus],
-    ["Pass type", opts.tier],
-    ["Amount", opts.amountLabel],
-    ["Attendee", opts.holder],
-  ];
+  // Date, venue and campus.
+  y -= 6;
+  const details: [string, string][] = [["Date", opts.date], ["Venue", opts.venue], ["Campus", opts.campus]];
   for (const [label, value] of details) {
-    page.drawText(plain(label + ": " + (value || "-")), { x: 24, y, size: 11, font: regular, color: INK });
-    y -= 17;
+    page.drawText(plain(label + ": " + (value || "-")), { x: 24, y, size: 10.5, font: regular, color: INK });
+    y -= 16;
   }
 
-  // Status tag
+  // Validity tag (outlined).
   const tagText = "VALID ENTRY PASS";
-  const tagWidth = bold.widthOfTextAtSize(tagText, 11) + 24;
-  const tagY = 262;
-  page.drawRectangle({ x: 24, y: tagY, width: tagWidth, height: 24, color: ACCENT });
-  page.drawText(tagText, { x: 36, y: tagY + 8, size: 11, font: bold, color: INK });
+  const tagW = bold.widthOfTextAtSize(tagText, 9.5) + 26;
+  page.drawRectangle({ x: 24, y: 298, width: tagW, height: 22, borderColor: INK, borderWidth: 1, color: WHITE });
+  page.drawText(tagText, { x: 37, y: 305, size: 9.5, font: bold, color: INK });
 
-  // QR code on a white square
-  const qrPng = await QRCode.toBuffer(opts.passId, { type: "png", width: 480, margin: 2 });
+  // QR code in a bordered box.
+  const boxSize = 210;
+  const boxX = (W - boxSize) / 2;
+  const boxY = 56;
+  page.drawRectangle({ x: boxX, y: boxY, width: boxSize, height: boxSize, borderColor: BORDER, borderWidth: 1, color: WHITE });
+  const qrPng = await QRCode.toBuffer(opts.passId, { type: "png", width: 480, margin: 1 });
   const qr = await pdf.embedPng(qrPng);
-  const qrSize = 180;
-  const qrX = (W - qrSize) / 2;
-  page.drawRectangle({ x: qrX - 8, y: 80, width: qrSize + 16, height: qrSize + 16, color: WHITE });
-  page.drawImage(qr, { x: qrX, y: 88, width: qrSize, height: qrSize });
+  const qrSize = 184;
+  page.drawImage(qr, { x: (W - qrSize) / 2, y: boxY + (boxSize - qrSize) / 2, width: qrSize, height: qrSize });
+
   const hint = "Show this QR code at the entrance";
   page.drawText(hint, {
-    x: (W - regular.widthOfTextAtSize(hint, 10)) / 2, y: 58, size: 10, font: regular, color: MUTED,
-  });
-  const code = plain(opts.passId);
-  page.drawText(code, {
-    x: (W - bold.widthOfTextAtSize(code, 12)) / 2, y: 38, size: 12, font: bold, color: INK,
+    x: (W - regular.widthOfTextAtSize(hint, 9.5)) / 2, y: 36, size: 9.5, font: regular, color: MUTED,
   });
 
   return await pdf.save();
@@ -174,9 +173,6 @@ Deno.serve(async (req) => {
     date: niceDate(ev?.date ?? null),
     venue: String(ev?.venue || "To be confirmed"),
     campus,
-    tier,
-    amountLabel: price === 0 ? "Free" : "NGN " + price.toLocaleString("en-NG"),
-    holder: String(ticket.user_name || ""),
   });
   let binary = "";
   for (let i = 0; i < pdfBytes.length; i++) binary += String.fromCharCode(pdfBytes[i]);
