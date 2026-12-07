@@ -650,9 +650,30 @@ async function claimEventTicket(eventId, tierIndex = 0) {
   const safeIdx = Number.isInteger(Number(tierIndex)) && tiers[Number(tierIndex)] ? Number(tierIndex) : 0;
   const chosenTier = tiers[safeIdx];
 
-  // Keep ticket initially 'pending_payment' when price > 0 until payment is verified
-  const initialStatus = chosenTier.price > 0 ? 'pending_payment' : 'valid';
-  const ticketId = `TL-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+  // Paid tiers go through Paystack. The server sets the price and the webhook creates the ticket after payment.
+  if (chosenTier.price > 0) {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const accessToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/paystack-initialize`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${accessToken}`
+      },
+      body: JSON.stringify({ event_id: eventRow.id, tier_name: chosenTier.name })
+    });
+    const payData = await resp.json().catch(() => ({}));
+    if (!resp.ok || !payData.authorization_url) {
+      showToast('PAYMENT ERROR', payData.error || 'Could not start payment.', '⚠️');
+      return;
+    }
+    window.location.href = payData.authorization_url;
+    return;
+  }
+
+  // Free tiers: the database enforces the tier limit and the ticket rules.
+  const ticketId = `TL-${crypto.randomUUID().replace(/-/g, '').substring(0, 16).toUpperCase()}`;
   const attendeeName = currentProfile?.name || currentProfile?.nickname || currentUser.email || 'Attendee';
 
   const { error: insertError } = await supabaseClient
@@ -663,8 +684,8 @@ async function claimEventTicket(eventId, tierIndex = 0) {
       user_id: currentUser.id,
       user_name: attendeeName,
       tier_name: chosenTier.name,
-      price: chosenTier.price,
-      status: initialStatus
+      price: 0,
+      status: 'valid'
     }]);
 
   if (insertError) {
@@ -672,11 +693,7 @@ async function claimEventTicket(eventId, tierIndex = 0) {
     return;
   }
 
-  if (initialStatus === 'pending_payment') {
-    showToast('PAYMENT PENDING', `Pass ${ticketId} created — complete payment to activate.`, '💳');
-  } else {
-    showToast('PASS ISSUED', `Ticket ${ticketId} added to My Tickets.`, '✅');
-  }
+  showToast('PASS ISSUED', `Ticket ${ticketId} added to My Tickets.`, '✅');
 }
 
 async function loadOrganizersData() {
