@@ -456,16 +456,18 @@ button:hover,
 
 .card-actions {
   display: flex;
+  flex-direction: column;
   gap: 8px;
   margin-top: auto;
 }
 
 .card-actions a {
-  flex: 1;
+  display: block;
 }
 
 .card-actions button {
   width: 100%;
+  white-space: nowrap;
 }
 
 .tag {
