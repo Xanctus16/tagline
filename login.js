@@ -226,7 +226,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
     email: authEmail,
     password,
     options: {
-      data: { name, nickname, phone, campus, role }
+      data: { name, nickname, phone, campus, role: 'user', organizer_request: role === 'organizer' }
     }
   });
 
@@ -237,28 +237,13 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
 
   const userId = data.user?.id;
 
-  // Insert user into Supabase profiles table for public organizer lookup
-  if (userId && role === 'organizer') {
-    await supabaseClient.from('profiles').upsert([
-      {
-        id: userId,
-        name,
-        nickname,
-        campus,
-        role,
-        verified: true,
-        bio: 'Verified Event Host on TagLine.'
-      }
-    ]);
-  }
-
   const userData = {
     id: userId,
     name,
     nickname,
     phone,
     campus,
-    role
+    role: 'user'
   };
 
   localStorage.setItem('cv_user', JSON.stringify(userData));
@@ -266,15 +251,13 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   // Set Toast Banner for destination
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
     tag: 'ACCOUNT CREATED',
-    msg: 'Account created successfully. Welcome to TagLine!',
+    msg: role === 'organizer'
+      ? 'Account created. Organizer access is granted after review.'
+      : 'Account created successfully. Welcome to TagLine!',
     icon: '🎉'
   }));
 
-  if (role === 'organizer') {
-    window.location.href = 'organizer_dashboard.html';
-  } else {
-    window.location.href = 'index.html';
-  }
+  window.location.href = 'index.html';
 });
 
 window.switchForm = switchForm;
