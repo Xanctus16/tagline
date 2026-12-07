@@ -36,10 +36,11 @@ Deno.serve(async (req) => {
 
   const { data: profile } = await admin
     .from("profiles")
-    .select("id, role, name, nickname")
+    .select("id, role, name, nickname, is_admin, organizer_status")
     .eq("id", userId)
     .maybeSingle();
-  if (!profile || (profile.role !== "organizer" && profile.role !== "admin")) {
+  const approved = profile && ((profile.role === "organizer" && profile.organizer_status === "approved") || profile.is_admin === true);
+  if (!approved) {
     return json({ error: "Only organizers can set up payouts." }, 403);
   }
 
