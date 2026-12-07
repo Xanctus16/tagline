@@ -8,7 +8,10 @@ const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const state = { filter: 'pending', events: [], busyIds: new Set() };
+const state = {
+  filter: 'pending', events: [], busyIds: new Set(),
+  appFilter: 'pending', apps: [], appBusy: new Set(),
+};
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -33,8 +36,8 @@ function showToast(tag, msg, icon = '✦') {
   setTimeout(() => { t.style.animation = 'slideOut 0.3s forwards'; setTimeout(() => t.remove(), 300); }, 5000);
 }
 
-function setMessage(text, isError = false) {
-  const el = document.getElementById('adminMessage');
+function setMessage(text, isError = false, id = 'adminMessage') {
+  const el = document.getElementById(id);
   el.textContent = text;
   el.classList.toggle('error', isError);
   el.hidden = !text;
@@ -173,11 +176,151 @@ async function setStatus(id, status, button) {
   }
 }
 
+/* ---------- Organizer applications ---------- */
+
+// Calls a Supabase Edge Function as the signed-in admin and returns its JSON.
+async function invokeFn(name, body) {
+  const { data, error } = await supabaseClient.functions.invoke(name, { body });
+  if (error) {
+    let msg = 'Something went wrong. Try again.';
+    try {
+      const j = await error.context.json();
+      if (j?.error) msg = j.error;
+    } catch (_e) {}
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function loadApplications() {
+  setMessage('', false, 'appMessage');
+  document.getElementById('applicationList').innerHTML = '<div class="empty">Loading applications…</div>';
+  const { data, error } = await supabaseClient
+    .from('organizer_applications')
+    .select('id, host_type, credential_type, org_name, applicant_phone, documents, status, review_note, created_at')
+    .eq('status', state.appFilter)
+    .order('created_at', { ascending: true });
+  if (error) {
+    setMessage('Could not load applications: ' + error.message, true, 'appMessage');
+    document.getElementById('applicationList').innerHTML = '';
+    return;
+  }
+  state.apps = data || [];
+  renderApplications();
+}
+
+function renderApplications() {
+  const list = document.getElementById('applicationList');
+  list.innerHTML = '';
+  if (!state.apps.length) {
+    list.innerHTML = `<div class="empty">No ${esc(state.appFilter)} applications.</div>`;
+    return;
+  }
+  state.apps.forEach(app => {
+    const busy = state.appBusy.has(app.id);
+    const id = esc(app.id);
+    const docCount = Array.isArray(app.documents) ? app.documents.length : 0;
+    const isPending = state.appFilter === 'pending';
+    const actions = isPending
+      ? `<button type="button" class="secondary" data-app-action="docs" data-id="${id}" ${busy ? 'disabled' : ''}>📄 View documents</button>
+         <button type="button" data-app-action="approve" data-id="${id}" ${busy ? 'disabled' : ''}>✓ Approve</button>
+         <button type="button" class="danger" data-app-action="reject" data-id="${id}" ${busy ? 'disabled' : ''}>✕ Reject</button>`
+      : `<button type="button" class="secondary" data-app-action="docs" data-id="${id}">📄 View documents</button>`;
+
+    const card = document.createElement('article');
+    card.className = 'card admin-card';
+    card.innerHTML = `
+      <span class="admin-status ${esc(app.status)}">${esc(String(app.status || '').toUpperCase())}</span>
+      <h3>${esc(app.org_name || 'Unnamed organizer')}</h3>
+      <div class="admin-meta">
+        🏷️ ${esc(app.host_type || 'Host type not set')} • 🪪 ${esc(app.credential_type || 'Credential not set')}<br>
+        📞 ${esc(app.applicant_phone || 'No phone')} • 📄 ${docCount} document${docCount === 1 ? '' : 's'} • Submitted ${niceDate(app.created_at)}
+      </div>
+      ${app.review_note ? `<p class="admin-desc">Note: ${esc(app.review_note)}</p>` : ''}
+      <div class="app-docs" id="docs-${id}"></div>
+      ${isPending ? `
+        <label class="app-note-label" for="note-${id}">Note to applicant (required to reject)</label>
+        <textarea id="note-${id}" rows="2" maxlength="1000" placeholder="e.g. The CAC certificate is blurry. Please upload a clear copy."></textarea>` : ''}
+      <div class="admin-actions">${actions}</div>`;
+    list.appendChild(card);
+  });
+}
+
+async function showDocuments(id, button) {
+  const box = document.getElementById('docs-' + id);
+  if (!box) return;
+  button.disabled = true;
+  try {
+    const res = await invokeFn('admin-document-links', { application_id: id });
+    const links = (res.documents || []).map(d =>
+      `<a class="app-doc-link" href="${esc(d.url)}" target="_blank" rel="noopener">📄 ${esc(d.name)}</a>`).join('');
+    box.innerHTML = `<p class="app-docs-note">Links open for 5 minutes. This view is logged.</p>${links}`;
+  } catch (err) {
+    box.innerHTML = `<p class="app-docs-note error">${esc(err.message)}</p>`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function reviewApplication(id, action) {
+  if (state.appBusy.has(id)) return;
+  const note = (document.getElementById('note-' + id)?.value || '').trim();
+  if (action === 'reject' && note.length < 5) {
+    showToast('NOTE NEEDED', 'Write a reason of at least 5 characters before rejecting.', '⚠️');
+    return;
+  }
+  const question = action === 'approve'
+    ? 'Approve this organizer? They get event, ticket and payout tools straight away.'
+    : 'Reject this application? The applicant will be emailed your note.';
+  if (!window.confirm(question)) return;
+
+  state.appBusy.add(id);
+  renderApplications();
+  try {
+    const res = await invokeFn('admin-review-application', { application_id: id, action, note });
+    const done = action === 'approve' ? 'APPROVED' : 'REJECTED';
+    showToast('APPLICATION ' + done, res.emailed ? 'Decision saved and the applicant was emailed.' : 'Decision saved. No email was sent.', action === 'approve' ? '✅' : '🛡️');
+  } catch (err) {
+    showToast('UPDATE FAILED', err.message, '⚠️');
+  } finally {
+    state.appBusy.delete(id);
+    await loadApplications();
+  }
+}
+
 function bindEvents() {
-  document.querySelectorAll('.admin-tab').forEach(tab => {
+  // Switch between the events and organizer application sections.
+  document.querySelectorAll('[data-view]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const view = tab.dataset.view;
+      document.querySelectorAll('[data-view]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+      document.getElementById('eventsView').hidden = view !== 'events';
+      document.getElementById('organizersView').hidden = view !== 'organizers';
+      if (view === 'organizers') loadApplications();
+      else loadEvents();
+    });
+  });
+
+  document.querySelectorAll('[data-app-filter]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.appFilter = tab.dataset.appFilter;
+      document.querySelectorAll('[data-app-filter]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+      loadApplications();
+    });
+  });
+
+  document.getElementById('applicationList').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-app-action]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (btn.dataset.appAction === 'docs') showDocuments(id, btn);
+    else reviewApplication(id, btn.dataset.appAction);
+  });
+
+  document.querySelectorAll('#eventsView .admin-tab[data-filter]').forEach(tab => {
     tab.addEventListener('click', () => {
       state.filter = tab.dataset.filter;
-      document.querySelectorAll('.admin-tab').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+      document.querySelectorAll('#eventsView .admin-tab[data-filter]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
       loadEvents();
     });
   });
@@ -218,7 +361,8 @@ function bindEvents() {
   renderSidebar(profile || { nickname: user.email });
 
   if (error || !profile || profile.is_admin !== true) {
-    document.querySelector('.admin-tabs').hidden = true;
+    document.querySelectorAll('.admin-tabs').forEach(el => { el.hidden = true; });
+    document.getElementById('organizersView').hidden = true;
     document.getElementById('eventList').innerHTML =
       '<div class="empty admin-denied">This page is for Tag Line admins only.</div>';
     return;

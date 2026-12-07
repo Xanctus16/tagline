@@ -39,21 +39,46 @@
       </header>
 
       <main class="admin-main">
-        <div class="sectionhead sectionhead-top">
-          <div>
-            <h2>Event Approvals</h2>
-            <p>Events stay hidden from Discover until they are approved here.</p>
+        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button type="button" role="tab" class="admin-tab" data-view="events" aria-selected="true">Events</button>
+          <button type="button" role="tab" class="admin-tab" data-view="organizers" aria-selected="false">Organizer applications</button>
+        </div>
+
+        <div id="eventsView">
+          <div class="sectionhead sectionhead-top">
+            <div>
+              <h2>Event Approvals</h2>
+              <p>Events stay hidden from Discover until they are approved here.</p>
+            </div>
           </div>
+
+          <div class="admin-tabs" role="tablist" aria-label="Filter events by status">
+            <button type="button" role="tab" class="admin-tab" data-filter="pending" aria-selected="true">Pending</button>
+            <button type="button" role="tab" class="admin-tab" data-filter="approved" aria-selected="false">Approved</button>
+            <button type="button" role="tab" class="admin-tab" data-filter="rejected" aria-selected="false">Rejected</button>
+          </div>
+
+          <div id="adminMessage" class="admin-message" hidden></div>
+          <div class="grid" id="eventList"></div>
         </div>
 
-        <div class="admin-tabs" role="tablist" aria-label="Filter events by status">
-          <button type="button" role="tab" class="admin-tab" data-filter="pending" aria-selected="true">Pending</button>
-          <button type="button" role="tab" class="admin-tab" data-filter="approved" aria-selected="false">Approved</button>
-          <button type="button" role="tab" class="admin-tab" data-filter="rejected" aria-selected="false">Rejected</button>
-        </div>
+        <div id="organizersView" hidden>
+          <div class="sectionhead sectionhead-top">
+            <div>
+              <h2>Organizer Applications</h2>
+              <p>Review documents, then approve or reject. Every document view is logged.</p>
+            </div>
+          </div>
 
-        <div id="adminMessage" class="admin-message" hidden></div>
-        <div class="grid" id="eventList"></div>
+          <div class="admin-tabs" role="tablist" aria-label="Filter applications by status">
+            <button type="button" role="tab" class="admin-tab" data-app-filter="pending" aria-selected="true">Pending</button>
+            <button type="button" role="tab" class="admin-tab" data-app-filter="approved" aria-selected="false">Approved</button>
+            <button type="button" role="tab" class="admin-tab" data-app-filter="rejected" aria-selected="false">Rejected</button>
+          </div>
+
+          <div id="appMessage" class="admin-message" hidden></div>
+          <div class="grid" id="applicationList"></div>
+        </div>
       </main>
 
       <div class="footer">Tag Line • Seamless Access</div>
