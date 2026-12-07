@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizer Verification — Tag Line</title>
+  <link rel="stylesheet" href="./tagline.css">
+  <link rel="stylesheet" href="./tagline-picker.css">
+  <link rel="stylesheet" href="./verify_organizer.css">
+</head>
+<body>
+  <main class="vo-wrap">
+    <header class="vo-head">
+      <a href="index.html" class="vo-brand">Tag Line</a>
+      <h1>Become a verified organizer</h1>
+      <p>Verified organizers can host events, sell tickets and scan entry passes.</p>
+    </header>
+
+    <section class="vo-card vo-status" id="voStatus" hidden></section>
+
+    <form class="vo-card" id="voForm" novalidate>
+      <div class="vo-security">
+        <strong>Your documents are safe.</strong>
+        <p>They are stored in a private, access-restricted vault. They are used only to verify your application, handled under the Nigeria Data Protection Act (NDPA), and never shown publicly or sold.</p>
+      </div>
+
+      <div class="vo-field">
+        <label for="voHostType">Host type</label>
+        <select id="voHostType" data-picker>
+          <option value="">Choose your host type</option>
+          <option value="student">Student organizer</option>
+          <option value="brand">Registered brand, club or lounge</option>
+          <option value="independent">Independent host</option>
+        </select>
+      </div>
+
+      <div class="vo-field">
+        <label for="voCredential">Credential</label>
+        <select id="voCredential" data-picker>
+          <option value="">Choose your host type first</option>
+        </select>
+      </div>
+
+      <div class="vo-field">
+        <label for="voOrgName">Organization or brand name</label>
+        <input id="voOrgName" type="text" maxlength="120" autocomplete="organization">
+      </div>
+
+      <div class="vo-field">
+        <label for="voPhone">Phone or WhatsApp</label>
+        <input id="voPhone" type="tel" inputmode="tel" placeholder="e.g. 08012345678" autocomplete="tel">
+      </div>
+
+      <div class="vo-field">
+        <label for="voFiles">Documents</label>
+        <input id="voFiles" type="file" accept="application/pdf,image/jpeg,image/png" multiple>
+        <p class="vo-hint">PDF, JPG or PNG. Up to 3 files, 5 MB each.</p>
+        <ul class="vo-files" id="voFileList"></ul>
+      </div>
+
+      <label class="vo-consent">
+        <input type="checkbox" id="voConsent">
+        <span>I consent to Tag Line storing these documents securely and using them only to verify my organizer application.</span>
+      </label>
+
+      <p class="vo-error" id="voError" hidden></p>
+      <button type="submit" class="vo-submit" id="voSubmit">Submit for review</button>
+    </form>
+  </main>
+
+  <div class="vo-modal" id="voModal" hidden>
+    <div class="vo-modal-box" role="dialog" aria-modal="true" aria-labelledby="voModalTitle">
+      <div class="vo-modal-icon" aria-hidden="true">⏳</div>
+      <h2 id="voModalTitle">Details Under Review</h2>
+      <p>Your details are safely in review. We will email you once a decision is made.</p>
+      <a class="vo-submit" href="index.html">Back to Discover</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="tagline-picker.js"></script>
+  <script src="./verify_organizer.js"></script>
+</body>
+</html>
