@@ -693,6 +693,10 @@ async function claimEventTicket(eventId, tierIndex = 0) {
     return;
   }
 
+  // Email the pass with its QR code. Not awaited: the pass is already issued.
+  supabaseClient.functions.invoke('send-ticket-email', { body: { ticket_id: ticketId } })
+    .catch(err => console.error('Pass email failed', err));
+
   showToast('PASS ISSUED', `Ticket ${ticketId} added to My Tickets.`, '✅');
 }
 
