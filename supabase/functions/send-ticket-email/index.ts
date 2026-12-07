@@ -160,10 +160,25 @@ function wrapChars(text: string, size: number, maxWidth: number): string[] {
   return lines.slice(0, 3);
 }
 
+// The WebAssembly build runs on any server; the native build does not load on Supabase.
+let wasmReady: Promise<any> | null = null;
+async function getResvg(): Promise<any> {
+  if (!wasmReady) {
+    wasmReady = (async () => {
+      const mod: any = await import("npm:@resvg/resvg-wasm@2.6.2");
+      const res = await fetch("https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm");
+      if (!res.ok) throw new Error("resvg wasm " + res.status);
+      await mod.initWasm(await res.arrayBuffer());
+      return mod;
+    })();
+  }
+  return wasmReady;
+}
+
 async function buildPassPng(opts: {
   passId: string; eventName: string; date: string; venue: string; campus: string;
 }): Promise<Uint8Array> {
-  const { Resvg } = await import("npm:@resvg/resvg-js@2.6.2");
+  const { Resvg } = await getResvg();
   const fontBuffers = await loadFonts();
   const qrUrl = await QRCode.toDataURL(opts.passId, { type: "image/png", margin: 1, width: 368 });
 
