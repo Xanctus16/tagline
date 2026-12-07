@@ -12,6 +12,23 @@ const PAYSTACK = "https://api.paystack.co";
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
+// Words of 2+ letters, upper-cased, punctuation removed.
+const nameWords = (s: string) =>
+  s.toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter((t) => t.length > 1);
+
+// True when every word of one name appears in the other (either way round),
+// so "CHRISANCTUS OBERIKO" matches "Chrisanctus Oberiko Oghenefejiro" and
+// "ABC LOGISTICS LTD" matches "ABC Logistics".
+function namesMatch(accountName: string, references: string[]) {
+  const acc = nameWords(accountName);
+  if (!acc.length) return false;
+  return references.some((ref) => {
+    const r = nameWords(ref);
+    if (!r.length) return false;
+    return acc.every((t) => r.includes(t)) || r.every((t) => acc.includes(t));
+  });
+}
+
 const paystackHeaders = () => ({
   Authorization: `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")!}`,
   "Content-Type": "application/json",
@@ -54,6 +71,21 @@ Deno.serve(async (req) => {
   if (!resolveRes.ok || !resolved?.status || !accountName) {
     console.error("paystack resolve failed", resolveRes.status, JSON.stringify(resolved));
     return json({ error: "Could not verify that account. Check the bank and account number." }, 400);
+  }
+
+  // The bank account must be in the organizer's name or the approved organization (CAC) name.
+  // Admins are exempt so testing still works.
+  if (!profile.is_admin) {
+    const { data: approvedApp } = await admin
+      .from("organizer_applications")
+      .select("org_name")
+      .eq("user_id", userId)
+      .eq("status", "approved")
+      .maybeSingle();
+    const references = [profile.name, profile.nickname, approvedApp?.org_name].filter(Boolean) as string[];
+    if (!namesMatch(accountName, references)) {
+      return json({ error: "The account name does not match your organizer or organization name." }, 400);
+    }
   }
 
   const businessName = (profile.name || profile.nickname || "Tag Line Organizer").slice(0, 100);
