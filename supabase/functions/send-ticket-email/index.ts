@@ -180,49 +180,67 @@ async function buildPassPng(opts: {
 }): Promise<Uint8Array> {
   const { Resvg } = await getResvg();
   const fontBuffers = await loadFonts();
-  const qrUrl = await QRCode.toDataURL(opts.passId, { type: "image/png", margin: 1, width: 368 });
+  const qrUrl = await QRCode.toDataURL(opts.passId, { type: "image/png", margin: 1, width: 400 });
 
-  // Coordinates match buildPassPdf, converted to SVG (y grows downward).
+  // Two-part ticket: main panel with QR and event details, perforation, stub.
+  const TW = 720;
+  const TH = 320;
+  const STUB_X = 560;
+  const INK_HEX = "#1a1410";
+  const CORAL = "#ff6b5b";
+  const TEAL = "#2fb8a8";
+  const YELLOW = "#ffc93c";
+  const PURPLE = "#8e6cf0";
+  const PINK = "#ff8fb1";
   const parts: string[] = [];
-  parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#fffbf3"/>`);
-  parts.push(`<rect x="8.5" y="8.5" width="${W - 17}" height="${H - 17}" fill="#ffffff" stroke="#d6cec4" stroke-width="1"/>`);
 
-  const code = xmlEscape(plain(opts.passId));
-  const chipW = plain(opts.passId).length * 10 * 0.62 + 34;
-  parts.push(`<rect x="24.5" y="20.5" width="${chipW.toFixed(1)}" height="21" fill="#fffbf3" stroke="#d6cec4" stroke-width="1"/>`);
-  parts.push(`<rect x="34" y="32" width="6" height="6" fill="#c23b2b"/>`);
-  parts.push(`<text x="46" y="35" font-family="DejaVu Sans" font-weight="bold" font-size="10" fill="#1a1410">${code}</text>`);
+  parts.push(`<rect x="0" y="0" width="${TW}" height="${TH}" rx="18" fill="#ffffff"/>`);
 
+  // Colourful shapes on the right of the main panel (the stub covers their overflow).
+  const blobs: [number, number, number, string][] = [
+    [520, 36, 36, CORAL], [556, 118, 52, TEAL], [518, 212, 30, YELLOW],
+    [548, 282, 46, PURPLE], [500, 300, 22, PINK], [492, 20, 18, YELLOW],
+  ];
+  for (const [cx, cy, r, c] of blobs) parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`);
+
+  // QR box on the left.
+  parts.push(`<rect x="24" y="48" width="208" height="208" rx="12" fill="#ffffff" stroke="${INK_HEX}" stroke-width="2"/>`);
+  parts.push(`<image href="${qrUrl}" x="36" y="60" width="184" height="184"/>`);
+  parts.push(`<text x="128" y="284" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="13" fill="${INK_HEX}">${xmlEscape(plain(opts.passId))}</text>`);
+
+  // Event details, between the QR and the coloured shapes.
   let y = 80;
-  for (const line of wrapChars(opts.eventName || "Campus Event", 22, W - 64)) {
-    parts.push(`<text x="24" y="${y}" font-family="DejaVu Sans" font-weight="bold" font-size="22" fill="#1a1410">${xmlEscape(line)}</text>`);
-    y += 26;
+  for (const line of wrapChars(opts.eventName || "Campus Event", 28, 220)) {
+    parts.push(`<text x="262" y="${y}" font-family="DejaVu Sans" font-weight="bold" font-size="28" fill="${INK_HEX}">${xmlEscape(line)}</text>`);
+    y += 32;
   }
-
+  y += 8;
+  for (const line of wrapChars(opts.date || "", 18, 220)) {
+    parts.push(`<text x="262" y="${y}" font-family="DejaVu Sans" font-weight="bold" font-size="18" fill="${INK_HEX}">${xmlEscape(line)}</text>`);
+    y += 22;
+  }
   y += 6;
-  const details: [string, string][] = [["Date", opts.date], ["Venue", opts.venue], ["Campus", opts.campus]];
-  for (const [label, value] of details) {
-    parts.push(`<text x="24" y="${y}" font-family="DejaVu Sans" font-size="10.5" fill="#1a1410">${xmlEscape(plain(label + ": " + (value || "-")))}</text>`);
-    y += 16;
+  for (const [label, value] of [["Venue", opts.venue], ["Campus", opts.campus]] as [string, string][]) {
+    parts.push(`<text x="262" y="${y}" font-family="DejaVu Sans" font-size="13" fill="${INK_HEX}">${xmlEscape(plain(label + ": " + (value || "-")))}</text>`);
+    y += 18;
   }
 
-  const tagText = "VALID ENTRY PASS";
-  const tagW = tagText.length * 9.5 * 0.7 + 26;
-  parts.push(`<rect x="24.5" y="200.5" width="${tagW.toFixed(1)}" height="21" fill="#ffffff" stroke="#1a1410" stroke-width="1"/>`);
-  parts.push(`<text x="37" y="215" font-family="DejaVu Sans" font-weight="bold" font-size="9.5" fill="#1a1410">${tagText}</text>`);
+  // Validity tag.
+  parts.push(`<rect x="262.5" y="262.5" width="190" height="26" rx="4" fill="#ffffff" stroke="${INK_HEX}" stroke-width="1.5"/>`);
+  parts.push(`<text x="357" y="280" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="11" fill="${INK_HEX}">VALID ENTRY PASS</text>`);
 
-  const boxSize = 210;
-  const boxX = (W - boxSize) / 2;
-  parts.push(`<rect x="${boxX + 0.5}" y="254.5" width="${boxSize - 1}" height="${boxSize - 1}" fill="#ffffff" stroke="#d6cec4" stroke-width="1"/>`);
-  const qrSize = 184;
-  parts.push(`<image href="${qrUrl}" x="${(W - qrSize) / 2}" y="267" width="${qrSize}" height="${qrSize}"/>`);
+  // Stub with the perforation line and cut-out notches.
+  parts.push(`<rect x="${STUB_X}" y="0" width="${TW - STUB_X}" height="${TH}" rx="18" fill="${YELLOW}"/>`);
+  parts.push(`<line x1="${STUB_X}" y1="22" x2="${STUB_X}" y2="${TH - 22}" stroke="${INK_HEX}" stroke-width="2" stroke-dasharray="6 6"/>`);
+  parts.push(`<circle cx="${STUB_X}" cy="0" r="16" fill="#ffffff"/>`);
+  parts.push(`<circle cx="${STUB_X}" cy="${TH}" r="16" fill="#ffffff"/>`);
+  parts.push(`<text x="${STUB_X + 80}" y="60" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="18" fill="${INK_HEX}">ADMIT ONE</text>`);
+  parts.push(`<text x="${STUB_X + 80}" y="84" text-anchor="middle" font-family="DejaVu Sans" font-size="13" fill="${INK_HEX}">TAG LINE</text>`);
+  parts.push(`<text transform="translate(${STUB_X + 110} 300) rotate(-90)" font-family="DejaVu Sans" font-weight="bold" font-size="20" fill="${INK_HEX}">${xmlEscape(plain(opts.passId))}</text>`);
 
-  const hint = "Show this QR code at the entrance";
-  parts.push(`<text x="${W / 2}" y="484" text-anchor="middle" font-family="DejaVu Sans" font-size="9.5" fill="#6b5c52">${hint}</text>`);
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join("")}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TW}" height="${TH}" viewBox="0 0 ${TW} ${TH}">${parts.join("")}</svg>`;
   const resvg = new Resvg(svg, {
-    fitTo: { mode: "width", value: 680 },
+    fitTo: { mode: "width", value: 1080 },
     font: { fontBuffers, loadSystemFonts: false, defaultFontFamily: "DejaVu Sans" },
   });
   return resvg.render().asPng();
