@@ -176,6 +176,9 @@ function logout() {
   window.location.href = 'login.html';
 }
 
+// Tickets for the organizer's events, kept for the attendee export.
+let dashboardTickets = [];
+
 async function loadDashboard() {
   let user = null;
   try {
@@ -215,10 +218,11 @@ async function loadDashboard() {
   const eventIds = myEvents.map(e => String(e.id));
   const { data: allTickets } = await supabaseClient
     .from('tickets')
-    .select('id, event_id, price, status, tier_name')
+    .select('id, event_id, price, status, tier_name, user_name, created_at, verified_at')
     .in('event_id', eventIds);
 
   const myTickets = (allTickets || []).filter(t => eventIds.includes(String(t.event_id)));
+  dashboardTickets = myTickets;
 
   let totalRevenue = 0;
   myTickets.forEach(t => {
@@ -251,11 +255,57 @@ async function loadDashboard() {
       <div class="tag ${isPast ? 'past-tag' : 'active-tag'}">${isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
         <a href="verify.html"><button type="button">${isPast ? 'Check Past Passes' : 'Scan Pass Codes'}</button></a>
+        <button type="button" class="secondary" data-export-event="${esc(e.id)}" data-event-name="${esc(e.name)}">⬇ Export attendees</button>
       </div>
     `;
     grid.appendChild(card);
   });
 }
+
+// Attendee export: a CSV of one event's passes, built from tickets the organizer can already see.
+function csvCell(value) {
+  let s = value == null ? '' : String(value);
+  // Stop spreadsheets from running a cell as a formula.
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function exportAttendees(eventId, eventName) {
+  const rows = dashboardTickets.filter(t => String(t.event_id) === String(eventId));
+  if (!rows.length) {
+    showToast('NO PASSES YET', 'There are no passes for this event to export.', 'ℹ️');
+    return;
+  }
+  const header = ['Pass code', 'Pass type', 'Amount (NGN)', 'Status', 'Purchased', 'Checked in', 'Attendee name'];
+  const lines = [header.map(csvCell).join(',')];
+  rows.forEach(t => {
+    lines.push([
+      t.id,
+      t.tier_name || 'Regular Pass',
+      Number(t.price) || 0,
+      t.status,
+      t.created_at ? new Date(t.created_at).toLocaleString('en-NG') : '',
+      t.verified_at ? new Date(t.verified_at).toLocaleString('en-NG') : '',
+      t.user_name || '',
+    ].map(csvCell).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const safeName = String(eventName || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'event';
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = safeName + '-attendees.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById('myEventsGrid').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-export-event]');
+  if (!button) return;
+  exportAttendees(button.dataset.exportEvent, button.dataset.eventName);
+});
 
 window.goToCategory = goToCategory;
 window.logout = logout;
