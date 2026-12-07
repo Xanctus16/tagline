@@ -254,8 +254,8 @@ async function loadDashboard() {
       </div>
       <div class="tag ${isPast ? 'past-tag' : 'active-tag'}">${isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
-        <a href="verify.html"><button type="button">${isPast ? 'Check Past Passes' : 'Scan Pass Codes'}</button></a>
-        <button type="button" class="secondary" data-export-event="${esc(e.id)}" data-event-name="${esc(e.name)}">⬇ Export attendees</button>
+        <a href="verify.html"><button type="button" title="${isPast ? 'Check past passes' : 'Scan pass codes'}">${isPast ? 'Check' : 'Scan'}</button></a>
+        <button type="button" class="secondary" title="Export attendees" data-export-event="${esc(e.id)}" data-event-name="${esc(e.name)}">⬇ Export</button>
       </div>
     `;
     grid.appendChild(card);
