@@ -588,7 +588,7 @@ async function fetchEventsFromSupabase() {
   try {
     const { data, error } = await supabaseClient
       .from('events')
-      .select('*')
+      .select('id, name, title, description, desc, organizer, organizer_name, organizer_id, submitted_by, campus, campus_name, venue, category, date, starts_at, price, ticket_price_ngn, tiers, image_url, status')
       .eq('status', 'approved');
 
     appState.isLoadingEvents = false;
