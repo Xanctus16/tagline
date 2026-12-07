@@ -122,6 +122,97 @@ async function buildPassPdf(opts: {
   return await pdf.save();
 }
 
+// PNG pass: the same card drawn as SVG and rendered with resvg. If rendering fails for any reason,
+// the function falls back to the PDF so the pass still arrives.
+let fontCache: Uint8Array[] | null = null;
+async function loadFonts(): Promise<Uint8Array[]> {
+  if (fontCache) return fontCache;
+  const base = "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/";
+  const fonts: Uint8Array[] = [];
+  for (const name of ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"]) {
+    const res = await fetch(base + name);
+    if (!res.ok) throw new Error("font " + name + " " + res.status);
+    fonts.push(new Uint8Array(await res.arrayBuffer()));
+  }
+  fontCache = fonts;
+  return fonts;
+}
+
+const xmlEscape = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
+// Splits text into lines using a character-width estimate (at most three lines).
+function wrapChars(text: string, size: number, maxWidth: number): string[] {
+  const maxChars = Math.max(8, Math.floor(maxWidth / (size * 0.62)));
+  const words = plain(text).split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const candidate = line ? line + " " + w : w;
+    if (candidate.length <= maxChars) {
+      line = candidate;
+    } else {
+      if (line) lines.push(line);
+      line = w;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 3);
+}
+
+async function buildPassPng(opts: {
+  passId: string; eventName: string; date: string; venue: string; campus: string;
+}): Promise<Uint8Array> {
+  const { Resvg } = await import("npm:@resvg/resvg-js@2.6.2");
+  const fontBuffers = await loadFonts();
+  const qrUrl = await QRCode.toDataURL(opts.passId, { type: "image/png", margin: 1, width: 368 });
+
+  // Coordinates match buildPassPdf, converted to SVG (y grows downward).
+  const parts: string[] = [];
+  parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#fffbf3"/>`);
+  parts.push(`<rect x="8.5" y="8.5" width="${W - 17}" height="${H - 17}" fill="#ffffff" stroke="#d6cec4" stroke-width="1"/>`);
+
+  const code = xmlEscape(plain(opts.passId));
+  const chipW = plain(opts.passId).length * 10 * 0.62 + 34;
+  parts.push(`<rect x="24.5" y="20.5" width="${chipW.toFixed(1)}" height="21" fill="#fffbf3" stroke="#d6cec4" stroke-width="1"/>`);
+  parts.push(`<rect x="34" y="32" width="6" height="6" fill="#c23b2b"/>`);
+  parts.push(`<text x="46" y="35" font-family="DejaVu Sans" font-weight="bold" font-size="10" fill="#1a1410">${code}</text>`);
+
+  let y = 80;
+  for (const line of wrapChars(opts.eventName || "Campus Event", 22, W - 64)) {
+    parts.push(`<text x="24" y="${y}" font-family="DejaVu Sans" font-weight="bold" font-size="22" fill="#1a1410">${xmlEscape(line)}</text>`);
+    y += 26;
+  }
+
+  y += 6;
+  const details: [string, string][] = [["Date", opts.date], ["Venue", opts.venue], ["Campus", opts.campus]];
+  for (const [label, value] of details) {
+    parts.push(`<text x="24" y="${y}" font-family="DejaVu Sans" font-size="10.5" fill="#1a1410">${xmlEscape(plain(label + ": " + (value || "-")))}</text>`);
+    y += 16;
+  }
+
+  const tagText = "VALID ENTRY PASS";
+  const tagW = tagText.length * 9.5 * 0.7 + 26;
+  parts.push(`<rect x="24.5" y="200.5" width="${tagW.toFixed(1)}" height="21" fill="#ffffff" stroke="#1a1410" stroke-width="1"/>`);
+  parts.push(`<text x="37" y="215" font-family="DejaVu Sans" font-weight="bold" font-size="9.5" fill="#1a1410">${tagText}</text>`);
+
+  const boxSize = 210;
+  const boxX = (W - boxSize) / 2;
+  parts.push(`<rect x="${boxX + 0.5}" y="254.5" width="${boxSize - 1}" height="${boxSize - 1}" fill="#ffffff" stroke="#d6cec4" stroke-width="1"/>`);
+  const qrSize = 184;
+  parts.push(`<image href="${qrUrl}" x="${(W - qrSize) / 2}" y="267" width="${qrSize}" height="${qrSize}"/>`);
+
+  const hint = "Show this QR code at the entrance";
+  parts.push(`<text x="${W / 2}" y="484" text-anchor="middle" font-family="DejaVu Sans" font-size="9.5" fill="#6b5c52">${hint}</text>`);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join("")}</svg>`;
+  const resvg = new Resvg(svg, {
+    fitTo: { mode: "width", value: 680 },
+    font: { fontBuffers, loadSystemFonts: false, defaultFontFamily: "DejaVu Sans" },
+  });
+  return resvg.render().asPng();
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -167,21 +258,34 @@ Deno.serve(async (req) => {
   const tier = String(ticket.tier_name || "Regular Pass");
   const price = Number(ticket.price) || 0;
 
-  const pdfBytes = await buildPassPdf({
+  const passInput = {
     passId: ticket.id,
     eventName,
     date: niceDate(ev?.date ?? null),
     venue: String(ev?.venue || "To be confirmed"),
     campus,
-  });
+  };
+  let passBytes: Uint8Array;
+  let fileName: string;
+  let fileLabel: string;
+  try {
+    passBytes = await buildPassPng(passInput);
+    fileName = `TagLine-Pass-${ticket.id}.png`;
+    fileLabel = "an image (PNG)";
+  } catch (err) {
+    console.error("pass png failed, sending PDF instead", err);
+    passBytes = await buildPassPdf(passInput);
+    fileName = `TagLine-Pass-${ticket.id}.pdf`;
+    fileLabel = "a PDF";
+  }
   let binary = "";
-  for (let i = 0; i < pdfBytes.length; i++) binary += String.fromCharCode(pdfBytes[i]);
-  const pdfBase64 = btoa(binary);
+  for (let i = 0; i < passBytes.length; i++) binary += String.fromCharCode(passBytes[i]);
+  const passBase64 = btoa(binary);
 
   const html = `
     <h2>Your pass for ${escapeHtml(eventName)}</h2>
     <p>Hi ${escapeHtml(ticket.user_name || "there")}, your pass is confirmed.</p>
-    <p>Your pass is attached as a PDF. Show the QR code on it at the entrance. If the scanner doesn't read it, give the pass code: <strong>${escapeHtml(ticket.id)}</strong>.</p>
+    <p>Your pass is attached as ${fileLabel}. Show the QR code on it at the entrance. If the scanner doesn't read it, give the pass code: <strong>${escapeHtml(ticket.id)}</strong>.</p>
     <p>Keep this email safe. Anyone with the pass can enter.</p>
   `;
 
@@ -193,7 +297,7 @@ Deno.serve(async (req) => {
       to: [{ email: to, name: ticket.user_name || undefined }],
       subject: `Your pass for ${eventName}`,
       htmlContent: html,
-      attachment: [{ name: `TagLine-Pass-${ticket.id}.pdf`, content: pdfBase64 }],
+      attachment: [{ name: fileName, content: passBase64 }],
     }),
   });
   if (!res.ok) {
