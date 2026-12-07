@@ -66,5 +66,19 @@ Deno.serve(async (req) => {
     .update({ status: "paid", paid_at: new Date().toISOString() })
     .eq("reference", reference);
 
+  // Email the pass with its QR code. A failure here must not fail the payment.
+  try {
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-ticket-email`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ticket_id: ticketId }),
+    });
+  } catch (err) {
+    console.error("ticket email call failed", err);
+  }
+
   return new Response("OK", { status: 200 });
 });
