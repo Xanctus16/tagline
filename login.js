@@ -226,7 +226,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
     email: authEmail,
     password,
     options: {
-      data: { name, nickname, phone, campus, role: 'user', organizer_request: role === 'organizer' }
+      data: { name, nickname, phone, campus, role: 'user' }
     }
   });
 
@@ -257,7 +257,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
     icon: '🎉'
   }));
 
-  window.location.href = 'index.html';
+  window.location.href = role === 'organizer' ? 'verify_organizer.html' : 'index.html';
 });
 
 window.switchForm = switchForm;
