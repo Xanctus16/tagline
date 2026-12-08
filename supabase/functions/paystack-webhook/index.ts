@@ -33,9 +33,16 @@ Deno.serve(async (req) => {
   if (!pay) return new Response("Unknown reference", { status: 200 });
   if (pay.status === "paid") return new Response("Already processed", { status: 200 });
 
-  // The amount Paystack charged must match what we stored.
-  if (data.status !== "success" || Number(data.amount) !== pay.amount_kobo) {
+  // The charge must be successful, and the amount must match what we stored.
+  if (data.status !== "success") {
     await admin.from("payments").update({ status: "failed" }).eq("reference", reference);
+    return new Response("Charge not successful", { status: 200 });
+  }
+  // The buyer has been charged, so a mismatch is not marked failed. It is kept for manual review
+  // (refund or ticket) and logged with both amounts.
+  if (Number(data.amount) !== pay.amount_kobo) {
+    await admin.from("payments").update({ status: "needs_review" }).eq("reference", reference);
+    console.error("payment amount mismatch", JSON.stringify({ reference, charged_kobo: data.amount, expected_kobo: pay.amount_kobo }));
     return new Response("Amount mismatch", { status: 200 });
   }
 
