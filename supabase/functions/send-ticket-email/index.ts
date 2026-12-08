@@ -270,7 +270,12 @@ Deno.serve(async (req) => {
     }
   }
 
-  if (ticket.email_sent_at) return json({ ok: true, emailed: false, already_sent: true });
+  // The owner can ask for the pass again, at most once every five minutes.
+  const resend = body?.resend === true && token !== SERVICE_KEY;
+  if (ticket.email_sent_at && !resend) return json({ ok: true, emailed: false, already_sent: true });
+  if (resend && ticket.email_sent_at && Date.now() - new Date(ticket.email_sent_at).getTime() < 5 * 60 * 1000) {
+    return json({ ok: true, emailed: false, reason: "sent recently" });
+  }
   if (ticket.status !== "valid") return json({ ok: true, emailed: false, reason: "ticket not valid" });
 
   const { data: authUser } = await admin.auth.admin.getUserById(ticket.user_id);
