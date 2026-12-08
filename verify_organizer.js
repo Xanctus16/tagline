@@ -119,6 +119,7 @@ el('voForm').addEventListener('submit', async (event) => {
   const problem = validateFiles();
   if (problem) return showError(problem);
   if (!el('voConsent').checked) return showError('Please confirm the consent statement.');
+  if (!el('voTerms').checked) return showError('Please agree to the Terms and Privacy Policy.');
 
   const submit = el('voSubmit');
   submit.disabled = true;
