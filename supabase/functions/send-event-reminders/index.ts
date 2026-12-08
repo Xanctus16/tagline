@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// Emails each valid ticket holder about an event starting in about one day.
+// Emails each valid ticket holder about an event starting in about three hours.
 // Runs on a schedule (hourly), called with the service role key. Each ticket is reminded once.
 
 const CORS = {
@@ -36,15 +36,15 @@ Deno.serve(async (req) => {
   const brevoKey = Deno.env.get("BREVO_API_KEY");
   if (!brevoKey) return json({ error: "Email is not configured." }, 500);
 
-  // Events starting 23.5 to 24.5 hours from now, so each ticket gets its reminder about 24 hours before.
+  // Events starting 2.5 to 3.5 hours from now, so each ticket gets its reminder about 3 hours before.
   // Hourly runs cover each event once; reminder_sent_at stops any repeat.
   const now = Date.now();
   const { data: events, error: evErr } = await admin
     .from("events")
     .select("id, name, title, starts_at, venue, campus, campus_name")
     .eq("status", "approved")
-    .gte("starts_at", new Date(now + 23.5 * 3600e3).toISOString())
-    .lte("starts_at", new Date(now + 24.5 * 3600e3).toISOString());
+    .gte("starts_at", new Date(now + 2.5 * 3600e3).toISOString())
+    .lte("starts_at", new Date(now + 3.5 * 3600e3).toISOString());
   if (evErr) return json({ error: "Could not read events." }, 500);
 
   let sent = 0;
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
       if (!to || to.endsWith("@tagline.local")) { skipped++; continue; }
 
       const html = `
-        <h2>${escapeHtml(eventName)} is tomorrow</h2>
+        <h2>${escapeHtml(eventName)} starts in about 3 hours</h2>
         <p>Hi ${escapeHtml(t.user_name || "there")}, your event starts ${escapeHtml(when)}.</p>
         <p><strong>Venue:</strong> ${escapeHtml(ev.venue || "To be confirmed")}<br>
         <strong>Campus:</strong> ${escapeHtml(campus || "-")}</p>
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           sender: SENDER,
           to: [{ email: to, name: t.user_name || undefined }],
-          subject: `Reminder: ${eventName} is tomorrow`,
+          subject: `Reminder: ${eventName} starts in about 3 hours`,
           htmlContent: html,
         }),
       });
