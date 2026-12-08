@@ -218,6 +218,11 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   const role = document.getElementById('signupRole').value;
   const optionalEmail = document.getElementById('signupEmail').value.trim();
   const password = document.getElementById('signupPassword').value.trim();
+  const passwordProblem = window.TaglinePassword ? TaglinePassword.check(password) : '';
+  if (passwordProblem) {
+    statusBox.innerHTML = `<div class="notice warning">${esc(passwordProblem)}</div>`;
+    return;
+  }
 
   const cleanPhone = phone.replace(/\D/g, '');
   const authEmail = optionalEmail || `phone_${cleanPhone}@tagline.local`;

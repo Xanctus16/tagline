@@ -23,8 +23,9 @@ document.getElementById('resetForm').addEventListener('submit', async (e) => {
   const pw = document.getElementById('newPassword').value;
   const confirm = document.getElementById('confirmPassword').value;
 
-  if (pw.length < 6) {
-    setStatus('<div class="notice warning">Password must be at least 6 characters.</div>');
+  const pwProblem = window.TaglinePassword ? TaglinePassword.check(pw) : (pw.length < 8 ? 'Use at least 8 characters.' : '');
+  if (pwProblem) {
+    setStatus(`<div class="notice warning">${pwProblem}</div>`);
     return;
   }
   if (pw !== confirm) {
