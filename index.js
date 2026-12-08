@@ -1152,7 +1152,7 @@ async function confirmTierTicket(eventObj, eventId) {
           'apikey': SUPABASE_ANON_KEY,
           'Authorization': `Bearer ${accessToken}`
         },
-        body: JSON.stringify({ event_id: cleanEventId, tier_name: chosenTier.name })
+        body: JSON.stringify({ event_id: cleanEventId, tier_name: chosenTier.name, terms_version: '2026-12-08' })
       });
       payData = await resp.json().catch(() => ({}));
       if (!resp.ok || !payData.authorization_url) {
@@ -1182,7 +1182,9 @@ async function confirmTierTicket(eventObj, eventId) {
       user_name: attendeeName,
       tier_name: chosenTier.name,
       price: chosenTier.price,
-      status: 'valid'
+      status: 'valid',
+      terms_version: '2026-12-08',
+      terms_accepted_at: new Date().toISOString()
     }
   ]);
 

@@ -56,6 +56,8 @@ Deno.serve(async (req) => {
     tier_name: pay.tier_name,
     price: pay.amount_kobo / 100,
     status: "valid",
+    terms_version: pay.terms_version ?? null,
+    terms_accepted_at: pay.terms_accepted_at ?? null,
   });
   if (tErr && tErr.code !== "23505") {
     return new Response("Ticket error", { status: 500 });

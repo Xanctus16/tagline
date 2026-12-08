@@ -29,6 +29,10 @@ Deno.serve(async (req) => {
   const eventId = String(body?.event_id || "").trim();
   const tierName = String(body?.tier_name || "").trim();
   if (!eventId || !tierName) return json({ error: "Missing event or ticket type." }, 400);
+  const termsVersion = String(body?.terms_version || "").trim();
+  if (!termsVersion || termsVersion.length > 20) {
+    return json({ error: "Please agree to the Terms and Privacy Policy." }, 400);
+  }
 
   // Price comes from the database, never from the browser.
   const { data: ev } = await admin
@@ -89,6 +93,8 @@ Deno.serve(async (req) => {
     amount_kobo: naira * 100,
     status: "pending",
     paystack_subaccount: payout.subaccount_code,
+    terms_version: termsVersion,
+    terms_accepted_at: new Date().toISOString(),
   });
   if (insErr) return json({ error: "Could not start payment. Try again." }, 500);
 

@@ -661,7 +661,7 @@ async function claimEventTicket(eventId, tierIndex = 0) {
         'apikey': SUPABASE_ANON_KEY,
         'Authorization': `Bearer ${accessToken}`
       },
-      body: JSON.stringify({ event_id: eventRow.id, tier_name: chosenTier.name })
+      body: JSON.stringify({ event_id: eventRow.id, tier_name: chosenTier.name, terms_version: '2026-12-08' })
     });
     const payData = await resp.json().catch(() => ({}));
     if (!resp.ok || !payData.authorization_url) {
@@ -685,7 +685,9 @@ async function claimEventTicket(eventId, tierIndex = 0) {
       user_name: attendeeName,
       tier_name: chosenTier.name,
       price: 0,
-      status: 'valid'
+      status: 'valid',
+      terms_version: '2026-12-08',
+      terms_accepted_at: new Date().toISOString()
     }]);
 
   if (insertError) {
