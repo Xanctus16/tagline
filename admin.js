@@ -114,6 +114,15 @@ function renderCards() {
     if (state.filter !== 'approved') buttons.push(`<button type="button" data-action="approved" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>✓ Approve</button>`);
     if (state.filter !== 'rejected') buttons.push(`<button type="button" class="danger" data-action="rejected" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>✕ Reject</button>`);
     if (state.filter === 'approved') buttons.push(`<button type="button" class="secondary" data-action="pending" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Hide (back to pending)</button>`);
+    // A cancelled event cannot be put back on sale from here.
+    if (state.filter === 'cancelled') buttons.length = 0;
+
+    // An organizer's cancellation request waiting for an admin decision.
+    const cancelBox = ev.cancel_requested_at
+      ? `<div class="admin-meta"><strong>Cancellation requested:</strong> ${esc(ev.cancel_reason || 'No reason given')}<br>
+           <button type="button" class="danger" data-cancel-action="approve" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Approve cancellation</button>
+           <button type="button" class="secondary" data-cancel-action="reject" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Keep event live</button></div>`
+      : '';
 
     const card = document.createElement('article');
     card.className = 'card admin-card';
@@ -127,6 +136,7 @@ function renderCards() {
       </div>
       ${desc ? `<p class="admin-desc">${esc(desc)}</p>` : ''}
       <p class="admin-tiers">🎟️ ${tiers}</p>
+      ${cancelBox}
       <div class="admin-actions">${buttons.join('')}</div>`;
     list.appendChild(card);
   });
@@ -170,6 +180,23 @@ async function setStatus(id, status, button) {
     }
     const labels = { approved: 'Event approved and live on Discover.', rejected: 'Event rejected.', pending: 'Event moved back to pending.' };
     showToast('EVENT UPDATED', labels[status] || 'Saved.', status === 'approved' ? '✅' : '🛡️');
+  } finally {
+    state.busyIds.delete(id);
+    await loadEvents();
+  }
+}
+
+// Admin verifies an organizer's cancellation request. Approving cancels the event for good.
+async function reviewCancellation(id, action, button) {
+  if (state.busyIds.has(id)) return;
+  if (action === 'approve' && !window.confirm('Cancel this event? No more passes can be sold, and buyers can ask for a refund.')) return;
+  state.busyIds.add(id);
+  if (button) button.disabled = true;
+  try {
+    await invokeFn('admin-review-cancellation', { event_id: id, action });
+    showToast('CANCELLATION', action === 'approve' ? 'Event cancelled.' : 'Event stays live.', action === 'approve' ? '🛡️' : '✅');
+  } catch (err) {
+    showToast('CANCELLATION FAILED', err.message, '⚠️');
   } finally {
     state.busyIds.delete(id);
     await loadEvents();
@@ -326,6 +353,11 @@ function bindEvents() {
   });
 
   document.getElementById('eventList').addEventListener('click', e => {
+    const cancelBtn = e.target.closest('button[data-cancel-action]');
+    if (cancelBtn) {
+      reviewCancellation(cancelBtn.dataset.id, cancelBtn.dataset.cancelAction, cancelBtn);
+      return;
+    }
     const btn = e.target.closest('button[data-action]');
     if (!btn) return;
     setStatus(btn.dataset.id, btn.dataset.action, btn);

@@ -196,7 +196,7 @@ async function loadDashboard() {
   // Only the fields this page reads, so the download is smaller.
   const { data: allEvents, error } = await supabaseClient
     .from('events')
-    .select('id, name, title, organizer, organizer_name, venue, campus, campus_name, category, date, starts_at, price, ticket_price_ngn, tiers, status');
+    .select('id, name, title, organizer, organizer_name, venue, campus, campus_name, category, date, starts_at, price, ticket_price_ngn, tiers, status, cancel_requested_at');
 
   if (error) {
     grid.innerHTML = `<div class="empty">Error fetching events: ${esc(error.message)}</div>`;
@@ -234,6 +234,13 @@ async function loadDashboard() {
   myEvents.forEach(e => {
     const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;
     const isPast = isPastEvent(e.date);
+    const isCancelled = e.status === 'cancelled';
+    let cancelControl = '';
+    if (e.status === 'approved' && !isPast) {
+      cancelControl = e.cancel_requested_at
+        ? '<span class="meta">Cancellation waiting for admin approval</span>'
+        : `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}">Request cancellation</button>`;
+    }
     const card = document.createElement('div');
     card.className = 'card';
 
@@ -247,14 +254,46 @@ async function loadDashboard() {
         <span>🎟️ Price: ${money(e.price)}</span>
         <span>👥 Passes Booked: <strong>${esc(ticketCount)}</strong></span>
       </div>
-      <div class="tag ${isPast ? 'past-tag' : 'active-tag'}">${isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
+      <div class="tag ${isCancelled || isPast ? 'past-tag' : 'active-tag'}">${isCancelled ? 'CANCELLED' : isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
         <a href="verify.html"><button type="button" title="${isPast ? 'Check past passes' : 'Scan pass codes'}">${isPast ? 'Check' : 'Scan'}</button></a>
         <button type="button" class="secondary" title="Export attendees" data-export-event="${esc(e.id)}" data-event-name="${esc(e.name)}">⬇ Export</button>
+        ${cancelControl}
       </div>
     `;
     grid.appendChild(card);
   });
+}
+
+// Organizer asks an admin to cancel an event. Nothing is refunded here.
+async function requestCancellation(eventId, btn) {
+  const answer = window.prompt('Why are you cancelling this event? An admin checks the request before the event is cancelled.');
+  if (answer === null) return;
+  const reason = answer.trim();
+  if (reason.length < 5) {
+    showToast('CANCELLATION', 'Write a short reason (at least 5 characters).', '⚠️');
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/request-event-cancellation`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${sessionData?.session?.access_token || SUPABASE_ANON_KEY}`
+      },
+      body: JSON.stringify({ event_id: eventId, reason })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Could not send the request.');
+    showToast('CANCELLATION REQUESTED', 'An admin will check it before the event is cancelled.', '✅');
+    loadDashboard();
+  } catch (err) {
+    showToast('CANCELLATION ERROR', err.message, '⚠️');
+    btn.disabled = false;
+  }
 }
 
 // Earnings: paid passes per event, with Tag Line's 5% fee taken off the gross.
@@ -350,6 +389,11 @@ function exportAttendees(eventId, eventName) {
 }
 
 document.getElementById('myEventsGrid').addEventListener('click', (event) => {
+  const cancelButton = event.target.closest('button[data-request-cancel]');
+  if (cancelButton) {
+    requestCancellation(cancelButton.dataset.requestCancel, cancelButton);
+    return;
+  }
   const button = event.target.closest('button[data-export-event]');
   if (!button) return;
   exportAttendees(button.dataset.exportEvent, button.dataset.eventName);
