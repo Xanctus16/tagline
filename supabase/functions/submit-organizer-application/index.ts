@@ -45,6 +45,10 @@ Deno.serve(async (req) => {
   const documents: string[] = Array.isArray(body?.documents) ? body.documents.map((d: unknown) => String(d)) : [];
 
   if (body?.consent !== true) return json({ error: "Please confirm the consent statement." }, 400);
+  const termsVersion = String(body?.terms_version || "").trim();
+  if (body?.terms_accepted !== true || !termsVersion || termsVersion.length > 20) {
+    return json({ error: "Please agree to the Terms and Privacy Policy." }, 400);
+  }
   if (!CREDENTIALS[hostType]) return json({ error: "Choose your host type." }, 400);
   if (!CREDENTIALS[hostType].includes(credentialType)) {
     return json({ error: "That credential does not match your host type." }, 400);
@@ -86,6 +90,8 @@ Deno.serve(async (req) => {
       applicant_phone: phone || null,
       documents,
       consent_given_at: new Date().toISOString(),
+      terms_accepted_at: new Date().toISOString(),
+      terms_version: termsVersion,
       status: "pending",
     })
     .select("id")
