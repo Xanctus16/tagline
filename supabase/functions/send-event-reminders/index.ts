@@ -36,14 +36,15 @@ Deno.serve(async (req) => {
   const brevoKey = Deno.env.get("BREVO_API_KEY");
   if (!brevoKey) return json({ error: "Email is not configured." }, 500);
 
-  // Events starting between 23 and 25 hours from now. Hourly runs cover each event once.
+  // Events starting 23.5 to 24.5 hours from now, so each ticket gets its reminder about 24 hours before.
+  // Hourly runs cover each event once; reminder_sent_at stops any repeat.
   const now = Date.now();
   const { data: events, error: evErr } = await admin
     .from("events")
     .select("id, name, title, starts_at, venue, campus, campus_name")
     .eq("status", "approved")
-    .gte("starts_at", new Date(now + 23 * 3600e3).toISOString())
-    .lte("starts_at", new Date(now + 25 * 3600e3).toISOString());
+    .gte("starts_at", new Date(now + 23.5 * 3600e3).toISOString())
+    .lte("starts_at", new Date(now + 24.5 * 3600e3).toISOString());
   if (evErr) return json({ error: "Could not read events." }, 500);
 
   let sent = 0;
