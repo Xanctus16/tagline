@@ -53,8 +53,9 @@ Deno.serve(async (req) => {
     }).eq("id", ev.id);
     if (error) return json({ error: "Could not cancel the event." }, 500);
   } else {
+    // The event was live before the request, so it goes back to approved.
     const { error } = await admin.from("events").update({
-      cancel_requested_at: null, cancel_reason: null,
+      status: "approved", cancel_requested_at: null, cancel_reason: null,
     }).eq("id", ev.id);
     if (error) return json({ error: "Could not save the decision." }, 500);
   }

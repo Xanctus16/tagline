@@ -116,6 +116,8 @@ function renderCards() {
     if (state.filter === 'approved') buttons.push(`<button type="button" class="secondary" data-action="pending" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Hide (back to pending)</button>`);
     // A cancelled event cannot be put back on sale from here.
     if (state.filter === 'cancelled') buttons.length = 0;
+    // While a cancellation is waiting, only the cancellation buttons apply.
+    if (ev.cancel_requested_at) buttons.length = 0;
 
     // An organizer's cancellation request waiting for an admin decision.
     const cancelBox = ev.cancel_requested_at
