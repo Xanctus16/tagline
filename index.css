@@ -568,6 +568,8 @@ button:disabled {
   color: var(--green);
 }
 
+.share-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.share-btn { flex: 1 1 140px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.22); background: transparent; color: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .tag.sold-out-tag {
   background: rgba(255, 107, 107, 0.15);
   color: #ffb3b3;
