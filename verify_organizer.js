@@ -156,7 +156,9 @@ el('voForm').addEventListener('submit', async (event) => {
         org_name: orgName,
         applicant_phone: phone,
         documents: paths,
-        consent: true
+        consent: true,
+        terms_accepted: el('voTerms').checked,
+        terms_version: '2026-12-08'
       })
     });
     const data = await resp.json().catch(() => ({}));
