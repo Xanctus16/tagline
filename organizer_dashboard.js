@@ -212,6 +212,7 @@ async function loadDashboard() {
     document.getElementById('statEvents').textContent = '0';
     document.getElementById('statTickets').textContent = '0';
     document.getElementById('statRevenue').textContent = '₦0';
+    renderEarnings([], []);
     return;
   }
 
@@ -224,17 +225,11 @@ async function loadDashboard() {
   const myTickets = (allTickets || []).filter(t => eventIds.includes(String(t.event_id)));
   dashboardTickets = myTickets;
 
-  let totalRevenue = 0;
-  myTickets.forEach(t => {
-    const matchEv = myEvents.find(e => String(e.id) === String(t.event_id));
-    if (matchEv) {
-      totalRevenue += Number(t.price ?? matchEv.price ?? 0);
-    }
-  });
+  const earnings = renderEarnings(myEvents, myTickets);
 
   document.getElementById('statEvents').textContent = myEvents.length;
   document.getElementById('statTickets').textContent = myTickets.length;
-  document.getElementById('statRevenue').textContent = money(totalRevenue);
+  document.getElementById('statRevenue').textContent = naira(earnings.gross);
 
   myEvents.forEach(e => {
     const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;
@@ -260,6 +255,59 @@ async function loadDashboard() {
     `;
     grid.appendChild(card);
   });
+}
+
+// Earnings: paid passes per event, with Tag Line's 5% fee taken off the gross.
+// Pending payments are left out. Paystack may also charge its own fee, so "To you" is an estimate.
+const TAG_LINE_FEE = 0.05;
+const PAID_STATUSES = ['valid', 'used'];
+
+function naira(n) {
+  return '₦' + Math.round(Number(n) || 0).toLocaleString('en-NG');
+}
+
+function renderEarnings(events, tickets) {
+  const body = document.getElementById('earningsBody');
+  const foot = document.getElementById('earningsFoot');
+  const zero = { passes: 0, gross: 0, fee: 0, net: 0 };
+  if (!body || !foot) return zero;
+
+  if (!events.length) {
+    body.innerHTML = '<tr><td colspan="5">No events yet.</td></tr>';
+    foot.innerHTML = '';
+    return zero;
+  }
+
+  const rows = events.map(e => {
+    const paid = tickets.filter(t => String(t.event_id) === String(e.id) && PAID_STATUSES.includes(t.status));
+    const gross = paid.reduce((sum, t) => sum + (Number(t.price ?? e.price ?? 0) || 0), 0);
+    const fee = Math.round(gross * TAG_LINE_FEE);
+    return { name: e.name || e.title || 'Untitled event', passes: paid.length, gross, fee, net: gross - fee };
+  });
+  const totals = rows.reduce((t, r) => ({
+    passes: t.passes + r.passes,
+    gross: t.gross + r.gross,
+    fee: t.fee + r.fee,
+    net: t.net + r.net
+  }), zero);
+
+  body.innerHTML = rows.map(r => `
+    <tr>
+      <td>${esc(r.name)}</td>
+      <td>${r.passes}</td>
+      <td>${naira(r.gross)}</td>
+      <td>${naira(r.fee)}</td>
+      <td>${naira(r.net)}</td>
+    </tr>`).join('');
+  foot.innerHTML = `
+    <tr>
+      <td>Total</td>
+      <td>${totals.passes}</td>
+      <td>${naira(totals.gross)}</td>
+      <td>${naira(totals.fee)}</td>
+      <td>${naira(totals.net)}</td>
+    </tr>`;
+  return totals;
 }
 
 // Attendee export: a CSV of one event's passes, built from tickets the organizer can already see.
