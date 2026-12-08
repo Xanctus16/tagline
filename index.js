@@ -1081,6 +1081,7 @@ async function showTierSelection(eventId) {
         ${tierOptionsHTML}
       </div>
       <button type="submit" class="modal-cta">Confirm &amp; Claim Pass</button>
+      <p class="modal-sub legal-notice">By getting a pass you agree to our <a href="./terms.html">Terms</a> and <a href="./privacy.html">Privacy Policy</a>.</p>
     </form>
   `);
 }
