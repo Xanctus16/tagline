@@ -1,6 +1,8 @@
 // Tag Line service worker: network first, saved copy when offline, friendly offline page.
 const CACHE = "tagline-v1";
 const OFFLINE_URL = "./offline.html";
+// If the network is slower than this, show the saved copy (when there is one) and keep the network request going.
+const SLOW_NETWORK_MS = 3000;
 const PRECACHE = [
   OFFLINE_URL,
   "./index.html",
@@ -33,13 +35,23 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
 
   event.respondWith((async () => {
-    try {
-      const fresh = await fetch(req);
+    // The network request keeps going, and refreshes the saved copy when it arrives.
+    const network = fetch(req).then((fresh) => {
       if (fresh.ok) {
         const copy = fresh.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       }
       return fresh;
+    });
+    network.catch(() => {});
+    const slow = new Promise((resolve) => setTimeout(() => resolve(null), SLOW_NETWORK_MS));
+    try {
+      const first = await Promise.race([network, slow]);
+      if (first) return first;
+      // Slow network: use the saved copy if there is one, otherwise keep waiting for the network.
+      const saved = await caches.match(req);
+      if (saved) return saved;
+      return await network;
     } catch (err) {
       const saved = await caches.match(req);
       if (saved) return saved;
