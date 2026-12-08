@@ -1,0 +1,16 @@
+# Netlify settings for the static site. No build step; the site is served from the repo root.
+[build]
+  publish = "."
+
+# Security headers for every page.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    # The QR scanner uses the camera, so only this site may ask for it.
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
+    # Report-only: violations are logged in the browser console but not blocked.
+    # Switch the name to Content-Security-Policy once the console shows no violations.
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://ylbqwgigsvdrglgjcpyu.supabase.co wss://ylbqwgigsvdrglgjcpyu.supabase.co https://api.paystack.co; frame-ancestors 'none'; base-uri 'self'"
