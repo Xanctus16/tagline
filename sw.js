@@ -1,7 +1,19 @@
 // Tag Line service worker: network first, saved copy when offline, friendly offline page.
 const CACHE = "tagline-v1";
 const OFFLINE_URL = "./offline.html";
-const PRECACHE = [OFFLINE_URL, "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
+const PRECACHE = [
+  OFFLINE_URL,
+  "./index.html",
+  "./index.css",
+  "./tagline.css",
+  "./tagline-picker.css",
+  "./index.js",
+  "./tagline-picker.js",
+  "./manifest.webmanifest",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/apple-touch-icon.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
