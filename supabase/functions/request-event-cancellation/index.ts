@@ -11,6 +11,14 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
+// Admin who is emailed whenever an organizer asks to cancel an event.
+const ADMIN_EMAIL = "tagline0916@gmail.com";
+const SENDER = { name: "Tag Line", email: "chrisanctusoberiko@gmail.com" };
+const SITE_URL = "https://taglinee.netlify.app";
+
+const escapeHtml = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
@@ -33,7 +41,7 @@ Deno.serve(async (req) => {
 
   const { data: ev } = await admin
     .from("events")
-    .select("id, status, starts_at, organizer_id, submitted_by, cancel_requested_at")
+    .select("id, name, title, organizer, status, starts_at, organizer_id, submitted_by, cancel_requested_at")
     .eq("id", eventId)
     .maybeSingle();
   if (!ev) return json({ error: "Event not found." }, 404);
@@ -51,6 +59,32 @@ Deno.serve(async (req) => {
     .update({ status: "pending", cancel_requested_at: new Date().toISOString(), cancel_reason: reason })
     .eq("id", ev.id);
   if (updErr) return json({ error: "Could not save the request. Try again." }, 500);
+
+  // Tell the admin straight away. A failed email does not undo the request.
+  const brevoKey = Deno.env.get("BREVO_API_KEY");
+  if (brevoKey) {
+    const eventName = escapeHtml(String(ev.name || ev.title || "Untitled event"));
+    const organizer = escapeHtml(String(ev.organizer || "Unknown organizer"));
+    try {
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": brevoKey, "Content-Type": "application/json", accept: "application/json" },
+        body: JSON.stringify({
+          sender: SENDER,
+          to: [{ email: ADMIN_EMAIL }],
+          subject: `Cancellation requested: ${String(ev.name || ev.title || "event")}`,
+          htmlContent: `
+            <h2>Cancellation requested</h2>
+            <p><strong>${eventName}</strong> by ${organizer} has been moved to Pending while you check the request.</p>
+            <p><strong>Reason:</strong> ${escapeHtml(reason)}</p>
+            <p>Approve the cancellation or keep the event live from the admin page: <a href="${SITE_URL}/admin.html">${SITE_URL}/admin.html</a></p>`,
+        }),
+      });
+      if (!res.ok) console.error("cancellation email failed", res.status, await res.text());
+    } catch (err) {
+      console.error("cancellation email call failed", err);
+    }
+  }
 
   return json({ ok: true });
 });
