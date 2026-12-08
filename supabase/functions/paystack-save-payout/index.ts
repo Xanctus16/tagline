@@ -16,16 +16,19 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const nameWords = (s: string) =>
   s.toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter((t) => t.length > 1);
 
-// True when every word of one name appears in the other (either way round),
-// so "CHRISANCTUS OBERIKO" matches "Chrisanctus Oberiko Oghenefejiro" and
-// "ABC LOGISTICS LTD" matches "ABC Logistics".
+// The shorter name's words must all appear in the longer one, so "CHRISANCTUS OBERIKO" matches
+// "Chrisanctus Oberiko Oghenefejiro" and "ABC LOGISTICS LTD" matches "ABC Logistics".
+// A one-word name must match the account name exactly, so a common first name cannot match
+// any account that happens to contain it.
 function namesMatch(accountName: string, references: string[]) {
   const acc = nameWords(accountName);
   if (!acc.length) return false;
   return references.some((ref) => {
     const r = nameWords(ref);
     if (!r.length) return false;
-    return acc.every((t) => r.includes(t)) || r.every((t) => acc.includes(t));
+    const [short, long] = acc.length <= r.length ? [acc, r] : [r, acc];
+    if (short.length < 2) return short.length === long.length && short.every((t) => long.includes(t));
+    return short.every((t) => long.includes(t));
   });
 }
 
