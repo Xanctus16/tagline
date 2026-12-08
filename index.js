@@ -1012,6 +1012,7 @@ async function eventDetails(id) {
   const categoryVal = getEventCategory(e);
   const dateVal = getEventDateValue(e);
   const isPast = isPastEvent(dateVal);
+  const shareUrl = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
 
   openModalWithContent(`
     <div class="eyebrow">${esc(categoryVal)} • ${isPast ? 'PAST EVENT' : 'UPCOMING'}</div>
@@ -1025,6 +1026,10 @@ async function eventDetails(id) {
         👤 <strong>Organizer:</strong> ${esc(organizerVal)}
       </p>
     </div>
+    <div class="share-row">
+      <a class="share-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${titleVal} ${shareUrl}`)}">Share on WhatsApp</a>
+      <button type="button" class="share-btn" onclick="copyEventLink('${esc(escAttr(e.id))}')">Copy link</button>
+    </div>
     ${isPast
       ? `<button type="button" disabled class="modal-cta disabled-pass">⌛ Event Has Ended</button>`
       : isEventSoldOut(e)
@@ -1033,6 +1038,17 @@ async function eventDetails(id) {
     }
   `);
 }
+
+async function copyEventLink(eventId) {
+  const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(eventId)}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('LINK COPIED', 'Share it with your group.', '🔗');
+  } catch (err) {
+    window.prompt('Copy this link:', url);
+  }
+}
+window.copyEventLink = copyEventLink;
 
 async function showTierSelection(eventId) {
   const authedUser = await requireAuthenticatedUser();
@@ -1268,4 +1284,7 @@ window.closeModal = closeModal;
   await loadFollowsFromDatabase();
   renderSidebarNav();
   await fetchEventsFromSupabase();
+  // Opens an event shared as a link, e.g. ?event=ID.
+  const sharedEventId = new URLSearchParams(window.location.search).get('event');
+  if (sharedEventId) eventDetails(sharedEventId);
 })();
