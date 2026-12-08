@@ -208,10 +208,11 @@ async function loadUserTickets() {
         <span>📍 Venue: ${esc(eventVenue)}</span>
         <span>🎓 Campus: ${esc(eventCampus)}</span>
       </div>
-      <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : 'VALID ENTRY PASS'}</div>
-      ${t.status === 'used' ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
+      <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : t.status === 'refunded' ? 'REFUNDED' : 'VALID ENTRY PASS'}</div>
+      ${t.status === 'used' || t.status === 'refunded' ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
       <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">📥 Download Pass Image</button>
-      ${t.status === 'used' ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">✉️ Email me this pass</button>`}
+      ${t.status === 'used' || t.status === 'refunded' ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">✉️ Email me this pass</button>`}
+      ${t.status === 'valid' ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (95%)</button>` : ''}
     `;
     grid.appendChild(card);
     if (window.TagLineQR) TagLineQR.mount(card);
@@ -269,6 +270,32 @@ async function resendPassEmail(ticketId, btn) {
     btn.textContent = original;
   }
 }
+// Buyer asks for 95% back. Allowed only up to the event's refund cutoff (the server checks that).
+async function requestRefund(ticketId, btn) {
+  if (!window.confirm('Request a refund of 95% of what you paid? Your pass will stop working.')) return;
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Requesting...';
+  try {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const token = sessionData?.session?.access_token;
+    if (!token) throw new Error('Please sign in first.');
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/request-refund`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ ticket_id: ticketId })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Could not request the refund.');
+    showToast('REFUND REQUESTED', 'Your refund reaches your account within 2 working days.', '✅');
+    setTimeout(() => window.location.reload(), 1500);
+  } catch (err) {
+    showToast('REFUND ERROR', err.message, '⚠️');
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+window.requestRefund = requestRefund;
 window.resendPassEmail = resendPassEmail;
 window.downloadTicketImage = downloadTicketImage;
 

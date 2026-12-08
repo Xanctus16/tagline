@@ -117,10 +117,12 @@ function renderCards() {
     // A cancelled event cannot be put back on sale from here.
     if (state.filter === 'cancelled') buttons.length = 0;
     // While a cancellation is waiting, only the cancellation buttons apply.
-    if (ev.cancel_requested_at) buttons.length = 0;
+    if (ev.cancel_requested_at && ev.status !== 'cancelled') buttons.length = 0;
+    // Refunds for a cancelled event can be sent again if any did not go out.
+    if (ev.status === 'cancelled') buttons.push(`<button type="button" class="secondary" data-cancel-action="send_refunds" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Send refunds</button>`);
 
     // An organizer's cancellation request waiting for an admin decision.
-    const cancelBox = ev.cancel_requested_at
+    const cancelBox = ev.cancel_requested_at && ev.status !== 'cancelled'
       ? `<div class="admin-meta"><strong>Cancellation requested:</strong> ${esc(ev.cancel_reason || 'No reason given')}<br>
            <button type="button" class="danger" data-cancel-action="approve" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Approve cancellation</button>
            <button type="button" class="secondary" data-cancel-action="reject" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Keep event live</button></div>`
@@ -188,15 +190,26 @@ async function setStatus(id, status, button) {
   }
 }
 
+// Summary of the refunds sent for a cancelled event.
+function refundMessage(res, cancelled) {
+  const r = res?.refunds;
+  const prefix = cancelled ? 'Event cancelled. ' : '';
+  if (!r) return prefix + 'Done.';
+  if (r.sent === 0 && r.failed === 0) return prefix + 'No refunds were due.';
+  if (r.failed) return `${prefix}${r.sent} refunds sent, ${r.failed} not sent: ${r.reason || 'try again'}`;
+  return `${prefix}${r.sent} refunds sent.`;
+}
+
 // Admin verifies an organizer's cancellation request. Approving cancels the event for good.
 async function reviewCancellation(id, action, button) {
   if (state.busyIds.has(id)) return;
-  if (action === 'approve' && !window.confirm('Cancel this event? No more passes can be sold, and buyers can ask for a refund.')) return;
+  if (action === 'approve' && !window.confirm('Cancel this event? No more passes can be sold, and every buyer is refunded 95%.')) return;
   state.busyIds.add(id);
   if (button) button.disabled = true;
   try {
-    await invokeFn('admin-review-cancellation', { event_id: id, action });
-    showToast('CANCELLATION', action === 'approve' ? 'Event cancelled.' : 'Event stays live.', action === 'approve' ? '🛡️' : '✅');
+    const res = await invokeFn('admin-review-cancellation', { event_id: id, action });
+    if (action === 'reject') showToast('CANCELLATION', 'Event stays live.', '✅');
+    else showToast('REFUNDS', refundMessage(res, action === 'approve'), '🛡️');
   } catch (err) {
     showToast('CANCELLATION FAILED', err.message, '⚠️');
   } finally {
