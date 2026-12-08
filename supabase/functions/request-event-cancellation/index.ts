@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
   const { error: updErr } = await admin
     .from("events")
-    .update({ cancel_requested_at: new Date().toISOString(), cancel_reason: reason })
+    .update({ status: "pending", cancel_requested_at: new Date().toISOString(), cancel_reason: reason })
     .eq("id", ev.id);
   if (updErr) return json({ error: "Could not save the request. Try again." }, 500);
 

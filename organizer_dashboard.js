@@ -236,10 +236,10 @@ async function loadDashboard() {
     const isPast = isPastEvent(e.date);
     const isCancelled = e.status === 'cancelled';
     let cancelControl = '';
-    if (e.status === 'approved' && !isPast) {
-      cancelControl = e.cancel_requested_at
-        ? '<span class="meta">Cancellation waiting for admin approval</span>'
-        : `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}">Request cancellation</button>`;
+    if (e.cancel_requested_at && !isCancelled) {
+      cancelControl = '<span class="meta">Cancellation waiting for admin approval</span>';
+    } else if (e.status === 'approved' && !isPast) {
+      cancelControl = `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}">Request cancellation</button>`;
     }
     const card = document.createElement('div');
     card.className = 'card';
@@ -254,7 +254,7 @@ async function loadDashboard() {
         <span>🎟️ Price: ${money(e.price)}</span>
         <span>👥 Passes Booked: <strong>${esc(ticketCount)}</strong></span>
       </div>
-      <div class="tag ${isCancelled || isPast ? 'past-tag' : 'active-tag'}">${isCancelled ? 'CANCELLED' : isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
+      <div class="tag ${isCancelled || isPast ? 'past-tag' : 'active-tag'}">${isCancelled ? 'CANCELLED' : e.cancel_requested_at ? 'CANCELLATION PENDING' : isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
         <a href="verify.html"><button type="button" title="${isPast ? 'Check past passes' : 'Scan pass codes'}">${isPast ? 'Check' : 'Scan'}</button></a>
         <button type="button" class="secondary" title="Export attendees" data-export-event="${esc(e.id)}" data-event-name="${esc(e.name)}">⬇ Export</button>
