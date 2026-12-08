@@ -1215,6 +1215,7 @@ async function confirmTierTicket(eventObj, eventId) {
 
   closeModal();
   showToast('PASS RESERVED', `Pass generated for ${chosenTier.name}! Ref: ${ticketId}`, '🎟️');
+  window.TaglinePWA?.offerAfterClaim();
 }
 
 /* ==========================================================================

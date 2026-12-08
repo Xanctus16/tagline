@@ -1,0 +1,44 @@
+/* Install card and sidebar button for the Tag Line app. */
+.pwa-card {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  z-index: 1000;
+  background: #141a33;
+  color: #f5f1ea;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+.pwa-title { display: block; font-size: 16px; margin-bottom: 6px; }
+.pwa-text { margin: 0 0 12px; color: #b9bfd1; line-height: 1.5; font-size: 14px; }
+.pwa-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pwa-actions button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  border: 0;
+}
+.pwa-primary { background: #ff7b36; color: #0c1020; }
+.pwa-secondary { background: transparent; color: #f5f1ea; border: 1px solid rgba(255, 255, 255, 0.25) !important; }
+.install-side-btn {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 123, 54, 0.6);
+  background: transparent;
+  color: #ff7b36;
+  font-weight: 700;
+  cursor: pointer;
+}
+.install-side-btn[hidden] { display: none; }
