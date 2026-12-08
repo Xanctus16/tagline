@@ -211,6 +211,7 @@ async function loadUserTickets() {
       <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : 'VALID ENTRY PASS'}</div>
       ${t.status === 'used' ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
       <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">📥 Download Pass Image</button>
+      ${t.status === 'used' ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">✉️ Email me this pass</button>`}
     `;
     grid.appendChild(card);
     if (window.TagLineQR) TagLineQR.mount(card);
@@ -243,6 +244,32 @@ function downloadTicketImage(ticketId) {
 
 window.goToCategory = goToCategory;
 window.logout = logout;
+async function resendPassEmail(ticketId, btn) {
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+  try {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const token = sessionData?.session?.access_token;
+    if (!token) throw new Error('Please sign in first.');
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/send-ticket-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ ticket_id: ticketId, resend: true })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Could not send the email.');
+    if (data.emailed) showToast('EMAIL SENT', 'Your pass has been emailed to you.', '✉️');
+    else if (data.reason === 'sent recently') showToast('ALREADY SENT', 'Please wait a few minutes before asking again.', '⚠️');
+    else showToast('NOT SENT', data.reason || 'The email could not be sent.', '⚠️');
+  } catch (err) {
+    showToast('EMAIL ERROR', err.message, '⚠️');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+window.resendPassEmail = resendPassEmail;
 window.downloadTicketImage = downloadTicketImage;
 
 renderNavbar();
