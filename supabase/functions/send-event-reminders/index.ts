@@ -1,0 +1,98 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// Emails each valid ticket holder about an event starting in about one day.
+// Runs on a schedule (hourly), called with the service role key. Each ticket is reminded once.
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE_KEY, { auth: { persistSession: false } });
+const SENDER = { name: "Tag Line", email: "chrisanctusoberiko@gmail.com" };
+const SITE_URL = "https://taglinee.netlify.app";
+const MAX_PER_RUN = 200;
+
+const escapeHtml = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
+const whenText = (iso: string) =>
+  new Date(iso).toLocaleString("en-NG", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+    hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos",
+  });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  if (token !== SERVICE_KEY) return json({ error: "Not allowed." }, 403);
+
+  const brevoKey = Deno.env.get("BREVO_API_KEY");
+  if (!brevoKey) return json({ error: "Email is not configured." }, 500);
+
+  // Events starting between 23 and 25 hours from now. Hourly runs cover each event once.
+  const now = Date.now();
+  const { data: events, error: evErr } = await admin
+    .from("events")
+    .select("id, name, title, starts_at, venue, campus, campus_name")
+    .eq("status", "approved")
+    .gte("starts_at", new Date(now + 23 * 3600e3).toISOString())
+    .lte("starts_at", new Date(now + 25 * 3600e3).toISOString());
+  if (evErr) return json({ error: "Could not read events." }, 500);
+
+  let sent = 0;
+  let skipped = 0;
+  for (const ev of events ?? []) {
+    if (sent >= MAX_PER_RUN) break;
+    const { data: tickets } = await admin
+      .from("tickets")
+      .select("id, user_id, user_name")
+      .eq("event_id", ev.id)
+      .eq("status", "valid")
+      .is("reminder_sent_at", null)
+      .limit(MAX_PER_RUN);
+
+    const eventName = String(ev.name || ev.title || "Tag Line event");
+    const campus = String(ev.campus_name || ev.campus || "");
+    const when = ev.starts_at ? whenText(ev.starts_at) : "Tomorrow";
+
+    for (const t of tickets ?? []) {
+      if (sent >= MAX_PER_RUN) break;
+      const { data: au } = await admin.auth.admin.getUserById(t.user_id);
+      const to = au?.user?.email;
+      if (!to || to.endsWith("@tagline.local")) { skipped++; continue; }
+
+      const html = `
+        <h2>${escapeHtml(eventName)} is tomorrow</h2>
+        <p>Hi ${escapeHtml(t.user_name || "there")}, your event starts ${escapeHtml(when)}.</p>
+        <p><strong>Venue:</strong> ${escapeHtml(ev.venue || "To be confirmed")}<br>
+        <strong>Campus:</strong> ${escapeHtml(campus || "-")}</p>
+        <p>Have your pass ready. Your QR code is in your pass email and on your account at <a href="${SITE_URL}/ticket.html">${SITE_URL}/ticket.html</a>.</p>`;
+
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": brevoKey, "Content-Type": "application/json", accept: "application/json" },
+        body: JSON.stringify({
+          sender: SENDER,
+          to: [{ email: to, name: t.user_name || undefined }],
+          subject: `Reminder: ${eventName} is tomorrow`,
+          htmlContent: html,
+        }),
+      });
+      if (!res.ok) {
+        console.error("reminder email failed", res.status, await res.text());
+        continue;
+      }
+      await admin.from("tickets").update({ reminder_sent_at: new Date().toISOString() }).eq("id", t.id);
+      sent++;
+    }
+  }
+
+  return json({ ok: true, sent, skipped });
+});
