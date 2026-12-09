@@ -217,6 +217,19 @@ if (verifyForm) {
     const priceText = money(ticket.price || 0);
     const eventName = ticket.events?.name || ticket.event_name || 'Event';
 
+    if (ticket.status === 'cancelled' || ticket.status === 'refunded') {
+      resultBox.innerHTML = `
+        <h2 class="result-status warn">⚠️ NOT VALID FOR ENTRY</h2>
+        <p class="result-msg">
+          <strong>Event:</strong> ${esc(eventName)}<br>
+          <strong>Status:</strong> ${ticket.status === 'cancelled' ? 'The event was cancelled.' : 'This pass was refunded.'}<br>
+          Do not admit this person.
+        </p>
+      `;
+      showToast('PASS NOT VALID', `Ticket ${code} is not valid for entry.`, '⚠️');
+      return;
+    }
+
     if (ticket.status === 'used') {
       resultBox.innerHTML = `
         <h2 class="result-status used">🛑 TICKET ALREADY USED</h2>

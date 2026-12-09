@@ -672,26 +672,16 @@ async function claimEventTicket(eventId, tierIndex = 0) {
     return;
   }
 
-  // Free tiers: the database enforces the tier limit and the ticket rules.
-  const ticketId = `TL-${crypto.randomUUID().replace(/-/g, '').substring(0, 16).toUpperCase()}`;
-  const attendeeName = currentProfile?.name || currentProfile?.nickname || currentUser.email || 'Attendee';
-
-  const { error: insertError } = await supabaseClient
-    .from('tickets')
-    .insert([{
-      id: ticketId,
-      event_id: eventRow.id,
-      user_id: currentUser.id,
-      user_name: attendeeName,
-      tier_name: chosenTier.name,
-      price: 0,
-      status: 'valid'
-    }]);
-
-  if (insertError) {
-    showToast('BOOKING ERROR', insertError.message || 'Unable to issue ticket.', '⚠️');
+  // Free tiers: claim_free_pass checks the event, the tier, the limit and the one-pass rule on the server.
+  const { data: claimData, error: claimError } = await supabaseClient.rpc('claim_free_pass', {
+    p_event_id: eventRow.id,
+    p_tier_name: chosenTier.name
+  });
+  if (claimError || !claimData?.ok) {
+    showToast('BOOKING ERROR', claimData?.error || claimError?.message || 'Unable to issue ticket.', '⚠️');
     return;
   }
+  const ticketId = claimData.ticket_id;
 
   // Email the pass with its QR code. Not awaited: the pass is already issued.
   supabaseClient.functions.invoke('send-ticket-email', { body: { ticket_id: ticketId } })

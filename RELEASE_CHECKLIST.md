@@ -35,3 +35,5 @@ Run this before merging anything that changes the site, the database or the paym
 - [ ] The Paystack webhook is set to the correct URL for the current mode (test or live).
 - [ ] Free event listing: apply migration 20261209010000, deploy start-free-event and refund-listing-fee, redeploy paystack-webhook. Test a free event in Paystack test mode: the fee is charged, the event appears in pending, and rejecting it refunds the fee.
 - [ ] Refund policy (terms section 5) reviewed by a lawyer before launch; wording matches request-refund, admin-review-cancellation and the listing-fee refund.
+- [ ] Free passes: apply migration 20261209020000 (claim_free_pass). Test as a signed-in user: a free claim works once, a second claim is refused, a paid tier is refused, and a sold-out tier is refused. Redeploy admin-review-cancellation (done in PR). Check a cancelled free event shows EVENT CANCELLED on the ticket and NOT VALID in the scanner.
+- [ ] Existing duplicate free passes (QA and test accounts) are left in place. Review them in the dashboard before launch.
