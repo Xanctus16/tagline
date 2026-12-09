@@ -212,7 +212,7 @@ async function loadUserTickets() {
       ${t.status === 'used' || t.status === 'refunded' ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
       <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">📥 Download Pass Image</button>
       ${t.status === 'used' || t.status === 'refunded' ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">✉️ Email me this pass</button>`}
-      ${t.status === 'valid' ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (95%)</button>` : ''}
+      ${t.status === 'valid' ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (97%)</button>` : ''}
     `;
     grid.appendChild(card);
     if (window.TagLineQR) TagLineQR.mount(card);
@@ -270,9 +270,9 @@ async function resendPassEmail(ticketId, btn) {
     btn.textContent = original;
   }
 }
-// Buyer asks for 95% back. Allowed only up to the event's refund cutoff (the server checks that).
+// Buyer asks for 97% back. Allowed only up to the event's refund cutoff (the server checks that).
 async function requestRefund(ticketId, btn) {
-  if (!window.confirm('Request a refund of 95% of what you paid? Your pass will stop working.')) return;
+  if (!window.confirm('Request a refund of 97% of what you paid? Your pass will stop working.')) return;
   const original = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Requesting...';

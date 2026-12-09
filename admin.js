@@ -203,7 +203,7 @@ function refundMessage(res, cancelled) {
 // Admin verifies an organizer's cancellation request. Approving cancels the event for good.
 async function reviewCancellation(id, action, button) {
   if (state.busyIds.has(id)) return;
-  if (action === 'approve' && !window.confirm('Cancel this event? No more passes can be sold, and every buyer is refunded 95%.')) return;
+  if (action === 'approve' && !window.confirm('Cancel this event? No more passes can be sold, and every buyer is refunded 97%.')) return;
   state.busyIds.add(id);
   if (button) button.disabled = true;
   try {
