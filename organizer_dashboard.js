@@ -488,5 +488,11 @@ renderSidebarAndProfile();
 loadDashboard();
 loadPayoutSettings();
 
+// Back from the free-event listing payment. The event is created once Paystack confirms it.
+if (new URLSearchParams(location.search).get('listing') === 'paid') {
+  showToast('PAYMENT RECEIVED', 'Your free event is with the admin for review. It will show in your list shortly.', '✅');
+  history.replaceState(null, '', location.pathname);
+}
+
 // Show the Admin menu section to admins.
 TagLineAdminNav.attach(supabaseClient);
