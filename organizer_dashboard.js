@@ -296,9 +296,9 @@ async function requestCancellation(eventId, btn) {
   }
 }
 
-// Earnings: paid passes per event, with Tag Line's 5% fee taken off the gross.
+// Earnings: paid passes per event, with Tag Line's 3% fee taken off the gross.
 // Pending payments are left out. Paystack may also charge its own fee, so "To you" is an estimate.
-const TAG_LINE_FEE = 0.05;
+const TAG_LINE_FEE = 0.03;
 const PAID_STATUSES = ['valid', 'used'];
 
 function naira(n) {

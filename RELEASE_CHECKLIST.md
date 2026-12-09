@@ -31,5 +31,5 @@ Run this before merging anything that changes the site, the database or the paym
 - [ ] Hard-refresh after a deploy: the site can keep an old stylesheet for a few minutes.
 
 ## 7. Money checks (test mode first)
-- [ ] A test payment shows the correct split: organizer share and Tag Line's 5%.
+- [ ] A test payment shows the correct split: organizer share and Tag Line's 3%.
 - [ ] The Paystack webhook is set to the correct URL for the current mode (test or live).

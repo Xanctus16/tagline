@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // An admin verifies an organizer's cancellation request. Approving cancels the event, stops sales,
-// and refunds every valid pass 95% automatically (Tag Line keeps 5%). Rejecting puts the event
+// and refunds every valid pass 97% automatically (Tag Line keeps 3%). Rejecting puts the event
 // back to approved. "send_refunds" re-sends any refunds that were not sent yet on a cancelled event.
 
 const CORS = {
@@ -13,7 +13,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const DAY_MS = 24 * 3600 * 1000;
-const REFUND_SHARE = 0.95; // buyers get back 95%; Tag Line keeps 5%
+const REFUND_SHARE = 0.97; // buyers get back 97%; Tag Line keeps 3%
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -34,7 +34,7 @@ function refundDueDate(from: Date): string {
   return d.toISOString();
 }
 
-// Sends the 95% refund to Paystack for one payment.
+// Sends the 97% refund to Paystack for one payment.
 async function sendRefund(payment: any): Promise<{ ok: boolean; reason?: string }> {
   if (!refundsOn()) return { ok: false, reason: "Refunds are not switched on yet." };
   const amount = Math.floor(Number(payment.amount_kobo) * REFUND_SHARE);
@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
       status: "cancelled", cancelled_at: now, cancelled_by: reviewer.id,
     }).eq("id", ev.id);
     if (error) return json({ error: "Could not cancel the event." }, 500);
-    // Buyers get their 95% back automatically once the cancellation is approved.
+    // Buyers get their 97% back automatically once the cancellation is approved.
     const refunds = await refundCancelledEvent(ev.id);
     return json({ ok: true, action, refunds });
   }

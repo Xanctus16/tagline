@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// A buyer asks for 95% back on one pass, up to the refund cutoff. Tag Line keeps 5%.
+// A buyer asks for 97% back on one pass, up to the refund cutoff. Tag Line keeps 3%.
 // Cancelled events refund automatically (see admin-review-cancellation), so this is only for
 // buyers who want out before the event. Refunds stay off until PAYSTACK_REFUNDS_ENABLED is "true".
 
@@ -13,7 +13,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const DAY_MS = 24 * 3600 * 1000;
-const REFUND_SHARE = 0.95; // buyers get back 95%; Tag Line keeps 5%
+const REFUND_SHARE = 0.97; // buyers get back 97%; Tag Line keeps 3%
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -34,7 +34,7 @@ function refundDueDate(from: Date): string {
   return d.toISOString();
 }
 
-// Sends the 95% refund to Paystack for one payment.
+// Sends the 97% refund to Paystack for one payment.
 async function sendRefund(payment: any): Promise<{ ok: boolean; reason?: string }> {
   if (!refundsOn()) return { ok: false, reason: "Refunds are not switched on yet." };
   const amount = Math.floor(Number(payment.amount_kobo) * REFUND_SHARE);
