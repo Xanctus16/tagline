@@ -1186,30 +1186,20 @@ async function confirmTierTicket(eventObj, eventId) {
     return;
   }
 
-  const ticketId = newTicketId();
-  const displayUser = getCurrentUserForDisplay();
-  const attendeeName = (displayUser?.name || displayUser?.nickname || authedUser.email || 'Attendee').trim().slice(0, 120);
-
-  const { error } = await supabaseClient.from('tickets').insert([
-    {
-      id: ticketId,
-      event_id: e.id,
-      user_id: authedUser.id,
-      user_name: attendeeName,
-      tier_name: chosenTier.name,
-      price: chosenTier.price,
-      status: 'valid'
-    }
-  ]);
-
-  if (error) {
+  // claim_free_pass checks the event, the tier, the limit and the one-pass rule on the server.
+  const { data: claimData, error: claimError } = await supabaseClient.rpc('claim_free_pass', {
+    p_event_id: e.id,
+    p_tier_name: chosenTier.name
+  });
+  if (claimError || !claimData?.ok) {
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Confirm & Claim Pass';
     }
-    showToast('BOOKING ERROR', error.message, '⚠️');
+    showToast('BOOKING ERROR', claimData?.error || claimError?.message || 'Could not issue this pass.', '⚠️');
     return;
   }
+  const ticketId = claimData.ticket_id;
 
   // Email the pass with its QR code. Not awaited: the pass is already issued.
   supabaseClient.functions.invoke('send-ticket-email', { body: { ticket_id: ticketId } })

@@ -208,10 +208,10 @@ async function loadUserTickets() {
         <span>📍 Venue: ${esc(eventVenue)}</span>
         <span>🎓 Campus: ${esc(eventCampus)}</span>
       </div>
-      <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : t.status === 'refunded' ? 'REFUNDED' : 'VALID ENTRY PASS'}</div>
-      ${t.status === 'used' || t.status === 'refunded' ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
+      <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : t.status === 'refunded' ? 'REFUNDED' : t.status === 'cancelled' ? 'EVENT CANCELLED' : 'VALID ENTRY PASS'}</div>
+      ${['used', 'refunded', 'cancelled'].includes(t.status) ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
       <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">📥 Download Pass Image</button>
-      ${t.status === 'used' || t.status === 'refunded' ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">✉️ Email me this pass</button>`}
+      ${['used', 'refunded', 'cancelled'].includes(t.status) ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">✉️ Email me this pass</button>`}
       ${t.status === 'valid' ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (97%)</button>` : ''}
     `;
     grid.appendChild(card);

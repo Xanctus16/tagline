@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
   const eventId = String(body?.event_id || "").trim();
   const action = String(body?.action || "");
   if (!eventId) return json({ error: "Missing event." }, 400);
-  if (!["approve", "reject", "send_refunds"].includes(action)) return json({ error: "Choose an action." }, 400);
+  if (["approve", "reject", "send_refunds"].indexOf(action) < 0) return json({ error: "Choose an action." }, 400);
 
   const { data: ev } = await admin
     .from("events")
@@ -130,6 +130,10 @@ Deno.serve(async (req) => {
       status: "cancelled", cancelled_at: now, cancelled_by: reviewer.id,
     }).eq("id", ev.id);
     if (error) return json({ error: "Could not cancel the event." }, 500);
+    // Free passes carry no payment, so they are voided here. Scanners refuse cancelled passes.
+    const { error: voidErr } = await admin.from("tickets").update({ status: "cancelled" })
+      .eq("event_id", ev.id).eq("status", "valid").eq("price", 0);
+    if (voidErr) console.error("could not void free passes", voidErr.message);
     // Buyers get their 97% back automatically once the cancellation is approved.
     const refunds = await refundCancelledEvent(ev.id);
     return json({ ok: true, action, refunds });
