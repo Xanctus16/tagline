@@ -747,9 +747,9 @@ button:hover,
   width: 100%;
   padding: 13px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(20, 33, 61, 0.25);
-  background: #FFFFFF;
-  color: #14213D;
+  border: 1px solid rgba(107, 127, 174, 0.55);
+  background: #14213D;
+  color: #F4EDE0;
   font-size: 15px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -771,16 +771,15 @@ button:hover,
   padding: 14px 26px;
   min-width: 240px;
   border-radius: 14px;
-  background: #14213D;
-  color: #FFFBF3;
+  background: linear-gradient(135deg, #C23B2C 0%, #FF9F4A 100%);
+  color: #FFFFFF;
   font-weight: 800;
   letter-spacing: 0.2px;
-  box-shadow: 0 10px 22px rgba(20, 33, 61, 0.28);
+  box-shadow: 0 12px 26px rgba(194, 59, 44, 0.3);
 }
 
 .payout-btn:hover {
-  background: #22345F;
-  filter: none;
+  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
