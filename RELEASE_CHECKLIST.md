@@ -37,3 +37,4 @@ Run this before merging anything that changes the site, the database or the paym
 - [ ] Refund policy (terms section 5) reviewed by a lawyer before launch; wording matches request-refund, admin-review-cancellation and the listing-fee refund.
 - [ ] Free passes: apply migration 20261209020000 (claim_free_pass). Test as a signed-in user: a free claim works once, a second claim is refused, a paid tier is refused, and a sold-out tier is refused. Redeploy admin-review-cancellation (done in PR). Check a cancelled free event shows EVENT CANCELLED on the ticket and NOT VALID in the scanner.
 - [ ] Existing duplicate free passes (QA and test accounts) are left in place. Review them in the dashboard before launch.
+- [ ] Event alerts: set VAPID_PUBLIC_KEY in ticket.js, store VAPID_PRIVATE_KEY and VAPID_SUBJECT as secrets, deploy send-event-alerts (verify_jwt off), schedule it daily (POST, service role Bearer), then test one push and one email to a test account.
