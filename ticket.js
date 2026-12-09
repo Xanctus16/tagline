@@ -302,6 +302,96 @@ window.downloadTicketImage = downloadTicketImage;
 renderNavbar();
 loadUserTickets();
 
+// Event alerts: email opt-in and browser push. Push needs the VAPID public key below.
+// Leave it empty until the key is set; the button then says alerts are not available yet.
+const VAPID_PUBLIC_KEY = '';
+
+function setAlertStatus(text) {
+  const el = document.getElementById('alertStatus');
+  if (el) el.textContent = text;
+}
+
+function urlBase64ToUint8Array(b64) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+async function initEventAlerts() {
+  let user = null;
+  try { user = JSON.parse(localStorage.getItem('cv_user') || 'null'); } catch (e) { user = null; }
+  if (!user || !document.getElementById('alerts')) return;
+
+  const emailBox = document.getElementById('alertEmail');
+  const pushBtn = document.getElementById('alertPushBtn');
+
+  const { data: prefs } = await supabaseClient
+    .from('notification_prefs')
+    .select('email_enabled')
+    .eq('profile_id', user.id)
+    .maybeSingle();
+  emailBox.checked = !!(prefs && prefs.email_enabled);
+
+  emailBox.addEventListener('change', async () => {
+    const { error } = await supabaseClient
+      .from('notification_prefs')
+      .upsert({ profile_id: user.id, email_enabled: emailBox.checked, updated_at: new Date().toISOString() }, { onConflict: 'profile_id' });
+    setAlertStatus(error ? 'Could not save your email choice. Try again.' : (emailBox.checked ? 'You will get event emails.' : 'Event emails are off.'));
+  });
+
+  const pushSupported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  if (!pushSupported) {
+    pushBtn.disabled = true;
+    pushBtn.textContent = 'Pop-up alerts are not supported on this browser';
+    return;
+  }
+  if (!VAPID_PUBLIC_KEY) {
+    pushBtn.disabled = true;
+    pushBtn.textContent = 'Pop-up alerts are not available yet';
+    return;
+  }
+
+  const reg = await navigator.serviceWorker.ready;
+  const existing = await reg.pushManager.getSubscription();
+  pushBtn.textContent = existing ? 'Turn off pop-up alerts' : 'Turn on pop-up alerts';
+
+  pushBtn.addEventListener('click', async () => {
+    pushBtn.disabled = true;
+    try {
+      const current = await reg.pushManager.getSubscription();
+      if (current) {
+        await supabaseClient.from('push_subscriptions').delete().eq('endpoint', current.endpoint);
+        await current.unsubscribe();
+        pushBtn.textContent = 'Turn on pop-up alerts';
+        setAlertStatus('Pop-up alerts are off on this device.');
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setAlertStatus('Pop-up alerts stay off until you allow notifications in your browser.');
+        return;
+      }
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+      const json = sub.toJSON();
+      const { error } = await supabaseClient
+        .from('push_subscriptions')
+        .upsert({ endpoint: json.endpoint, profile_id: user.id, p256dh: json.keys.p256dh, auth: json.keys.auth }, { onConflict: 'endpoint' });
+      if (error) throw error;
+      pushBtn.textContent = 'Turn off pop-up alerts';
+      setAlertStatus('Pop-up alerts are on for this device.');
+    } catch (err) {
+      setAlertStatus('Could not turn on pop-up alerts: ' + (err.message || err));
+    } finally {
+      pushBtn.disabled = false;
+    }
+  });
+}
+
+initEventAlerts();
+
 // Returning from Paystack: the webhook may take a few seconds to create the ticket, so refresh until it appears.
 (function waitForPaidTicket() {
   const ref = new URLSearchParams(window.location.search).get('paid');
