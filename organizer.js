@@ -240,6 +240,33 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
     imageUrl = supabaseClient.storage.from('event-posters').getPublicUrl(path).data.publicUrl;
   }
 
+  // Free events pay a one-time listing fee first. The event is created once Paystack confirms it.
+  const isFreeEvent = tiers.length > 0 && tiers.every(t => t.price === 0);
+  if (isFreeEvent) {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) {
+      showToast('SIGN IN NEEDED', 'Sign in again to submit a free event.', '⚠️');
+      return;
+    }
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/start-free-event`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${accessToken}`
+      },
+      body: JSON.stringify({ name, campus, venue, date, category, desc, image_url: imageUrl, tiers })
+    });
+    const payData = await resp.json().catch(() => ({}));
+    if (!resp.ok || !payData.authorization_url) {
+      showToast('LISTING ERROR', payData.error || 'Could not start the listing payment.', '⚠️');
+      return;
+    }
+    window.location.href = payData.authorization_url;
+    return;
+  }
+
   const { error } = await supabaseClient.from('events').insert([
     {
       name,

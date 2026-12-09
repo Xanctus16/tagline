@@ -7,6 +7,55 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const hex = (buf: ArrayBuffer) =>
   [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
+// A free event's listing fee. The event is created only after Paystack confirms the exact amount.
+async function handleListingFee(data: any, reference: string): Promise<Response> {
+  const { data: lp } = await admin.from("event_listing_payments").select("*").eq("reference", reference).maybeSingle();
+  if (!lp) return new Response("Unknown reference", { status: 200 });
+  if (lp.status === "paid") return new Response("Already processed", { status: 200 });
+
+  if (data.status !== "success") {
+    await admin.from("event_listing_payments").update({ status: "failed" }).eq("reference", reference);
+    return new Response("Charge not successful", { status: 200 });
+  }
+  if (Number(data.amount) !== lp.amount_kobo) {
+    await admin.from("event_listing_payments").update({ status: "needs_review" }).eq("reference", reference);
+    console.error("listing fee amount mismatch", JSON.stringify({ reference, charged_kobo: data.amount, expected_kobo: lp.amount_kobo }));
+    return new Response("Amount mismatch", { status: 200 });
+  }
+
+  const d = lp.draft || {};
+  const { data: ev, error: evErr } = await admin.from("events").insert({
+    name: d.name,
+    campus: d.campus,
+    venue: d.venue,
+    date: d.date,
+    category: d.category,
+    price: 0,
+    tiers: d.tiers,
+    desc: d.desc,
+    image_url: d.image_url,
+    organizer: d.organizer,
+    status: "pending",
+    submitted_by: lp.profile_id,
+    organizer_id: lp.profile_id,
+    listing_fee_reference: reference,
+  }).select("id").single();
+
+  let eventId = ev?.id as string | undefined;
+  if (evErr) {
+    if (evErr.code !== "23505") return new Response("Event error", { status: 500 }); // Paystack retries
+    // A retry after the event was already created: reuse it.
+    const { data: existing } = await admin.from("events").select("id").eq("listing_fee_reference", reference).maybeSingle();
+    eventId = existing?.id;
+  }
+
+  await admin
+    .from("event_listing_payments")
+    .update({ status: "paid", paid_at: new Date().toISOString(), event_id: eventId ?? null })
+    .eq("reference", reference);
+  return new Response("OK", { status: 200 });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
@@ -29,6 +78,7 @@ Deno.serve(async (req) => {
 
   const data = evt.data || {};
   const reference = String(data.reference || "");
+  if (reference.startsWith("LST-")) return await handleListingFee(data, reference);
   const { data: pay } = await admin.from("payments").select("*").eq("reference", reference).maybeSingle();
   if (!pay) return new Response("Unknown reference", { status: 200 });
   if (pay.status === "paid") return new Response("Already processed", { status: 200 });

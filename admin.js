@@ -119,6 +119,8 @@ function renderCards() {
     // While a cancellation is waiting, only the cancellation buttons apply.
     if (ev.cancel_requested_at && ev.status !== 'cancelled') buttons.length = 0;
     // Refunds for a cancelled event can be sent again if any did not go out.
+    // A rejected free event paid a listing fee, which can be refunded here.
+    if (ev.status === 'rejected' && ev.listing_fee_reference && !ev.listing_fee_refunded_at) buttons.push(`<button type="button" class="secondary" data-listing-refund="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Refund listing fee</button>`);
     if (ev.status === 'cancelled') buttons.push(`<button type="button" class="secondary" data-cancel-action="send_refunds" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Send refunds</button>`);
 
     // An organizer's cancellation request waiting for an admin decision.
@@ -201,6 +203,23 @@ function refundMessage(res, cancelled) {
 }
 
 // Admin verifies an organizer's cancellation request. Approving cancels the event for good.
+// Refunds the NGN 5,000 listing fee for a rejected free event.
+async function refundListingFee(id, button) {
+  if (state.busyIds.has(id)) return;
+  if (!window.confirm('Refund the ₦5,000 listing fee for this rejected event?')) return;
+  state.busyIds.add(id);
+  if (button) button.disabled = true;
+  try {
+    await invokeFn('refund-listing-fee', { event_id: id });
+    showToast('LISTING FEE', 'Refund sent to Paystack.', '🛡️');
+  } catch (err) {
+    showToast('REFUND FAILED', err.message, '⚠️');
+  } finally {
+    state.busyIds.delete(id);
+    await loadEvents();
+  }
+}
+
 async function reviewCancellation(id, action, button) {
   if (state.busyIds.has(id)) return;
   if (action === 'approve' && !window.confirm('Cancel this event? No more passes can be sold, and every buyer is refunded 97%.')) return;
@@ -371,6 +390,11 @@ function bindEvents() {
     const cancelBtn = e.target.closest('button[data-cancel-action]');
     if (cancelBtn) {
       reviewCancellation(cancelBtn.dataset.id, cancelBtn.dataset.cancelAction, cancelBtn);
+      return;
+    }
+    const listingBtn = e.target.closest('button[data-listing-refund]');
+    if (listingBtn) {
+      refundListingFee(listingBtn.dataset.listingRefund, listingBtn);
       return;
     }
     const btn = e.target.closest('button[data-action]');

@@ -33,3 +33,4 @@ Run this before merging anything that changes the site, the database or the paym
 ## 7. Money checks (test mode first)
 - [ ] A test payment shows the correct split: organizer share and Tag Line's 3%.
 - [ ] The Paystack webhook is set to the correct URL for the current mode (test or live).
+- [ ] Free event listing: apply migration 20261209010000, deploy start-free-event and refund-listing-fee, redeploy paystack-webhook. Test a free event in Paystack test mode: the fee is charged, the event appears in pending, and rejecting it refunds the fee.
