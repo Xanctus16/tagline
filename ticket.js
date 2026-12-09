@@ -304,7 +304,7 @@ loadUserTickets();
 
 // Event alerts: email opt-in and browser push. Push needs the VAPID public key below.
 // Leave it empty until the key is set; the button then says alerts are not available yet.
-const VAPID_PUBLIC_KEY = '';
+const VAPID_PUBLIC_KEY = 'BGzctxdsudIjZN6YycOVeoTeXEgCMtfHHjBxeB8NuvdGBpUn5Wr8fyX9xIoQr8buKUjB4AogzQNdSM2NyQYBceo';
 
 function setAlertStatus(text) {
   const el = document.getElementById('alertStatus');
