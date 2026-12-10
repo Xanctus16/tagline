@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="./tagline.css"><link rel="stylesheet" href="./tagline-picker.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="auth-page">
+<body>
 <div class="wrap">
   <header class="top">
     <a href="index.html" class="brand">
@@ -32,65 +32,44 @@
   </header>
 
   <div class="auth-container">
-    <!-- START: one screen, one primary action per method -->
-    <div id="authStart">
-      <h2 class="auth-title">Find your people</h2>
-      <p class="auth-sub">Events, passes and vibes on your campus.</p>
-
-      <div class="auth-options">
-        <button type="button" class="auth-btn auth-btn-light" id="googleBtn">
-          <img src="./icons/google-g.svg" alt="" width="20" height="20">
-          <span>Continue with Google</span>
-          <span class="auth-badge hidden" data-method="google">Last used</span>
-        </button>
-        <button type="button" class="auth-btn auth-btn-light" id="appleBtn">
-          <img src="./icons/apple.svg" alt="" width="20" height="20">
-          <span>Continue with Apple</span>
-          <span class="auth-badge hidden" data-method="apple">Last used</span>
-        </button>
-        <button type="button" class="auth-btn auth-btn-outline" id="emailBtn">
-          <span>Continue with email</span>
-          <span class="auth-badge hidden" data-method="email">Last used</span>
-        </button>
-      </div>
-
-      <p class="auth-center auth-new">New here? <button type="button" class="auth-link" data-view="signup">Create an account</button></p>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="loginTabBtn" onclick="switchForm('login')">Sign In</button>
+      <button type="button" class="tab-btn" id="signupTabBtn" onclick="switchForm('signup')">Sign Up</button>
     </div>
 
-    <!-- EMAIL SIGN-IN (opened from the Continue with email button) -->
-    <form id="loginForm" class="hidden">
-      <h2 class="auth-title">Sign in</h2>
-      <p class="auth-sub">Use the email or phone number on your account.</p>
+    <!-- LOGIN FORM -->
+    <form id="loginForm">
+      <h2 style="margin:0 0 6px">Welcome back</h2>
+      <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Sign in with your phone number or email.</p>
 
       <div class="field">
-        <label for="loginIdentifier">Phone number or Email</label>
-        <input type="text" id="loginIdentifier" required placeholder="e.g. 08012345678 or you@example.com" autocomplete="username">
+        <label>Phone number or Email</label>
+        <input type="text" id="loginIdentifier" required placeholder="e.g. 08012345678 or Xanctus@gmail.com">
       </div>
       <div class="field">
-        <label for="loginPassword">Password</label>
-        <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password">
+        <label>Password</label>
+        <input type="password" id="loginPassword" required placeholder="••••••••">
       </div>
-      <p class="auth-right"><a href="#" id="forgotLink">Forgot password?</a></p>
-      <button type="submit">Sign in</button>
-      <p class="auth-center"><button type="button" class="auth-link" data-view="start">← Back</button></p>
+      <p style="text-align:right;margin:-4px 0 14px;font-size:13px"><a href="#" id="forgotLink">Forgot password?</a></p>
+      <button type="submit">Sign In</button>
     </form>
 
     <!-- FORGOT PASSWORD FORM -->
     <form id="forgotForm" class="hidden">
-      <h2 class="auth-title">Reset your password</h2>
-      <p class="auth-sub">Enter the email on your account and we'll send you a link to choose a new password.</p>
+      <h2 style="margin:0 0 6px">Reset your password</h2>
+      <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Enter the email on your account and we'll send you a link to choose a new password.</p>
       <div class="field">
-        <label for="forgotEmail">Email</label>
+        <label>Email</label>
         <input type="text" id="forgotEmail" required placeholder="you@example.com" autocomplete="email">
       </div>
       <button type="submit">Send reset link</button>
-      <p class="auth-center"><button type="button" class="auth-link" id="backToLoginLink">← Back to sign in</button></p>
+      <p style="text-align:center;margin:14px 0 0;font-size:13px"><a href="#" id="backToLoginLink">← Back to sign in</a></p>
     </form>
 
     <!-- SIGNUP FORM -->
     <form id="signupForm" class="hidden">
-      <h2 class="auth-title">Create an account</h2>
-      <p class="auth-sub">Takes under a minute. Your campus and passes are saved to your account.</p>
+      <h2 style="margin:0 0 6px">Create an account</h2>
+      <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Join TagLine to discover events and passes.</p>
 
       <div class="field">
         <label>Full Name</label>
@@ -132,15 +111,12 @@
         <input type="password" id="signupPassword" required minlength="6" placeholder="At least 6 characters">
       </div>
       <button type="submit">Create Account</button>
-      <p class="auth-center"><button type="button" class="auth-link" data-view="start">← Back</button></p>
     </form>
 
     <div id="authStatus"></div>
   </div>
 
-  <footer class="auth-legal">
-    <a href="privacy.html">Privacy Policy</a> &nbsp;|&nbsp; <a href="terms.html">Terms of Service</a>
-  </footer>
+  <div class="footer">Tag Line • Seamless Access</div>
 </div>
 
 <script src="tagline-picker.js"></script>
