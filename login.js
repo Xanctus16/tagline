@@ -107,25 +107,62 @@ function logout() {
   window.location.href = 'login.html';
 }
 
-function switchForm(type) {
-  const isLogin = type === 'login';
-  document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
-  document.getElementById('signupForm').classList.toggle('hidden', isLogin);
-  document.getElementById('loginTabBtn').classList.toggle('active', isLogin);
-  document.getElementById('signupTabBtn').classList.toggle('active', !isLogin);
+// One screen at a time: start, email sign-in, sign-up, or forgot password.
+const AUTH_VIEWS = { start: 'authStart', login: 'loginForm', signup: 'signupForm', forgot: 'forgotForm' };
+function showView(view) {
+  Object.values(AUTH_VIEWS).forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById(AUTH_VIEWS[view]).classList.remove('hidden');
   document.getElementById('authStatus').innerHTML = '';
+  if (view === 'login') document.getElementById('loginIdentifier').focus();
+}
+function switchForm(type) {
+  showView(type === 'login' ? 'login' : 'signup');
 }
 
-// Forgot password: show the email form, and back again
-function showForgotView(show) {
-  document.querySelector('.tabs').classList.toggle('hidden', show);
-  document.getElementById('loginForm').classList.toggle('hidden', show);
-  document.getElementById('signupForm').classList.add('hidden');
-  document.getElementById('forgotForm').classList.toggle('hidden', !show);
-  document.getElementById('authStatus').innerHTML = '';
+// Last sign-in method, remembered on this device only, for the "Last used" badge.
+const LAST_AUTH_KEY = 'lastUsedAuth';
+function rememberAuthMethod(method) {
+  try { localStorage.setItem(LAST_AUTH_KEY, method); } catch (e) { /* private browsing: skip */ }
 }
-document.getElementById('forgotLink').addEventListener('click', (e) => { e.preventDefault(); showForgotView(true); });
-document.getElementById('backToLoginLink').addEventListener('click', (e) => { e.preventDefault(); showForgotView(false); switchForm('login'); });
+function showLastUsedBadge() {
+  let last = null;
+  try { last = localStorage.getItem(LAST_AUTH_KEY); } catch (e) { last = null; }
+  document.querySelectorAll('.auth-badge[data-method]').forEach(b => {
+    b.classList.toggle('hidden', b.dataset.method !== last);
+  });
+}
+
+// Google and Apple sign-in are placeholders until the providers are set up.
+// TODO (owner): in the Supabase dashboard, enable Google and Apple under Authentication → Sign In / Providers,
+// add the Google client ID and secret and the Apple service ID and key, then set OAUTH_ENABLED to true.
+// TODO (developer): after the OAuth redirect, build cv_user from the Supabase session (same shape as the email login) before redirecting.
+const OAUTH_ENABLED = false;
+function startOAuth(provider) {
+  const statusBox = document.getElementById('authStatus');
+  if (!OAUTH_ENABLED) {
+    statusBox.innerHTML = '<div class="notice">This sign-in method is coming soon. Use email for now.</div>';
+    return;
+  }
+  supabaseClient.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: window.location.origin + '/login.html' }
+  }).then(({ error }) => {
+    if (error) statusBox.innerHTML = `<div class="notice warning">Error: ${esc(error.message)}</div>`;
+    else rememberAuthMethod(provider);
+  });
+}
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => showView(btn.dataset.view));
+});
+document.getElementById('emailBtn').addEventListener('click', () => showView('login'));
+document.getElementById('googleBtn').addEventListener('click', () => startOAuth('google'));
+document.getElementById('appleBtn').addEventListener('click', () => startOAuth('apple'));
+showLastUsedBadge();
+
+// Forgot password: show the email form, and back again
+document.getElementById('forgotLink').addEventListener('click', (e) => { e.preventDefault(); showView('forgot'); });
+document.getElementById('backToLoginLink').addEventListener('click', (e) => { e.preventDefault(); showView('login'); });
 
 document.getElementById('forgotForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -179,6 +216,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   }
 
   const userId = data.user.id;
+  rememberAuthMethod('email');
   const meta = data.user.user_metadata || {};
 
   const userData = {
@@ -241,6 +279,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   }
 
   const userId = data.user?.id;
+  rememberAuthMethod('email');
 
   const userData = {
     id: userId,
