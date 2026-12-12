@@ -107,28 +107,118 @@ function logout() {
   window.location.href = 'login.html';
 }
 
-function switchForm(type) {
-  const isLogin = type === 'login';
-  document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
-  document.getElementById('signupForm').classList.toggle('hidden', isLogin);
-  document.getElementById('loginTabBtn').classList.toggle('active', isLogin);
-  document.getElementById('signupTabBtn').classList.toggle('active', !isLogin);
-  document.getElementById('authStatus').innerHTML = '';
+const authCard = document.getElementById('authCard');
+const authStatus = document.getElementById('authStatus');
+let switching = false;
+
+// Inline errors: highlight each field that fails and say why
+function fieldProblem(input) {
+  if (input.type === 'checkbox') return input.checked ? '' : 'Please tick this box to continue.';
+  const value = input.value.trim();
+  if (!value) return 'This field is required.';
+  if (input.type === 'email' && input.validity.typeMismatch) return 'Enter a valid email address.';
+  if (input.id === 'signupPassword' && window.TaglinePassword) return TaglinePassword.check(value);
+  return '';
 }
+
+function setFieldError(input, message) {
+  const field = input.closest('.field');
+  const id = `${input.id}-error`;
+  let note = document.getElementById(id);
+  field.classList.toggle('has-error', !!message);
+  if (!message) {
+    if (note) note.remove();
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+    return;
+  }
+  if (!note) {
+    note = document.createElement('p');
+    note.id = id;
+    note.className = 'field-error';
+    field.appendChild(note);
+  }
+  note.textContent = message;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', id);
+}
+
+function validateForm(form) {
+  const invalid = [...form.querySelectorAll('input[required]')].filter(input => {
+    const message = fieldProblem(input);
+    setFieldError(input, message);
+    return message;
+  });
+  authStatus.innerHTML = invalid.length ? '<div class="notice warning">Please check the highlighted fields.</div>' : '';
+  if (invalid.length) invalid[0].focus();
+  return !invalid.length;
+}
+
+function clearErrors() {
+  authCard.querySelectorAll('input[aria-invalid]').forEach(input => setFieldError(input, ''));
+  authStatus.innerHTML = '';
+}
+
+authCard.addEventListener('input', (e) => {
+  if (!e.target.hasAttribute('aria-invalid')) return;
+  setFieldError(e.target, '');
+  if (!authCard.querySelector('input[aria-invalid]')) authStatus.innerHTML = '';
+});
+
+// Slide the panel across, swapping the forms while it covers the card
+function switchForm(type) {
+  if (switching || authCard.dataset.mode === type) return;
+
+  const swap = () => {
+    clearErrors();
+    document.getElementById('loginForm').classList.remove('hidden');
+    document.getElementById('forgotForm').classList.add('hidden');
+    authCard.dataset.mode = type;
+    const pane = document.getElementById(type === 'login' ? 'loginPane' : 'signupPane');
+    pane.appendChild(authStatus);
+    pane.querySelector('form:not(.hidden) h2').focus();
+  };
+
+  const animate = window.matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)').matches;
+  if (!animate) { swap(); return; }
+
+  switching = true;
+  authCard.classList.add('sweeping');
+  setTimeout(() => {
+    swap();
+    authCard.classList.remove('sweeping');
+    switching = false;
+  }, 320);
+}
+
+authCard.querySelectorAll('[data-switch]').forEach(btn => {
+  btn.addEventListener('click', () => switchForm(btn.dataset.switch));
+});
+
+// Show / hide password
+authCard.querySelectorAll('.pw-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.target);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    input.classList.toggle('revealed', show);
+    btn.setAttribute('aria-pressed', String(show));
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+});
 
 // Forgot password: show the email form, and back again
 function showForgotView(show) {
-  document.querySelector('.tabs').classList.toggle('hidden', show);
+  clearErrors();
   document.getElementById('loginForm').classList.toggle('hidden', show);
-  document.getElementById('signupForm').classList.add('hidden');
   document.getElementById('forgotForm').classList.toggle('hidden', !show);
-  document.getElementById('authStatus').innerHTML = '';
 }
 document.getElementById('forgotLink').addEventListener('click', (e) => { e.preventDefault(); showForgotView(true); });
-document.getElementById('backToLoginLink').addEventListener('click', (e) => { e.preventDefault(); showForgotView(false); switchForm('login'); });
+document.getElementById('backToLoginLink').addEventListener('click', () => showForgotView(false));
 
 document.getElementById('forgotForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!validateForm(e.currentTarget)) return;
   const statusBox = document.getElementById('authStatus');
   const email = document.getElementById('forgotEmail').value.trim();
 
@@ -156,6 +246,7 @@ document.getElementById('forgotForm').addEventListener('submit', async (e) => {
 // Handle Login
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!validateForm(e.currentTarget)) return;
   const statusBox = document.getElementById('authStatus');
   statusBox.innerHTML = '<div class="notice">Signing in...</div>';
 
@@ -208,6 +299,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 // Handle Signup
 document.getElementById('signupForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!validateForm(e.currentTarget)) return;
   const statusBox = document.getElementById('authStatus');
   statusBox.innerHTML = '<div class="notice">Creating account...</div>';
 
@@ -218,11 +310,6 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
   const role = document.getElementById('signupRole').value;
   const optionalEmail = document.getElementById('signupEmail').value.trim();
   const password = document.getElementById('signupPassword').value.trim();
-  const passwordProblem = window.TaglinePassword ? TaglinePassword.check(password) : '';
-  if (passwordProblem) {
-    statusBox.innerHTML = `<div class="notice warning">${esc(passwordProblem)}</div>`;
-    return;
-  }
 
   const cleanPhone = phone.replace(/\D/g, '');
   const authEmail = optionalEmail || `phone_${cleanPhone}@tagline.local`;

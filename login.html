@@ -31,61 +31,86 @@
     </nav>
   </header>
 
-  <div class="auth-container">
-    <div class="tabs">
-      <button type="button" class="tab-btn active" id="loginTabBtn" onclick="switchForm('login')">Sign In</button>
-      <button type="button" class="tab-btn" id="signupTabBtn" onclick="switchForm('signup')">Sign Up</button>
-    </div>
+  <div class="auth-container auth-split" id="authCard" data-mode="login">
+    <div class="curtain" aria-hidden="true"></div>
 
-    <!-- LOGIN FORM -->
-    <form id="loginForm">
-      <h2 style="margin:0 0 6px">Welcome back</h2>
-      <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Sign in with your phone number or email.</p>
+    <!-- SIGN IN SIDE -->
+    <section class="pane pane-login" id="loginPane">
+      <form id="loginForm" novalidate>
+        <h2 tabindex="-1">Welcome back</h2>
+        <p class="sub">Sign in with your phone number or email.</p>
 
-      <div class="field">
-        <label for="loginIdentifier">Phone number or Email</label>
-        <input type="text" id="loginIdentifier" required placeholder="e.g. 08012345678 or Xanctus@gmail.com">
-      </div>
-      <div class="field">
-        <label for="loginPassword">Password</label>
-        <input type="password" id="loginPassword" required placeholder="••••••••">
-      </div>
-      <p style="text-align:right;margin:-4px 0 14px;font-size:13px"><a href="#" id="forgotLink">Forgot password?</a></p>
-      <button type="submit">Sign In</button>
-    </form>
+          <div class="field">
+            <label for="loginIdentifier">Phone number or Email</label>
+            <div class="control">
+              <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+              <input type="text" id="loginIdentifier" required placeholder="e.g. 08012345678 or Xanctus@gmail.com" autocomplete="username">
+            </div>
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <div class="control">
+              <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password">
+              <button type="button" class="pw-toggle" data-target="loginPassword" aria-label="Show password" aria-pressed="false"><svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button>
+            </div>
+          </div>
+        <p class="forgot"><a href="#" id="forgotLink">Forgot password?</a></p>
+        <button type="submit">Sign In</button>
+        <p class="switch-line">Need an account? <button type="button" class="text-btn" data-switch="signup">Create one</button></p>
+      </form>
 
-    <!-- FORGOT PASSWORD FORM -->
-    <form id="forgotForm" class="hidden">
-      <h2 style="margin:0 0 6px">Reset your password</h2>
-      <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Enter the email on your account and we'll send you a link to choose a new password.</p>
-      <div class="field">
-        <label for="forgotEmail">Email</label>
-        <input type="text" id="forgotEmail" required placeholder="you@example.com" autocomplete="email">
-      </div>
-      <button type="submit">Send reset link</button>
-      <p style="text-align:center;margin:14px 0 0;font-size:13px"><a href="#" id="backToLoginLink">← Back to sign in</a></p>
-    </form>
+      <!-- FORGOT PASSWORD FORM -->
+      <form id="forgotForm" class="hidden" novalidate>
+        <h2 tabindex="-1">Reset your password</h2>
+        <p class="sub">Enter the email on your account and we'll send you a link to choose a new password.</p>
+          <div class="field">
+            <label for="forgotEmail">Email</label>
+            <div class="control">
+              <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              <input type="text" id="forgotEmail" required placeholder="you@example.com" autocomplete="email">
+            </div>
+          </div>
+        <button type="submit">Send reset link</button>
+        <p class="switch-line"><button type="button" class="text-btn" id="backToLoginLink">← Back to sign in</button></p>
+      </form>
 
-    <!-- SIGNUP FORM -->
-    <form id="signupForm" class="hidden">
-      <h2 style="margin:0 0 6px">Create an account</h2>
-      <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Join TagLine to discover events and passes.</p>
+      <div id="authStatus" role="status" aria-live="polite"></div>
+    </section>
 
-      <div class="field">
-        <label for="signupName">Full Name</label>
-        <input type="text" id="signupName" required placeholder="e.g. Chris XANCTUS">
-      </div>
-      <div class="field">
-        <label for="signupNickname">Nickname</label>
-        <input type="text" id="signupNickname" required placeholder="e.g. VibeMaster or Jay">
-      </div>
-      <div class="field">
-        <label for="signupPhone">Phone Number</label>
-        <input type="tel" id="signupPhone" required placeholder="e.g. 08012345678">
-      </div>
-      <div class="field">
-        <label for="signupCampus">Campus</label>
-        <select id="signupCampus" required data-picker>
+    <!-- SIGN UP SIDE -->
+    <section class="pane pane-signup" id="signupPane">
+      <form id="signupForm" novalidate>
+        <h2 tabindex="-1">Create an account</h2>
+        <p class="sub">Join TagLine to discover events and passes.</p>
+
+        <div class="pair">
+          <div class="field">
+            <label for="signupName">Full Name</label>
+            <div class="control">
+              <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+              <input type="text" id="signupName" required placeholder="e.g. Chris XANCTUS" autocomplete="name">
+            </div>
+          </div>
+          <div class="field">
+            <label for="signupNickname">Nickname</label>
+            <div class="control">
+              <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+              <input type="text" id="signupNickname" required placeholder="e.g. VibeMaster or Jay" autocomplete="nickname">
+            </div>
+          </div>
+        </div>
+        <div class="pair">
+          <div class="field">
+            <label for="signupPhone">Phone Number</label>
+            <div class="control">
+              <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+              <input type="tel" id="signupPhone" required placeholder="e.g. 08012345678" autocomplete="tel">
+            </div>
+          </div>
+          <div class="field">
+            <label for="signupCampus">Campus</label>
+            <select id="signupCampus" required data-picker>
          <option>SDU, Ozoro</option>
          <option>SDU, Orerokpe</option>
          <option>DELSU, Abraka</option>
@@ -94,32 +119,58 @@
          <option>UNIDEL, Agbor</option>
          <option>Other / off-campus</option>
         </select>
-      </div>
-      <div class="field">
-        <label for="signupRole">Account Type</label>
-        <select id="signupRole" required data-picker>
+          </div>
+        </div>
+          <div class="field">
+            <label for="signupRole">Account Type</label>
+            <select id="signupRole" required data-picker>
           <option value="user">Regular User (Attendee)</option>
           <option value="organizer">Event Organizer (Host)</option>
         </select>
-      </div>
-      <div class="field">
-        <label for="signupEmail">Email Address</label>
-        <input type="email" id="signupEmail" required placeholder="Xanctus@gmail.com">
-      </div>
-      <div class="field">
-        <label for="signupPassword">Password</label>
-        <input type="password" id="signupPassword" required minlength="6" placeholder="At least 6 characters">
-      </div>
-      <div class="field">
-        <label for="signupConsent" class="check-row">
-          <input type="checkbox" id="signupConsent" required>
-          <span>I agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</span>
-        </label>
-      </div>
-      <button type="submit">Create Account</button>
-    </form>
+          </div>
+          <div class="field">
+            <label for="signupEmail">Email Address</label>
+            <div class="control">
+              <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              <input type="email" id="signupEmail" required placeholder="Xanctus@gmail.com" autocomplete="email">
+            </div>
+          </div>
+          <div class="field">
+            <label for="signupPassword">Password</label>
+            <div class="control">
+              <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <input type="password" id="signupPassword" required placeholder="At least 8 characters" autocomplete="new-password" minlength="8">
+              <button type="button" class="pw-toggle" data-target="signupPassword" aria-label="Show password" aria-pressed="false"><svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button>
+            </div>
+          </div>
+        <div class="field">
+          <label for="signupConsent" class="check-row">
+            <input type="checkbox" id="signupConsent" required>
+            <span>I agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</span>
+          </label>
+        </div>
+        <button type="submit">Create Account</button>
+        <p class="switch-line">Already registered? <button type="button" class="text-btn" data-switch="login">Sign in instead</button></p>
+      </form>
+    </section>
 
-    <div id="authStatus"></div>
+    <!-- TEXT ON THE SLIDING PANEL -->
+    <aside class="cover cover-signup">
+      <div>
+        <h3>New here?</h3>
+        <p>Create an account to discover events and passes.</p>
+      </div>
+      <button type="button" class="cover-btn" data-switch="signup">Sign Up →</button>
+      <span class="cover-bars" aria-hidden="true"></span>
+    </aside>
+    <aside class="cover cover-login">
+      <div>
+        <h3>Already with us?</h3>
+        <p>Sign in with your phone number or email.</p>
+      </div>
+      <button type="button" class="cover-btn" data-switch="login">← Sign In</button>
+      <span class="cover-bars" aria-hidden="true"></span>
+    </aside>
   </div>
 
   <div class="footer">Tag Line • Seamless Access</div>
@@ -129,4 +180,4 @@
 <script src="password-check.js"></script>
 <script src="./login.js"></script>
 </body>
-</html>
+</html>

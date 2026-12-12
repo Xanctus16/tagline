@@ -165,31 +165,6 @@ button:hover,
   width: 100%;
 }
 
-.tabs {
-  display: flex;
-  background: var(--panel2);
-  border-radius: 12px;
-  padding: 4px;
-  margin-bottom: 24px;
-  border: 1px solid var(--line);
-}
-
-.tab-btn {
-  flex: 1;
-  background: transparent;
-  color: var(--muted);
-  border: 0;
-  padding: 10px;
-  border-radius: 8px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.tab-btn.active {
-  background: var(--accent);
-  color: #20120b;
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -420,4 +395,170 @@ button:hover,
   margin-top: 2px;
   flex-shrink: 0;
   accent-color: var(--accent);
+}
+
+/* ==========================================================================
+   Sign in / sign up split card with a sliding slanted panel.
+   Everything is scoped to .auth-split so reset-password.html is not affected.
+   Colours follow tagline.css: navy #14213D, cream #FFFBF3, coral #FF6B5B.
+   ========================================================================== */
+.auth-container.auth-split {
+  --slant: 32px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 1060px;
+  margin: 12px auto 24px;
+  padding: 0;
+}
+
+.auth-split .pane {
+  grid-row: 1;
+  align-self: center;
+  padding: 36px 44px;
+}
+.auth-split .pane-login { grid-column: 1; padding-right: 52px; }
+.auth-split .pane-signup { grid-column: 2; padding-left: 52px; }
+
+.auth-split h2 { margin: 0 0 6px; font-size: 30px; line-height: 1.1; }
+.auth-split h2:focus { outline: none; }
+.auth-split .sub { margin: 0 0 20px; font-size: 14px; color: var(--muted); }
+
+.auth-split .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.auth-split .field { margin-bottom: 14px; min-width: 0; }
+
+/* Inputs with a leading icon */
+.auth-split .control { position: relative; }
+.auth-split .control input { padding-left: 40px; font-size: 14px; text-overflow: ellipsis; }
+.auth-split .control input[type="password"],
+.auth-split .control input.revealed { padding-right: 48px; }
+.auth-split .lead {
+  position: absolute; left: 14px; top: 50%;
+  width: 17px; height: 17px; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none;
+}
+.auth-split .pw-toggle {
+  position: absolute; right: 4px; top: 4px; bottom: 4px;
+  width: 40px; min-height: 0; padding: 0;
+  display: grid; place-items: center;
+  background: transparent; color: var(--muted); border-radius: 10px;
+}
+.auth-split .pw-toggle:hover { background: var(--panel2); }
+.auth-split .eye { width: 18px; height: 18px; }
+.auth-split .eye .slash { display: none; }
+.auth-split .pw-toggle[aria-pressed="true"] .slash { display: inline; }
+
+/* Highlighted fields */
+.auth-split .field.has-error .control input { border-color: var(--red); background: #FBE3E0; }
+.auth-split .field.has-error .lead { color: var(--red); }
+.auth-split .field-error { margin: 0; font-size: 12px; font-weight: 700; color: var(--red); }
+
+/* Consent row: stop the general input rules stretching the checkbox */
+.auth-split .field .check-row input { min-height: 0; padding: 0; margin-top: 1px; }
+
+/* Campus and account type dropdowns, matched to the cream inputs */
+.auth-split .tg-picker .tg-picker-trigger,
+.auth-split .tg-picker .tg-picker-trigger.has-value,
+.auth-split .tg-picker .tg-picker-trigger:hover {
+  background: #FFFBF3; color: #14213D;
+  border: 2px solid #14213D; border-radius: 14px; font-size: 14px;
+}
+.auth-split .tg-picker.is-open .tg-picker-trigger,
+.auth-split .tg-picker .tg-picker-trigger:focus-visible { box-shadow: 0 0 0 4px #FF6B5B; }
+.auth-split .tg-picker .tg-picker-chevron { border-color: #14213D; }
+
+.auth-split .forgot { text-align: right; margin: -4px 0 14px; font-size: 13px; }
+.auth-split .forgot a { color: var(--accent); font-weight: 700; }
+.auth-split .check-row a { color: var(--accent); font-weight: 700; text-decoration: underline; }
+.auth-split .switch-line { margin: 14px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.auth-split .text-btn,
+.auth-split .text-btn:hover {
+  width: auto; min-height: 0; padding: 6px 2px;
+  background: transparent; color: var(--accent); border-radius: 0; font-size: 13px;
+}
+.auth-split .text-btn:hover { text-decoration: underline; }
+
+/* ---- The sliding panel ------------------------------------------------ */
+.auth-split .curtain {
+  position: absolute; inset: 0; z-index: 2;
+  background: #FF6B5B; border-radius: 22px; pointer-events: none;
+  clip-path: polygon(calc(50% - var(--slant)) 0, 100% 0, 100% 100%, calc(50% + var(--slant)) 100%);
+  transition: clip-path .32s cubic-bezier(.65, 0, .35, 1);
+}
+.auth-split[data-mode="signup"] .curtain {
+  clip-path: polygon(0 0, calc(50% - var(--slant)) 0, calc(50% + var(--slant)) 100%, 0 100%);
+}
+/* Halfway through a switch the panel covers the whole card, hiding the swap */
+.auth-split.sweeping .curtain { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+
+.auth-split .cover {
+  grid-row: 1; z-index: 3;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 18px;
+  padding: 44px 56px; color: #14213D;
+  transition: opacity .2s;
+}
+.auth-split .cover-signup { grid-column: 2; padding-left: 72px; }
+.auth-split .cover-login { grid-column: 1; padding-right: 72px; }
+.auth-split.sweeping .cover { opacity: 0; }
+.auth-split .cover h3 { margin: 0 0 8px; font-size: 40px; font-weight: 800; line-height: 1.05; }
+.auth-split .cover p { margin: 0; max-width: 300px; font-size: 16px; line-height: 1.5; font-weight: 500; }
+.auth-split .cover-btn {
+  width: auto; padding: 12px 24px;
+  background: #FFFBF3; color: #14213D; border: 2px solid #14213D;
+}
+.auth-split .cover-btn:hover { background: #14213D; color: #F4EDE0; }
+.auth-split .cover-bars {
+  width: 110px; height: 34px; margin-top: 18px;
+  background: repeating-linear-gradient(90deg, #14213D 0 3px, transparent 3px 5px, #14213D 5px 6px, transparent 6px 10px);
+}
+
+/* Only the active side is shown. The hidden one keeps its space, so the card never jumps. */
+.auth-split[data-mode="login"] .pane-signup,
+.auth-split[data-mode="login"] .cover-login,
+.auth-split[data-mode="signup"] .pane-login,
+.auth-split[data-mode="signup"] .cover-signup { visibility: hidden; }
+
+.auth-split[data-mode="login"] .pane-login,
+.auth-split[data-mode="signup"] .pane-signup { animation: authIn .35s ease; }
+
+@keyframes authIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 1040px) {
+  .auth-split .pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+/* ---- Phones: the panel becomes a slanted banner above the form -------- */
+@media (max-width: 850px) {
+  .auth-container.auth-split { display: flex; flex-direction: column; max-width: 460px; }
+  .auth-split .curtain { display: none; }
+  .auth-split .pane,
+  .auth-split .pane-login,
+  .auth-split .pane-signup { align-self: stretch; padding: 14px 22px 22px; }
+  .auth-split .cover,
+  .auth-split .cover-signup,
+  .auth-split .cover-login {
+    order: -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 18px 20px 30px; background: #FF6B5B; border-radius: 22px 22px 0 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), 0 100%);
+  }
+  .auth-split .cover h3 { font-size: 22px; margin-bottom: 2px; }
+  .auth-split .cover p { font-size: 13px; line-height: 1.35; }
+  .auth-split .cover-btn { flex-shrink: 0; padding: 10px 16px; }
+  .auth-split .cover-bars { display: none; }
+  .auth-split[data-mode="login"] .pane-signup,
+  .auth-split[data-mode="login"] .cover-login,
+  .auth-split[data-mode="signup"] .pane-login,
+  .auth-split[data-mode="signup"] .cover-signup { display: none; }
+  .auth-split h2 { font-size: 26px; }
+  /* 16px stops iPhones zooming in when a field is tapped */
+  .auth-split .control input,
+  .auth-split .tg-picker .tg-picker-trigger { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-split .curtain, .auth-split .cover { transition: none; }
+  .auth-split .pane { animation: none !important; }
 }
