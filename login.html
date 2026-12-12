@@ -43,11 +43,11 @@
       <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Sign in with your phone number or email.</p>
 
       <div class="field">
-        <label>Phone number or Email</label>
+        <label for="loginIdentifier">Phone number or Email</label>
         <input type="text" id="loginIdentifier" required placeholder="e.g. 08012345678 or Xanctus@gmail.com">
       </div>
       <div class="field">
-        <label>Password</label>
+        <label for="loginPassword">Password</label>
         <input type="password" id="loginPassword" required placeholder="••••••••">
       </div>
       <p style="text-align:right;margin:-4px 0 14px;font-size:13px"><a href="#" id="forgotLink">Forgot password?</a></p>
@@ -59,7 +59,7 @@
       <h2 style="margin:0 0 6px">Reset your password</h2>
       <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Enter the email on your account and we'll send you a link to choose a new password.</p>
       <div class="field">
-        <label>Email</label>
+        <label for="forgotEmail">Email</label>
         <input type="text" id="forgotEmail" required placeholder="you@example.com" autocomplete="email">
       </div>
       <button type="submit">Send reset link</button>
@@ -72,19 +72,19 @@
       <p style="color:var(--muted);font-size:13px;margin:0 0 20px">Join TagLine to discover events and passes.</p>
 
       <div class="field">
-        <label>Full Name</label>
+        <label for="signupName">Full Name</label>
         <input type="text" id="signupName" required placeholder="e.g. Chris XANCTUS">
       </div>
       <div class="field">
-        <label>Nickname</label>
+        <label for="signupNickname">Nickname</label>
         <input type="text" id="signupNickname" required placeholder="e.g. VibeMaster or Jay">
       </div>
       <div class="field">
-        <label>Phone Number</label>
+        <label for="signupPhone">Phone Number</label>
         <input type="tel" id="signupPhone" required placeholder="e.g. 08012345678">
       </div>
       <div class="field">
-        <label>Campus</label>
+        <label for="signupCampus">Campus</label>
         <select id="signupCampus" required data-picker>
          <option>SDU, Ozoro</option>
          <option>SDU, Orerokpe</option>
@@ -96,19 +96,25 @@
         </select>
       </div>
       <div class="field">
-        <label>Account Type</label>
+        <label for="signupRole">Account Type</label>
         <select id="signupRole" required data-picker>
           <option value="user">Regular User (Attendee)</option>
           <option value="organizer">Event Organizer (Host)</option>
         </select>
       </div>
       <div class="field">
-        <label>Email Address</label>
+        <label for="signupEmail">Email Address</label>
         <input type="email" id="signupEmail" placeholder="Xanctus@gmail.com">
       </div>
       <div class="field">
-        <label>Password</label>
+        <label for="signupPassword">Password</label>
         <input type="password" id="signupPassword" required minlength="6" placeholder="At least 6 characters">
+      </div>
+      <div class="field">
+        <label for="signupConsent" class="check-row">
+          <input type="checkbox" id="signupConsent" required>
+          <span>I agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</span>
+        </label>
       </div>
       <button type="submit">Create Account</button>
     </form>
