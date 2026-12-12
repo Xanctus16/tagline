@@ -241,7 +241,7 @@ button:hover,
 }
 
 .footer {
-  color: #7782a4;
+  color: #8d99bb;
   font-size: 12px;
   text-align: center;
   padding: 30px 0 10px;
@@ -402,4 +402,22 @@ button:hover,
     width: 100%;
     text-align: center;
   }
+}
+
+/* Consent checkbox on sign-up */
+.field .check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+.field .check-row input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
 }

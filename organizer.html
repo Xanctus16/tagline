@@ -49,11 +49,11 @@
 
         <form id="createEventForm">
           <div class="field">
-            <label>Event Name *</label>
+            <label for="eventName">Event Name *</label>
             <input type="text" id="eventName" required placeholder="e.g. SDU Rave Night or Gaming Finals">
           </div>
           <div class="field">
-            <label>Campus Location *</label>
+            <label for="eventCampus">Campus Location *</label>
             <select id="eventCampus" required data-picker>
               <option>SDU, Ozoro</option>
               <option>SDU, Orerokpe</option>
@@ -65,15 +65,15 @@
             </select>
           </div>
           <div class="field">
-            <label>Venue Description *</label>
+            <label for="eventVenue">Venue Description *</label>
             <input type="text" id="eventVenue" required placeholder="e.g. ETF Hall B or Student Center">
           </div>
           <div class="field">
-            <label>Event Date *</label>
+            <label for="eventDate">Event Date *</label>
             <input type="date" id="eventDate" required>
           </div>
           <div class="field">
-            <label>Category *</label>
+            <label for="eventCategory">Category *</label>
             <select id="eventCategory" required data-picker>
               <option>Music &amp; Nightlife</option>
               <option>Comedy</option>
@@ -102,13 +102,13 @@
           </div>
 
           <div class="field">
-            <label>Event Poster (Optional)</label>
+            <label for="eventPoster">Event Poster (Optional)</label>
             <input type="file" id="eventPoster" accept="image/jpeg,image/png,image/webp">
             <small>JPG, PNG or WebP, up to 5 MB.</small>
           </div>
 
           <div class="field">
-            <label>Description (Optional)</label>
+            <label for="eventDesc">Description (Optional)</label>
             <textarea id="eventDesc" rows="3" placeholder="Tell attendees about the vibe, dress code, or DJs..."></textarea>
           </div>
           <button type="submit" class="submit-btn">Publish Live Event 🚀</button>
