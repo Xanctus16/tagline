@@ -13,8 +13,8 @@ Deno.serve(async (req: Request) => {
   const token = typeof body.token === 'string' ? body.token : '';
   const password = typeof body.password === 'string' ? body.password : '';
 
-  if (password.length < 6 || password.length > 72) {
-    return json({ error: 'Password must be between 6 and 72 characters.' }, 400);
+  if (password.length < 8 || password.length > 72) {
+    return json({ error: 'Password must be between 8 and 72 characters.' }, 400);
   }
   if (token.length < 20 || token.length > 200) return json({ error: INVALID }, 400);
 
