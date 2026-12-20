@@ -288,7 +288,8 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
       organizer: user?.nickname || user?.name || 'Host',
       voting_enabled: votingEnabled,
       organizer_id: ownerId,
-      submitted_by: ownerId
+      submitted_by: ownerId,
+      status: 'pending'
     }
   ]).select('id').single();
 
