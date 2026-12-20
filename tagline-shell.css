@@ -56,7 +56,7 @@
 
 .tl-avatar {
   background: var(--accent, #ff7b36);
-  color: #20120b;
+  color: var(--on-accent, #20120b);
   border-color: transparent;
   font-weight: 800;
   font-size: 15px;
@@ -140,13 +140,13 @@ html.tl-on .tl-toolbar { gap: 6px; }
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #f6d77a 0%, #d4a84b 100%);
+  background: var(--accent, #d4a84b);
   border: 4px solid var(--bg, #0c1020);
-  box-shadow: 0 8px 20px rgba(212, 168, 75, 0.45);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent, #d4a84b) 42%, transparent);
 }
-.tl-tab.centre .tl-fab svg { stroke: #2a1d05; width: 24px; height: 24px; }
-.tl-tab.centre .tl-label { color: #d4a84b; }
-.tl-tab.centre.on .tl-label { color: #d4a84b; }
+.tl-tab.centre .tl-fab svg { stroke: var(--on-accent, #2a1d05); width: 24px; height: 24px; }
+.tl-tab.centre .tl-label { color: var(--accent-text, var(--accent, #d4a84b)); }
+.tl-tab.centre.on .tl-label { color: var(--accent-text, var(--accent, #d4a84b)); }
 
 /* Desktop: a floating bar, centred and narrower */
 @media (min-width: 901px) {
