@@ -852,3 +852,11 @@ button:hover,
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Request cancellation: centred under Scan and Export */
+.card-actions button[data-request-cancel] {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: auto;
+  min-width: 60%;
+}
