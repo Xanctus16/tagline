@@ -1,5 +1,7 @@
-// Public voting page. Shows contestants only: no vote counts are shown here.
-// Payment is not live yet, so the pay button stays disabled and nothing is written.
+// Public voting page. Voters must be signed in (they are sent to login.html first).
+// Free awards: one free vote per account for the whole event, cast through the cast_free_vote function.
+// Paid awards: shown with their price; voting opens when payments are live, so the button stays disabled.
+// No vote counts are shown on this page.
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -9,12 +11,12 @@ const eventId = new URLSearchParams(location.search).get('event');
 const $ = id => document.getElementById(id);
 const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-const normAward = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-let contestants = [];
-let activeAward = null;
-let selected = null;
-let voteCount = 1;
+let awards = [];          // { id, name, campus, price_ngn, contestants: [] }
+let contestants = [];     // flat list
+let activeAward = null;   // award id or null for "All"
+let selectedId = null;
+let myFreeContestantId = null;
 
 function setStatus(text, isError) {
   const el = $('vtStatus');
@@ -23,44 +25,89 @@ function setStatus(text, isError) {
   el.hidden = !text;
 }
 
-function renderTabs(awards) {
+function renderTabs() {
   const tabs = $('vtTabs');
   tabs.hidden = awards.length < 2;
-  tabs.innerHTML = [['All', null], ...awards.map(a => [a.label, a.key])]
-    .map(([label, key]) => `<button type="button" class="vt-tab ${activeAward === key ? 'on' : ''}" data-key="${esc(key ?? '')}">${esc(label)}</button>`)
+  tabs.innerHTML = [`<button type="button" class="vt-tab ${activeAward === null ? 'on' : ''}" data-award="">All</button>`]
+    .concat(awards.map(a => `<button type="button" class="vt-tab ${activeAward === a.id ? 'on' : ''}" data-award="${esc(a.id)}">${esc(a.name)}</button>`))
     .join('');
 }
 
 function renderCards() {
-  const list = activeAward ? contestants.filter(c => normAward(c.award) === activeAward) : contestants;
+  const list = activeAward ? contestants.filter(c => c.award_id === activeAward) : contestants;
   $('vtGrid').innerHTML = list.map(c => {
+    const award = awards.find(a => a.id === c.award_id);
+    const isFree = award && award.price_ngn == null;
     const { data: img } = supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(c.photo_path);
+    const mine = myFreeContestantId === c.id;
     return `
-      <button type="button" class="vt-card ${selected?.id === c.id ? 'on' : ''}" data-id="${esc(c.id)}">
+      <button type="button" class="vt-card ${selectedId === c.id ? 'on' : ''} ${mine ? 'mine' : ''}" data-id="${esc(c.id)}">
         <img src="${esc(img.publicUrl)}" alt="${esc(c.name)}" loading="lazy">
         <div class="vt-body">
           <div class="vt-name">${esc(c.name)}</div>
-          <div class="vt-meta">${esc(c.award)}${c.campus ? ' · ' + esc(c.campus) : ''}</div>
-          <div class="vt-price">${naira(c.price_ngn)} per vote</div>
+          <div class="vt-meta">${esc(award?.name || '')}${award?.campus ? ' · ' + esc(award.campus) : ''}</div>
+          <span class="vt-tag ${isFree ? 'free' : ''}">${isFree ? 'Free vote' : naira(award.price_ngn) + ' per vote'}</span>
+          ${mine ? '<div class="vt-mine">✓ Your free vote</div>' : ''}
         </div>
       </button>`;
   }).join('');
 }
 
-function selectContestant(id) {
-  selected = contestants.find(c => c.id === id) || null;
-  voteCount = 1;
-  $('vtPanel').hidden = !selected;
-  if (selected) {
-    $('vtPickTitle').textContent = 'Your vote: ' + selected.name;
+function renderPanel() {
+  const panel = $('vtPanel');
+  const c = contestants.find(x => x.id === selectedId);
+  if (!c) { panel.hidden = true; return; }
+  const award = awards.find(a => a.id === c.award_id);
+  const isFree = award.price_ngn == null;
+  const btn = $('vtPay');
+
+  panel.hidden = false;
+  $('vtPickTitle').textContent = c.name + ' · ' + award.name;
+  $('vtPriceLabel').textContent = isFree ? 'Vote' : 'Price per vote';
+  $('vtPriceValue').textContent = isFree ? 'Free' : naira(award.price_ngn);
+
+  if (!isFree) {
+    $('vtNote').textContent = 'Paid voting opens once payments are live. Votes are non-refundable.';
+    btn.textContent = 'Paid voting not open yet';
+    btn.disabled = true;
+  } else if (myFreeContestantId) {
+    const usedOn = contestants.find(x => x.id === myFreeContestantId);
+    $('vtNote').textContent = `You have used your free vote${usedOn ? ' on ' + usedOn.name : ''}. Each account gets one free vote for this event.`;
+    btn.textContent = myFreeContestantId === c.id ? 'Your vote' : 'Vote used';
+    btn.disabled = true;
+  } else {
+    $('vtNote').textContent = 'One free vote per account for this event. You can\u2019t change it after voting.';
+    btn.textContent = 'Vote for free';
+    btn.disabled = false;
   }
-  syncCounts();
-  renderCards();
 }
 
-function syncCounts() {
-  document.querySelectorAll('#vtCounts button').forEach(b => b.classList.toggle('on', Number(b.dataset.n) === voteCount));
-  $('vtTotal').textContent = selected ? naira(selected.price_ngn * voteCount) : '₦0';
+async function castFreeVote() {
+  const c = contestants.find(x => x.id === selectedId);
+  if (!c) return;
+  const btn = $('vtPay');
+  const statusEl = $('vtPanelStatus');
+  btn.disabled = true;
+  statusEl.textContent = 'Recording your vote…';
+  const { error } = await supabaseClient.rpc('cast_free_vote', { p_contestant: c.id });
+  if (error) {
+    statusEl.textContent = error.message;
+    statusEl.classList.add('err');
+    await refreshMyVote();
+    renderCards();
+    renderPanel();
+    return;
+  }
+  statusEl.textContent = `Thanks. Your free vote for ${c.name} is recorded.`;
+  statusEl.classList.remove('err');
+  await refreshMyVote();
+  renderCards();
+  renderPanel();
+}
+
+async function refreshMyVote() {
+  const { data, error } = await supabaseClient.rpc('my_free_vote', { p_event: eventId });
+  if (!error) myFreeContestantId = data || null;
 }
 
 async function init() {
@@ -68,6 +115,14 @@ async function init() {
     setStatus('No event selected.', true);
     return;
   }
+
+  // Voters need an account. Send anyone who is not signed in to the login page.
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  if (!sessionData?.session) {
+    location.href = 'login.html';
+    return;
+  }
+
   const { data: ev, error: evErr } = await supabaseClient
     .from('events')
     .select('id, name, campus_name, campus, status, category, voting_enabled')
@@ -82,9 +137,14 @@ async function init() {
   $('vtTitle').textContent = ev.name;
   $('vtSub').textContent = [ev.campus_name || ev.campus, 'Votes are non-refundable'].filter(Boolean).join(' · ');
 
+  const { data: awardRows } = await supabaseClient
+    .from('awards')
+    .select('id, name, campus, price_ngn')
+    .eq('event_id', ev.id)
+    .order('created_at', { ascending: true });
   const { data: rows, error } = await supabaseClient
     .from('contestants')
-    .select('id, award, name, campus, photo_path, price_ngn')
+    .select('id, award_id, name, photo_path')
     .eq('event_id', ev.id)
     .order('created_at', { ascending: true });
 
@@ -97,26 +157,33 @@ async function init() {
     return;
   }
 
+  awards = awardRows || [];
   contestants = rows;
-  const awards = new Map();
-  rows.forEach(r => { const k = normAward(r.award); if (!awards.has(k)) awards.set(k, { key: k, label: r.award }); });
-  renderTabs([...awards.values()]);
+  await refreshMyVote();
   setStatus('');
+  renderTabs();
   renderCards();
 }
 
 document.addEventListener('click', e => {
   const tab = e.target.closest('.vt-tab');
   if (tab) {
-    activeAward = tab.dataset.key || null;
-    renderTabs([...new Map(contestants.map(c => [normAward(c.award), { key: normAward(c.award), label: c.award }])).values()]);
+    activeAward = tab.dataset.award || null;
+    renderTabs();
     renderCards();
     return;
   }
   const card = e.target.closest('.vt-card');
-  if (card) { selectContestant(card.dataset.id); return; }
-  const count = e.target.closest('#vtCounts button');
-  if (count) { voteCount = Number(count.dataset.n); syncCounts(); }
+  if (card) {
+    selectedId = card.dataset.id;
+    $('vtPanelStatus').textContent = '';
+    renderCards();
+    renderPanel();
+    return;
+  }
+  if (e.target.closest('#vtPay') && !e.target.closest('#vtPay').disabled) {
+    castFreeVote();
+  }
 });
 
 init();

@@ -20,24 +20,30 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="./tagline-shell.css">
 <style>
-  .ct-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
-  .ct-chips label{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--line,#2a3354);background:var(--panel2,#1c2440);cursor:pointer;font-size:14px}
-  .ct-chips input{accent-color:var(--accent,#FF7B36)}
-  .ct-note{font-size:12px;color:var(--muted,#9aa4c7);margin:6px 0 12px}
-  .ct-list{display:grid;gap:10px;margin-top:10px}
-  .ct-item{display:flex;gap:12px;align-items:center;background:var(--panel2,#1c2440);border-radius:12px;padding:10px}
-  .ct-item img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:var(--line,#2a3354)}
-  .ct-meta{flex:1;min-width:0}
-  .ct-name{font-weight:700}
-  .ct-sub{font-size:13px;color:var(--muted,#9aa4c7)}
-  .ct-price{font-size:13px;white-space:nowrap}
-  .ct-totals{font-size:13px;margin-top:4px}
-  .ct-group{margin-top:18px}
-  .ct-group h3{margin:0 0 6px;font-size:16px}
-  .ct-empty{color:var(--muted,#9aa4c7);font-size:14px}
+  .ct-section{margin-top:14px}
+  .ct-section h2{font-size:16px;margin:0 0 6px}
+  .ct-hint{font-size:12px;color:var(--muted,#9aa4c7);margin:0 0 10px;line-height:1.5}
   .ct-status{margin-top:10px;font-size:14px}
   .ct-status.err{color:#ff8a7a}
   .ct-back{display:inline-block;margin-bottom:10px;color:var(--muted,#9aa4c7);text-decoration:none;font-size:14px}
+  .ct-staged{display:grid;gap:8px;margin:10px 0}
+  .ct-row{display:flex;gap:10px;align-items:center;background:var(--panel2,#1c2440);border-radius:12px;padding:8px}
+  .ct-row img,.ct-row .ct-ph{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--line,#2a3354)}
+  .ct-row .ct-nm{flex:1;min-width:0;font-size:14px;font-weight:600}
+  .ct-row button{padding:6px 10px;border-radius:8px;border:1px solid var(--line,#2a3354);background:transparent;color:var(--text,#f4f6ff);font-size:12px}
+  .ct-add{width:100%;padding:10px;border-radius:12px;border:1px dashed var(--muted,#9aa4c7);background:transparent;color:var(--text,#f4f6ff);font-size:14px}
+  .ct-price{background:var(--panel2,#1c2440);border-radius:12px;padding:12px;margin-top:14px}
+  .ct-price .ct-hint{margin:6px 0 0}
+  .ct-award{background:var(--panel2,#1c2440);border-radius:12px;padding:12px;margin-bottom:10px}
+  .ct-award-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .ct-award-name{font-weight:700;font-size:15px}
+  .ct-sub{font-size:12px;color:var(--muted,#9aa4c7);margin-top:2px}
+  .ct-tag{font-size:12px;padding:4px 8px;border-radius:8px;background:var(--line,#2a3354);white-space:nowrap}
+  .ct-tag.free{background:var(--accent,#FF7B36);color:var(--on-accent,#14213D);font-weight:700}
+  .ct-names{font-size:13px;margin-top:8px;color:var(--muted,#9aa4c7)}
+  .ct-totals{font-size:12px;margin-top:6px}
+  .ct-more{width:100%;padding:12px;border-radius:12px;border:1px solid var(--accent,#FF7B36);background:transparent;color:var(--accent,#FF7B36);font-weight:700;margin-top:6px}
+  .ct-hidden{display:none !important}
 </style>
 </head>
 <body>
@@ -66,45 +72,55 @@
         <div class="vibe-tagline">Find your people. Catch your vibe.</div>
       </header>
 
+
       <div class="form-box" data-organizer-tool>
         <a class="ct-back" href="organizer_dashboard.html">← Back to dashboard</a>
         <h2 id="ctTitle">Manage contestants</h2>
         <div class="ct-status" id="ctEventStatus">Loading event…</div>
 
-        <form id="contestantForm" novalidate hidden>
-          <div class="field">
-            <label for="ctAward">Award</label>
-            <input id="ctAward" list="ctAwardList" maxlength="80" placeholder="e.g. Mr. SDU, Miss Theta States, Best Dancer" required>
-            <datalist id="ctAwardList"></datalist>
-          </div>
-          <div class="field">
-            <label for="ctName">Contestant name</label>
-            <input id="ctName" maxlength="80" placeholder="e.g. Amaka Obi" required>
-          </div>
-          <div class="field">
-            <label for="ctCampus">Campus (optional)</label>
-            <input id="ctCampus" maxlength="80" placeholder="e.g. SDU Ozoro">
-          </div>
-          <div class="field">
-            <label for="ctPhoto">Photo</label>
-            <input id="ctPhoto" type="file" accept="image/jpeg,image/png,image/webp" required>
-            <small class="ct-note">JPEG, PNG or WebP, up to 3 MB. It is resized before upload.</small>
-          </div>
-          <div class="field">
-            <label>Price per vote</label>
-            <div class="ct-chips" role="radiogroup" aria-label="Price per vote">
-              <label><input type="radio" name="ctPriceChoice" value="100" checked> ₦100</label>
-              <label><input type="radio" name="ctPriceChoice" value="200"> ₦200</label>
-              <label><input type="radio" name="ctPriceChoice" value="custom"> Custom</label>
-            </div>
-            <input id="ctCustomPrice" type="number" min="100" max="5000" step="50" placeholder="Custom amount in ₦ (100–5,000)" hidden>
-            <small class="ct-note">The price is locked once you submit. Ask the admin to change it.</small>
-          </div>
-          <button type="submit" class="submit-btn" id="ctSubmit">Submit contestant</button>
-          <div class="ct-status" id="ctFormStatus" role="status"></div>
-        </form>
+        <section class="ct-section" id="ctAwardsSection" hidden>
+          <h2>Awards</h2>
+          <div id="ctAwardList"></div>
+          <button type="button" class="ct-more" id="ctShowAll" hidden></button>
+          <button type="button" class="ct-add" id="ctAddAward" style="margin-top:10px">+ Add more awards</button>
+        </section>
 
-        <div id="ctGroups"></div>
+        <form id="awardForm" class="ct-section" novalidate hidden>
+          <h2>New award</h2>
+          <p class="ct-hint">Name the award, add its contestants, then set the price at the bottom. Leave the price blank for free voting.</p>
+          <div class="field">
+            <label for="awName">Award name</label>
+            <input id="awName" maxlength="80" placeholder="e.g. Mr. SDU, Miss Theta States, Best Dancer">
+          </div>
+          <div class="field">
+            <label for="awCampus">Campus (optional)</label>
+            <input id="awCampus" maxlength="80" placeholder="e.g. SDU Ozoro">
+          </div>
+
+          <div class="field">
+            <label>Contestants</label>
+            <div class="ct-staged" id="ctStaged"></div>
+            <div class="field">
+              <label for="ctName">Contestant name</label>
+              <input id="ctName" maxlength="80" placeholder="e.g. Amaka Obi">
+            </div>
+            <div class="field">
+              <label for="ctPhoto">Photo</label>
+              <input id="ctPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+              <small class="ct-hint">JPEG, PNG or WebP, up to 3 MB. Resized before upload.</small>
+            </div>
+            <button type="button" class="ct-add" id="ctAddStaged">+ Add contestant</button>
+          </div>
+
+          <div class="ct-price">
+            <label for="awPrice" style="margin-top:0">Amount per vote (₦)</label>
+            <input id="awPrice" inputmode="numeric" placeholder="Leave blank for free voting">
+            <p class="ct-hint">Blank means free voting: one free vote per account for the whole event. An amount (₦100 to ₦5,000) means every vote for this award is paid. The price is locked once saved.</p>
+          </div>
+
+          <button type="submit" class="submit-btn" id="awSave">Save award</button>
+          <div class="ct-status" id="awStatus" role="status"></div>
+        </form>
       </div>
 
       <div class="footer">Tag Line • Seamless Access</div>

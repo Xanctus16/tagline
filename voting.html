@@ -14,7 +14,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  [hidden]{display:none !important}
   body{margin:0;padding:16px;font-family:'DM Sans',system-ui,sans-serif;background:var(--bg,#0c1020);color:var(--text,#f4f6ff)}
   .vt-wrap{max-width:720px;margin:0 auto}
   .vt-head h1{font-size:22px;margin:0 0 4px}
@@ -39,7 +38,13 @@
   .vt-chips button.on{background:var(--accent,#FF7B36);color:var(--on-accent,#14213D);border-color:var(--accent,#FF7B36)}
   .vt-sum{display:flex;justify-content:space-between;font-size:15px;margin:6px 0 10px}
   .vt-note{font-size:12px;color:var(--muted,#9aa4c7);margin-bottom:10px;line-height:1.5}
-  .vt-pay{width:100%;padding:12px;border:0;border-radius:12px;background:var(--accent,#FF7B36);color:var(--on-accent,#14213D);font-weight:700;font-size:15px;opacity:.5;cursor:not-allowed}
+  .vt-pay{width:100%;padding:12px;border:0;border-radius:12px;background:var(--accent,#FF7B36);color:var(--on-accent,#14213D);font-weight:700;font-size:15px}
+  .vt-pay[disabled]{opacity:.5;cursor:not-allowed}
+  .vt-card.mine{outline:2px solid var(--accent,#FF7B36)}
+  .vt-mine{font-size:12px;color:var(--accent,#FF7B36);margin-top:4px;font-weight:700}
+  .vt-tag{display:inline-block;font-size:12px;padding:4px 8px;border-radius:8px;background:var(--line,#2a3354);margin-top:6px}
+  .vt-tag.free{background:var(--accent,#FF7B36);color:var(--on-accent,#14213D);font-weight:700}
+  [hidden]{display:none !important}
   @media (max-width:520px){.vt-grid{gap:10px}}
 </style>
 </head>
@@ -55,16 +60,11 @@
 
   <section class="vt-panel" id="vtPanel" hidden>
     <h2 id="vtPickTitle">Choose a contestant</h2>
-    <div class="vt-chips" id="vtCounts">
-      <button type="button" data-n="1" class="on">1 vote</button>
-      <button type="button" data-n="5">5 votes</button>
-      <button type="button" data-n="10">10 votes</button>
-    </div>
-    <div class="vt-sum"><span>Total</span><strong id="vtTotal">₦0</strong></div>
-    <div class="vt-note">Once you vote, you are voted. There are no refunds. Voting opens once payments are live for this event.</div>
-    <button type="button" class="vt-pay" id="vtPay" disabled>Pay and vote</button>
+    <div class="vt-sum"><span id="vtPriceLabel"></span><strong id="vtPriceValue"></strong></div>
+    <div class="vt-note" id="vtNote"></div>
+    <button type="button" class="vt-pay" id="vtPay" disabled>Vote</button>
+    <div class="vt-status" id="vtPanelStatus" role="status"></div>
   </section>
-  <div class="vt-status" id="vtFooter"></div>
 </div>
 
 <script src="./voting.js"></script>

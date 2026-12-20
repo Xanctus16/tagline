@@ -1,5 +1,5 @@
-// Manage contestants for a pageantry event with e-voting on.
-// Vote counts and income are shown only to the event owner and the admin (enforced by RLS on the votes table).
+// Manage awards and contestants for a pageantry event with e-voting on.
+// Price is set per award (blank = free voting). Vote counts and income are visible only to the event owner and admin (RLS).
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -9,22 +9,25 @@ const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 const MAX_SIDE_PX = 1000;
 const MIN_PRICE = 100;
 const MAX_PRICE = 5000;
+const SHOW_FIRST = 3;
 
-const params = new URLSearchParams(location.search);
-const eventId = params.get('event');
+const eventId = new URLSearchParams(location.search).get('event');
+const $ = id => document.getElementById(id);
 
 function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG');
-const normAward = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 function setStatus(el, text, isError) {
   el.textContent = text || '';
   el.classList.toggle('err', !!isError);
 }
+
+let ev = null;
+let awards = [];          // saved awards, with contestants and totals
+let showAll = false;
+let staged = [];          // contestants added to the award being drafted: { name, file, previewUrl }
 
 // Shrink the photo in the browser so most uploads are well under the 3 MB limit.
 function shrinkImage(file) {
@@ -48,174 +51,237 @@ function shrinkImage(file) {
   });
 }
 
-function selectedPrice() {
-  const choice = document.querySelector('input[name="ctPriceChoice"]:checked')?.value;
-  if (choice === 'custom') {
-    return Number(document.getElementById('ctCustomPrice').value);
-  }
-  return Number(choice);
-}
-
 async function loadEvent() {
-  const statusEl = document.getElementById('ctEventStatus');
+  const statusEl = $('ctEventStatus');
   if (!eventId) {
     setStatus(statusEl, 'No event selected. Go back to your dashboard and tap Manage contestants.', true);
-    return null;
+    return false;
   }
-  const { data: ev, error } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from('events')
     .select('id, name, category, voting_enabled, status')
     .eq('id', eventId)
     .maybeSingle();
-
-  if (error || !ev) {
+  if (error || !data) {
     setStatus(statusEl, 'This event could not be found, or it is not yours.', true);
-    return null;
+    return false;
   }
-  if (ev.category !== 'Pageantry & Festival' || !ev.voting_enabled) {
+  if (data.category !== 'Pageantry & Festival' || !data.voting_enabled) {
     setStatus(statusEl, 'Contestants are only set up for Pageantry & Festival events with e-voting turned on.', true);
-    return null;
+    return false;
   }
-  document.getElementById('ctTitle').textContent = ev.name + ' — contestants';
+  ev = data;
+  $('ctTitle').textContent = ev.name + ' — awards';
   setStatus(statusEl, '');
-  document.getElementById('contestantForm').hidden = false;
-  return ev;
+  $('ctAwardsSection').hidden = false;
+  return true;
 }
 
-async function loadContestants(ev) {
-  const groupsEl = document.getElementById('ctGroups');
-  const { data: rows, error } = await supabaseClient
+async function loadAwards() {
+  const { data: awardRows, error } = await supabaseClient
+    .from('awards')
+    .select('id, name, campus, price_ngn, created_at')
+    .eq('event_id', ev.id)
+    .order('created_at', { ascending: true });
+  if (error) {
+    $('ctAwardList').innerHTML = `<div class="ct-hint">Could not load awards: ${esc(error.message)}</div>`;
+    return;
+  }
+
+  const { data: contestantRows } = await supabaseClient
     .from('contestants')
-    .select('id, award, name, campus, photo_path, price_ngn, created_at')
+    .select('id, award_id, name, photo_path')
     .eq('event_id', ev.id)
     .order('created_at', { ascending: true });
 
-  if (error) {
-    groupsEl.innerHTML = `<div class="ct-empty">Could not load contestants: ${esc(error.message)}</div>`;
-    return;
-  }
-
-  // Vote totals: RLS returns rows only to the event owner or admin. Everyone else gets none.
-  const { data: votes } = await supabaseClient
+  // Totals: RLS returns vote rows only to the event owner or admin.
+  const { data: voteRows } = await supabaseClient
     .from('votes')
-    .select('contestant_id, votes_count, amount_ngn, status')
+    .select('award_id, votes_count, amount_ngn, status')
     .eq('event_id', ev.id);
+
   const totals = {};
-  (votes || []).forEach(v => {
-    if (v.status !== 'paid') return;
-    const t = totals[v.contestant_id] || (totals[v.contestant_id] = { votes: 0, amount: 0 });
+  (voteRows || []).forEach(v => {
+    const t = totals[v.award_id] || (totals[v.award_id] = { votes: 0, income: 0 });
     t.votes += v.votes_count;
-    t.amount += v.amount_ngn;
+    if (v.status === 'paid') t.income += v.amount_ngn;
   });
 
-  // Suggest award names already used for this event.
-  const awardList = document.getElementById('ctAwardList');
-  const seen = new Map();
-  (rows || []).forEach(r => { const k = normAward(r.award); if (!seen.has(k)) seen.set(k, r.award); });
-  awardList.innerHTML = [...seen.values()].map(a => `<option value="${esc(a)}"></option>`).join('');
-
-  if (!rows || rows.length === 0) {
-    groupsEl.innerHTML = '<div class="ct-empty">No contestants yet. Add the first one above.</div>';
-    return;
-  }
-
-  // Group by award, ignoring case and extra spaces. Show the first spelling used.
-  const groups = new Map();
-  rows.forEach(r => {
-    const k = normAward(r.award);
-    if (!groups.has(k)) groups.set(k, { label: r.award, items: [] });
-    groups.get(k).items.push(r);
-  });
-
-  groupsEl.innerHTML = [...groups.values()].map(g => `
-    <section class="ct-group">
-      <h3>${esc(g.label)}</h3>
-      <div class="ct-list">
-        ${g.items.map(c => {
-          const { data: img } = supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(c.photo_path);
-          const t = totals[c.id] || { votes: 0, amount: 0 };
-          return `
-            <div class="ct-item">
-              <img src="${esc(img.publicUrl)}" alt="${esc(c.name)}" loading="lazy">
-              <div class="ct-meta">
-                <div class="ct-name">${esc(c.name)}</div>
-                <div class="ct-sub">${c.campus ? esc(c.campus) : 'No campus given'}</div>
-                <div class="ct-totals">Votes: <strong>${t.votes}</strong> · Income: <strong>${naira(t.amount)}</strong></div>
-              </div>
-              <div class="ct-price">${naira(c.price_ngn)} / vote</div>
-            </div>`;
-        }).join('')}
-      </div>
-    </section>`).join('');
+  awards = (awardRows || []).map(a => ({
+    ...a,
+    contestants: (contestantRows || []).filter(c => c.award_id === a.id),
+    totals: totals[a.id] || { votes: 0, income: 0 }
+  }));
+  renderAwards();
+  // With no awards yet, show the form straight away.
+  if (awards.length === 0) showForm(true);
 }
 
-async function submitContestant(ev, event) {
-  event.preventDefault();
-  const statusEl = document.getElementById('ctFormStatus');
-  const btn = document.getElementById('ctSubmit');
-  const award = document.getElementById('ctAward').value.trim().replace(/\s+/g, ' ');
-  const name = document.getElementById('ctName').value.trim();
-  const campus = document.getElementById('ctCampus').value.trim();
-  const file = document.getElementById('ctPhoto').files[0];
-  const price = selectedPrice();
+function awardCard(a) {
+  const isFree = a.price_ngn == null;
+  const names = a.contestants.map(c => esc(c.name)).join(', ') || 'No contestants yet';
+  return `
+    <div class="ct-award">
+      <div class="ct-award-top">
+        <div>
+          <div class="ct-award-name">${esc(a.name)}</div>
+          <div class="ct-sub">${a.campus ? esc(a.campus) + ' · ' : ''}${a.contestants.length} contestant${a.contestants.length === 1 ? '' : 's'}</div>
+        </div>
+        <span class="ct-tag ${isFree ? 'free' : ''}">${isFree ? 'Free vote' : naira(a.price_ngn) + ' per vote'}</span>
+      </div>
+      <div class="ct-names">${names}</div>
+      <div class="ct-totals">Votes: <strong>${a.totals.votes}</strong> · Income: <strong>${naira(a.totals.income)}</strong></div>
+    </div>`;
+}
 
-  if (award.length < 2) return setStatus(statusEl, 'Type the award name, e.g. Mr. SDU.', true);
-  if (name.length < 2) return setStatus(statusEl, 'Type the contestant name.', true);
-  if (!file) return setStatus(statusEl, 'Choose a photo.', true);
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return setStatus(statusEl, 'Photo must be JPEG, PNG or WebP.', true);
-  if (file.size > MAX_PHOTO_BYTES) return setStatus(statusEl, 'Photo is larger than 3 MB. Choose a smaller one.', true);
-  if (!Number.isInteger(price) || price < MIN_PRICE || price > MAX_PRICE) {
-    return setStatus(statusEl, `Price must be a whole amount between ₦${MIN_PRICE} and ₦${MAX_PRICE.toLocaleString('en-NG')}.`, true);
+function renderAwards() {
+  const list = $('ctAwardList');
+  if (awards.length === 0) {
+    list.innerHTML = '<div class="ct-hint">No awards yet. Add the first one below.</div>';
+  } else {
+    const shown = showAll ? awards : awards.slice(0, SHOW_FIRST);
+    list.innerHTML = shown.map(awardCard).join('');
   }
+  const more = $('ctShowAll');
+  if (awards.length > SHOW_FIRST) {
+    more.hidden = false;
+    more.textContent = showAll ? 'Show fewer awards' : `Show all ${awards.length} awards`;
+  } else {
+    more.hidden = true;
+  }
+}
+
+function showForm(on) {
+  $('awardForm').hidden = !on;
+  $('ctAddAward').hidden = on;
+  if (on) renderStaged();
+}
+
+function renderStaged() {
+  const box = $('ctStaged');
+  if (staged.length === 0) {
+    box.innerHTML = '<div class="ct-hint">No contestants added to this award yet.</div>';
+    return;
+  }
+  box.innerHTML = staged.map((c, i) => `
+    <div class="ct-row">
+      <img src="${esc(c.previewUrl)}" alt="">
+      <div class="ct-nm">${esc(c.name)}</div>
+      <button type="button" data-remove="${i}">Remove</button>
+    </div>`).join('');
+}
+
+function addStaged() {
+  const status = $('awStatus');
+  const name = $('ctName').value.trim();
+  const file = $('ctPhoto').files[0];
+  if (name.length < 2) return setStatus(status, 'Type the contestant name.', true);
+  if (!file) return setStatus(status, 'Choose a photo for this contestant.', true);
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return setStatus(status, 'Photo must be JPEG, PNG or WebP.', true);
+  if (file.size > MAX_PHOTO_BYTES) return setStatus(status, 'Photo is larger than 3 MB. Choose a smaller one.', true);
+
+  staged.push({ name, file, previewUrl: URL.createObjectURL(file) });
+  $('ctName').value = '';
+  $('ctPhoto').value = '';
+  setStatus(status, '');
+  renderStaged();
+}
+
+function readPrice() {
+  const raw = $('awPrice').value.trim();
+  if (raw === '') return { ok: true, price: null };           // blank = free voting
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < MIN_PRICE || n > MAX_PRICE) {
+    return { ok: false, message: `Price must be a whole amount between ₦${MIN_PRICE} and ₦${MAX_PRICE.toLocaleString('en-NG')}, or blank for free voting.` };
+  }
+  return { ok: true, price: n };
+}
+
+async function saveAward(event) {
+  event.preventDefault();
+  const status = $('awStatus');
+  const btn = $('awSave');
+  const name = $('awName').value.trim().replace(/\s+/g, ' ');
+  const campus = $('awCampus').value.trim();
+
+  if (name.length < 2) return setStatus(status, 'Type the award name, e.g. Mr. SDU.', true);
+  if (staged.length === 0) return setStatus(status, 'Add at least one contestant to this award.', true);
+  const price = readPrice();
+  if (!price.ok) return setStatus(status, price.message, true);
 
   btn.disabled = true;
-  setStatus(statusEl, 'Uploading…');
+  setStatus(status, 'Saving award…');
   try {
     const { data: authData } = await supabaseClient.auth.getUser();
     const uid = authData?.user?.id;
     if (!uid) throw new Error('Please sign in again.');
 
-    const blob = await shrinkImage(file);
-    const path = `${uid}/${crypto.randomUUID()}.jpg`;
-    const { error: upErr } = await supabaseClient.storage.from(PHOTO_BUCKET)
-      .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '3600' });
-    if (upErr) throw new Error('Photo upload failed: ' + upErr.message);
-
-    const { error: insErr } = await supabaseClient.from('contestants').insert([{
-      event_id: ev.id,
-      award,
-      name,
-      campus: campus || null,
-      photo_path: path,
-      price_ngn: price,
-      created_by: uid
-    }]);
-    if (insErr) {
-      await supabaseClient.storage.from(PHOTO_BUCKET).remove([path]);
-      throw new Error('Could not save the contestant: ' + insErr.message);
+    const { data: award, error: awErr } = await supabaseClient
+      .from('awards')
+      .insert([{ event_id: ev.id, name, campus: campus || null, price_ngn: price.price, created_by: uid }])
+      .select('id')
+      .single();
+    if (awErr) {
+      const dup = /duplicate|unique/i.test(awErr.message);
+      throw new Error(dup ? `An award called "${name}" already exists for this event.` : 'Could not save the award: ' + awErr.message);
     }
 
-    document.getElementById('contestantForm').reset();
-    document.getElementById('ctCustomPrice').hidden = true;
-    setStatus(statusEl, `${name} added to ${award}.`);
-    await loadContestants(ev);
+    const failed = [];
+    for (let i = 0; i < staged.length; i++) {
+      const c = staged[i];
+      setStatus(status, `Saving contestant ${i + 1} of ${staged.length}…`);
+      try {
+        const blob = await shrinkImage(c.file);
+        const path = `${uid}/${crypto.randomUUID()}.jpg`;
+        const { error: upErr } = await supabaseClient.storage.from(PHOTO_BUCKET)
+          .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '3600' });
+        if (upErr) throw new Error(upErr.message);
+        const { error: insErr } = await supabaseClient.from('contestants').insert([{
+          award_id: award.id, event_id: ev.id, name: c.name, photo_path: path, created_by: uid
+        }]);
+        if (insErr) {
+          await supabaseClient.storage.from(PHOTO_BUCKET).remove([path]);
+          throw new Error(insErr.message);
+        }
+      } catch (err) {
+        failed.push(`${c.name} (${err.message})`);
+      }
+    }
+
+    staged.forEach(c => URL.revokeObjectURL(c.previewUrl));
+    staged = [];
+    $('awardForm').reset();
+    showForm(false);
+    await loadAwards();
+
+    if (failed.length) {
+      setStatus(status, `Award saved, but these contestants were not added: ${failed.join('; ')}. Add them again.`, true);
+      showForm(true);
+    } else {
+      setStatus(status, `${name} saved.`);
+    }
   } catch (err) {
-    setStatus(statusEl, err.message || 'Something went wrong.', true);
+    setStatus(status, err.message || 'Something went wrong.', true);
   } finally {
     btn.disabled = false;
   }
 }
 
 (async function init() {
-  const ev = await loadEvent();
-  if (!ev) return;
+  const ok = await loadEvent();
+  if (!ok) return;
 
-  document.querySelectorAll('input[name="ctPriceChoice"]').forEach(r => {
-    r.addEventListener('change', () => {
-      const custom = document.querySelector('input[name="ctPriceChoice"]:checked')?.value === 'custom';
-      document.getElementById('ctCustomPrice').hidden = !custom;
-    });
+  $('ctAddStaged').addEventListener('click', addStaged);
+  $('ctStaged').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-remove]');
+    if (!btn) return;
+    const i = Number(btn.dataset.remove);
+    URL.revokeObjectURL(staged[i].previewUrl);
+    staged.splice(i, 1);
+    renderStaged();
   });
-  document.getElementById('contestantForm').addEventListener('submit', e => submitContestant(ev, e));
-  await loadContestants(ev);
+  $('awardForm').addEventListener('submit', saveAward);
+  $('ctAddAward').addEventListener('click', () => { showForm(true); setStatus($('awStatus'), ''); });
+  $('ctShowAll').addEventListener('click', () => { showAll = !showAll; renderAwards(); });
+  await loadAwards();
 })();
