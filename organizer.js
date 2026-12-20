@@ -279,7 +279,8 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
       tiers,
       desc,
       image_url: imageUrl,
-      organizer: user?.nickname || user?.name || 'Host'
+      organizer: user?.nickname || user?.name || 'Host',
+      voting_enabled: votingEnabled
     }
   ]);
 
@@ -288,13 +289,17 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
     return;
   }
 
+  // After creating an event, take the organizer to their dashboard so they see it straight away.
+  const addContestantsPrompt = votingEnabled && isPageantry();
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
     tag: 'EVENT CREATED',
-    msg: `"${name}" was submitted and will appear on Discover once an admin approves it.`,
+    msg: addContestantsPrompt
+      ? `"${name}" was submitted. Add contestant details below to start e-voting.`
+      : `"${name}" was submitted and will appear on Discover once an admin approves it.`,
     icon: '🎉'
   }));
 
-  window.location.href = 'index.html';
+  window.location.href = 'organizer_dashboard.html';
 });
 
 window.goToCategory = goToCategory;
