@@ -82,72 +82,85 @@
 .tl-pop-title { font-weight: 800; margin-bottom: 6px; }
 .tl-pop p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted, #aeb8d4); }
 
-/* Bottom menu: phones and small tablets only. Wider screens keep the sidebar. */
-.tl-bottom { display: none; }
+/* Bottom menu: on every screen. Full width on phones; a floating bar on desktop. */
+html.tl-on .menu-toggle { display: none !important; }
+html.tl-on body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+html.tl-on .tl-toolbar { gap: 6px; }
 
-@media (max-width: 900px) {
-  html.tl-on .menu-toggle { display: none !important; }
-  html.tl-on body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  html.tl-on .tl-toolbar { gap: 6px; }
+.tl-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: start;
+  height: calc(70px + env(safe-area-inset-bottom));
+  padding: 8px 6px env(safe-area-inset-bottom);
+  background: var(--panel, #151b30);
+  border-top: 1px solid var(--line, #2b3454);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+}
+.tl-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--muted, #aeb8d4);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tl-tab:hover { filter: none; background: none; }
+.tl-tab svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tl-tab.on { color: var(--accent-text, var(--accent, #ff7b36)); }
+.tl-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
+/* Centre button: Discover, in gold */
+.tl-tab.centre { margin-top: -26px; }
+.tl-tab.centre .tl-fab {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f6d77a 0%, #d4a84b 100%);
+  border: 4px solid var(--bg, #0c1020);
+  box-shadow: 0 8px 20px rgba(212, 168, 75, 0.45);
+}
+.tl-tab.centre .tl-fab svg { stroke: #2a1d05; width: 24px; height: 24px; }
+.tl-tab.centre .tl-label { color: #d4a84b; }
+.tl-tab.centre.on .tl-label { color: #d4a84b; }
+
+/* Desktop: a floating bar, centred and narrower */
+@media (min-width: 901px) {
   .tl-bottom {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 950;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    align-items: start;
-    height: calc(70px + env(safe-area-inset-bottom));
-    padding: 8px 6px env(safe-area-inset-bottom);
-    background: var(--panel, #151b30);
-    border-top: 1px solid var(--line, #2b3454);
-    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+    left: 50%;
+    right: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(580px, calc(100vw - 48px));
+    height: 74px;
+    padding: 10px 14px 0;
+    border: 1px solid var(--line, #2b3454);
+    border-radius: 26px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
   }
-  .tl-tab {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    background: none;
-    color: var(--muted, #aeb8d4);
-    font: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .tl-tab:hover { filter: none; background: none; }
-  .tl-tab svg {
-    width: 22px;
-    height: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .tl-tab.on { color: var(--accent-text, var(--accent, #ff7b36)); }
-  .tl-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-
-  /* Centre button: Discover, in gold */
-  .tl-tab.centre { margin-top: -26px; }
-  .tl-tab.centre .tl-fab {
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #f6d77a 0%, #d4a84b 100%);
-    border: 4px solid var(--bg, #0c1020);
-    box-shadow: 0 8px 20px rgba(212, 168, 75, 0.45);
-  }
-  .tl-tab.centre .tl-fab svg { stroke: #2a1d05; width: 24px; height: 24px; }
-  .tl-tab.centre .tl-label { color: #d4a84b; }
-  .tl-tab.centre.on .tl-label { color: #d4a84b; }
+  html.tl-on body { padding-bottom: 120px; }
 }

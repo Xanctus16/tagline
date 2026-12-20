@@ -29,7 +29,7 @@
       { id: 'organizers', href: 'organizers.html', label: 'Organizers', icon: 'star' },
       { id: 'discover', href: 'index.html', label: 'Discover', icon: 'compass', centre: true },
       { id: 'vibes', action: 'drawer', label: 'Vibes', icon: 'vibes' },
-      { id: 'profile', action: 'drawer', label: 'Profile', icon: 'user' }
+      { id: 'profile', href: 'profile.html', label: 'Profile', icon: 'user' }
     ],
     organizer: [
       { id: 'tickets', href: 'ticket.html', label: 'Tickets', icon: 'ticket' },
@@ -41,16 +41,17 @@
   };
   var PAGE_TO_ID = {
     'ticket.html': 'tickets', 'organizers.html': 'organizers', 'index.html': 'discover',
-    'organizer.html': 'create', 'organizer_dashboard.html': 'dashboard', 'verify.html': 'scan'
+    'organizer.html': 'create', 'organizer_dashboard.html': 'dashboard', 'verify.html': 'scan', 'profile.html': 'profile'
   };
 
   var page = (location.pathname.split('/').pop() || 'index.html');
   var root = document.documentElement;
   root.classList.add('tl-on');
 
+  // Vibes opens the category drawer where the page has one; otherwise it goes to Discover.
   function drawerToggle() {
     var t = document.getElementById('menuToggle');
-    if (t) t.click();
+    if (t) t.click(); else window.location.href = 'index.html';
   }
 
   // ---- Top toolbar (built now, so the theme picker can attach to it) ----
@@ -80,7 +81,7 @@
     bell.setAttribute('aria-expanded', String(open));
   });
   document.addEventListener('click', function () { pop.hidden = true; bell.setAttribute('aria-expanded', 'false'); });
-  document.getElementById('tlAvatarBtn').addEventListener('click', drawerToggle);
+  document.getElementById('tlAvatarBtn').addEventListener('click', function () { window.location.href = 'profile.html'; });
 
   // ---- Bottom menu ----
   function buildBottom(variant, active) {
@@ -134,13 +135,13 @@
       if (slot) slot.outerHTML = '<a class="tl-tool tl-admin" href="admin.html" aria-label="Admin" title="Admin">' + svg('shield') + '</a>';
     }
 
+    var old = document.querySelector('.tl-bottom');
+    if (old) old.remove();
     buildBottom(variant, PAGE_TO_ID[page]);
   }
 
   // Build the bottom menu right away for guests, then update once the role is known.
   buildBottom('user', PAGE_TO_ID[page]);
-  var first = document.querySelector('.tl-bottom');
-  if (first) first.remove();
 
   var tries = 0;
   (function wait() {
