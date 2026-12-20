@@ -264,6 +264,56 @@ async function loadDashboard() {
     `;
     grid.appendChild(card);
   });
+
+  showContestantPrompt(myEvents);
+}
+
+// One-time pop-up after creating a pageantry event with e-voting on.
+// It is shown once: the saved note is cleared as soon as it appears.
+function showContestantPrompt(events) {
+  let prompt = null;
+  try { prompt = JSON.parse(localStorage.getItem('tl_contestant_prompt') || 'null'); } catch (e) {}
+  if (!prompt) return;
+
+  const ev = events.find(e => prompt.id
+    ? String(e.id) === String(prompt.id)
+    : e.name === prompt.name && canManageContestants(e));
+  if (!ev || !canManageContestants(ev)) return;
+
+  localStorage.removeItem('tl_contestant_prompt');
+
+  if (!document.getElementById('contestantPromptStyle')) {
+    const style = document.createElement('style');
+    style.id = 'contestantPromptStyle';
+    style.textContent = `
+      .cp-scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:9999}
+      .cp-modal{background:var(--panel,#151b30);border:1px solid var(--line,#2a3354);border-radius:16px;padding:20px;max-width:380px;width:100%;color:var(--text,#f4f6ff)}
+      .cp-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--on-accent,#14213D);background:var(--accent,#FF7B36);border-radius:6px;padding:3px 7px}
+      .cp-modal h2{margin:10px 0 6px;font-size:20px}
+      .cp-modal p{margin:0 0 14px;color:var(--muted,#9aa4c7);font-size:14px;line-height:1.5}
+      .cp-row{display:flex;gap:10px;flex-wrap:wrap}
+      .cp-row a{flex:1;min-width:140px;text-align:center;text-decoration:none;padding:12px;border-radius:12px;font-weight:700;font-size:15px;background:var(--accent,#FF7B36);color:var(--on-accent,#14213D)}
+      .cp-row button{flex:1;min-width:140px;padding:12px;border-radius:12px;font-weight:700;font-size:15px;background:var(--panel2,#1c2440);color:var(--text,#f4f6ff);border:1px solid var(--line,#2a3354)}
+    `;
+    document.head.appendChild(style);
+  }
+
+  const scrim = document.createElement('div');
+  scrim.className = 'cp-scrim';
+  scrim.innerHTML = `
+    <div class="cp-modal" role="dialog" aria-labelledby="cpTitle">
+      <span class="cp-tag">EVENT CREATED</span>
+      <h2 id="cpTitle">Add your contestants</h2>
+      <p>“${esc(ev.name)}” is set up. Add the contestants now so e-voting can start. You can also do this later from the event card.</p>
+      <div class="cp-row">
+        <a href="contestants.html?event=${esc(ev.id)}">Add contestants</a>
+        <button type="button" data-cp-later>Later</button>
+      </div>
+    </div>`;
+  scrim.addEventListener('click', e => {
+    if (e.target === scrim || e.target.closest('[data-cp-later]')) scrim.remove();
+  });
+  document.body.appendChild(scrim);
 }
 
 // Contestants are set up only for pageantry events with e-voting turned on, and not after cancellation.
