@@ -267,7 +267,8 @@
       "<button type=\"button\" class=\"tl-theme-close\" aria-label=\"Close theme picker\">&times;</button></div>" +
       "<div class=\"tl-theme-body\"></div></div>";
 
-    document.body.appendChild(fab);
+    var shellBtn = document.getElementById("tlThemeBtn");
+    if (shellBtn) { fab = shellBtn; } else { document.body.appendChild(fab); }
     document.body.appendChild(sheet);
     buildSheet(fab, sheet);
     markPressed();

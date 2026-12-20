@@ -201,17 +201,17 @@ async function loadUserTickets() {
     const statusClass = t.status === 'used' ? 'used' : '';
 
     card.innerHTML = `
-      <div class="ticket-id">🎟️ ${esc(t.id)}</div>
+      <div class="ticket-id"><span>Pass ID</span>${esc(t.id)}</div>
       <h3>${esc(eventName)}</h3>
-      <div class="meta">
-        <span>📅 Date: ${esc(t.events?.date || t.date || 'Date not specified')}</span>
-        <span>📍 Venue: ${esc(eventVenue)}</span>
-        <span>🎓 Campus: ${esc(eventCampus)}</span>
-      </div>
+      <dl class="pass-facts">
+        <div><dt>Date</dt><dd>${esc(t.events?.date || t.date || 'Date not specified')}</dd></div>
+        <div><dt>Venue</dt><dd>${esc(eventVenue)}</dd></div>
+        <div><dt>Campus</dt><dd>${esc(eventCampus)}</dd></div>
+      </dl>
       <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : t.status === 'refunded' ? 'REFUNDED' : t.status === 'cancelled' ? 'EVENT CANCELLED' : 'VALID ENTRY PASS'}</div>
       ${['used', 'refunded', 'cancelled'].includes(t.status) ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
-      <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">📥 Download Pass Image</button>
-      ${['used', 'refunded', 'cancelled'].includes(t.status) ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">✉️ Email me this pass</button>`}
+      <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">Download pass image</button>
+      ${['used', 'refunded', 'cancelled'].includes(t.status) ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">Email me this pass</button>`}
       ${t.status === 'valid' ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (97%)</button>` : ''}
     `;
     grid.appendChild(card);

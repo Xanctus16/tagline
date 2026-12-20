@@ -1,0 +1,157 @@
+/* Tag Line app shell: top toolbar (notifications, theme, admin, profile) and the bottom menu.
+   Button lists come from the signed-in user's role. Admins also get the organizer menu.
+   The profile and vibes buttons open the existing side drawer (#sidebar). */
+(function () {
+  if (window.TLShell) return;
+
+  var ICON = {
+    ticket: '<path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 0 0-4V6H3z"/>',
+    star: '<polygon points="12 3 14.7 9 21 9.5 16.2 13.6 17.7 20 12 16.6 6.3 20 7.8 13.6 3 9.5 9.3 9"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13 13l-4.5 2 2.5-4.5z"/>',
+    vibes: '<path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    chart: '<rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/>',
+    scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    palette: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/>',
+    shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>'
+  };
+  function svg(name, extra) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" ' + (extra || '') + '>' + ICON[name] + '</svg>';
+  }
+
+  // Bottom menu per role. Regular users: Tickets, Organizers, Discover (centre), Vibes, Profile.
+  // Organizers and admins: Tickets, Create, Discover (centre), Dashboard, Scan.
+  var MENUS = {
+    user: [
+      { id: 'tickets', href: 'ticket.html', label: 'My Tickets', icon: 'ticket' },
+      { id: 'organizers', href: 'organizers.html', label: 'Organizers', icon: 'star' },
+      { id: 'discover', href: 'index.html', label: 'Discover', icon: 'compass', centre: true },
+      { id: 'vibes', action: 'drawer', label: 'Vibes', icon: 'vibes' },
+      { id: 'profile', action: 'drawer', label: 'Profile', icon: 'user' }
+    ],
+    organizer: [
+      { id: 'tickets', href: 'ticket.html', label: 'Tickets', icon: 'ticket' },
+      { id: 'create', href: 'organizer.html', label: 'Create', icon: 'plus' },
+      { id: 'discover', href: 'index.html', label: 'Discover', icon: 'compass', centre: true },
+      { id: 'dashboard', href: 'organizer_dashboard.html', label: 'Dashboard', icon: 'chart' },
+      { id: 'scan', href: 'verify.html', label: 'Scan', icon: 'scan' }
+    ]
+  };
+  var PAGE_TO_ID = {
+    'ticket.html': 'tickets', 'organizers.html': 'organizers', 'index.html': 'discover',
+    'organizer.html': 'create', 'organizer_dashboard.html': 'dashboard', 'verify.html': 'scan'
+  };
+
+  var page = (location.pathname.split('/').pop() || 'index.html');
+  var root = document.documentElement;
+  root.classList.add('tl-on');
+
+  function drawerToggle() {
+    var t = document.getElementById('menuToggle');
+    if (t) t.click();
+  }
+
+  // ---- Top toolbar (built now, so the theme picker can attach to it) ----
+  var toolbar = document.createElement('div');
+  toolbar.className = 'tl-toolbar';
+  toolbar.innerHTML =
+    '<div class="tl-wrap-rel">' +
+      '<button type="button" class="tl-tool" id="tlBellBtn" aria-label="Notifications" aria-expanded="false" aria-controls="tlBellPop">' + svg('bell') + '<span class="tl-dot" hidden></span></button>' +
+      '<div class="tl-pop" id="tlBellPop" role="dialog" aria-label="Notifications" hidden>' +
+        '<div class="tl-pop-title">Notifications</div>' +
+        '<p>You are all caught up. Event alerts will show here once they are turned on.</p>' +
+      '</div>' +
+    '</div>' +
+    '<button type="button" class="tl-tool" id="tlThemeBtn" aria-label="Change theme" aria-haspopup="dialog" aria-expanded="false">' + svg('palette') + '</button>' +
+    '<span class="tl-admin-slot"></span>' +
+    '<button type="button" class="tl-avatar" id="tlAvatarBtn" aria-label="Open profile menu">?</button>';
+
+  var topbar = document.querySelector('.topbar') || document.querySelector('.top');
+  if (topbar) topbar.appendChild(toolbar);
+
+  var bell = document.getElementById('tlBellBtn');
+  var pop = document.getElementById('tlBellPop');
+  bell.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var open = pop.hidden;
+    pop.hidden = !open;
+    bell.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', function () { pop.hidden = true; bell.setAttribute('aria-expanded', 'false'); });
+  document.getElementById('tlAvatarBtn').addEventListener('click', drawerToggle);
+
+  // ---- Bottom menu ----
+  function buildBottom(variant, active) {
+    var nav = document.createElement('nav');
+    nav.className = 'tl-bottom';
+    nav.setAttribute('aria-label', 'Main menu');
+    nav.innerHTML = MENUS[variant].map(function (item) {
+      var isActive = item.id === active;
+      var cls = 'tl-tab' + (item.centre ? ' centre' : '') + (isActive ? ' on' : '');
+      var inner = item.centre
+        ? '<span class="tl-fab">' + svg(item.icon) + '</span><span class="tl-label">' + item.label + '</span>'
+        : svg(item.icon) + '<span class="tl-label">' + item.label + '</span>';
+      if (item.action === 'drawer') {
+        return '<button type="button" class="' + cls + '" data-drawer="1">' + inner + '</button>';
+      }
+      return '<a class="' + cls + '" href="' + item.href + '"' + (isActive ? ' aria-current="page"' : '') + '>' + inner + '</a>';
+    }).join('');
+    nav.querySelectorAll('[data-drawer]').forEach(function (b) { b.addEventListener('click', drawerToggle); });
+    document.body.appendChild(nav);
+  }
+
+  // ---- Role: admins are organizers too ----
+  function readCachedRole() {
+    try { var u = JSON.parse(localStorage.getItem('cv_user') || 'null'); return u && u.role ? u.role : 'user'; } catch (e) { return 'user'; }
+  }
+  function fetchProfile() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return Promise.resolve(null);
+    return supabaseClient.auth.getSession().then(function (s) {
+      var uid = s && s.data && s.data.session && s.data.session.user && s.data.session.user.id;
+      if (!uid) return null;
+      return supabaseClient.from('profiles').select('role, is_admin, name, nickname').eq('id', uid).maybeSingle()
+        .then(function (r) { return r && r.data ? r.data : null; });
+    }).catch(function () { return null; });
+  }
+
+  function applyProfile(profile) {
+    var role = profile && profile.role ? profile.role : readCachedRole();
+    var isAdmin = !!(profile && profile.is_admin === true);
+    var variant = (isAdmin || role === 'organizer') ? 'organizer' : 'user';
+
+    var name = (profile && (profile.nickname || profile.name)) || '';
+    if (!name) { try { var u = JSON.parse(localStorage.getItem('cv_user') || 'null'); name = u && (u.nickname || u.name) || ''; } catch (e) {} }
+    var avatar = document.getElementById('tlAvatarBtn');
+    if (avatar) {
+      avatar.textContent = name ? name.trim().charAt(0).toUpperCase() : '?';
+      avatar.setAttribute('aria-label', name ? 'Open profile menu for ' + name : 'Open profile menu');
+    }
+
+    if (isAdmin) {
+      var slot = toolbar.querySelector('.tl-admin-slot');
+      if (slot) slot.outerHTML = '<a class="tl-tool tl-admin" href="admin.html" aria-label="Admin" title="Admin">' + svg('shield') + '</a>';
+    }
+
+    buildBottom(variant, PAGE_TO_ID[page]);
+  }
+
+  // Build the bottom menu right away for guests, then update once the role is known.
+  buildBottom('user', PAGE_TO_ID[page]);
+  var first = document.querySelector('.tl-bottom');
+  if (first) first.remove();
+
+  var tries = 0;
+  (function wait() {
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+      fetchProfile().then(function (p) { applyProfile(p); });
+    } else if (tries++ < 40) {
+      setTimeout(wait, 100);
+    } else {
+      applyProfile(null);
+    }
+  })();
+
+  window.TLShell = { variantFor: function () { return null; } };
+})();
