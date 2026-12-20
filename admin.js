@@ -4,8 +4,8 @@
    event status, and the events table only shows pending events to their
    owner and to admins. This page is a convenience on top of that.
    ========================================================================== */
-const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
+const SUPABASE_URL = 'https://rmynswqnmyguwalumclq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_20RkJHX9y8GU_PjEHxVeHw_GzBSVV3f';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const state = {
