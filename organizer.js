@@ -264,11 +264,17 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
       showToast('LISTING ERROR', payData.error || 'Could not start the listing payment.', '⚠️');
       return;
     }
+    if (votingEnabled && isPageantry()) {
+      localStorage.setItem('tl_contestant_prompt', JSON.stringify({ id: null, name }));
+    }
     window.location.href = payData.authorization_url;
     return;
   }
 
-  const { error } = await supabaseClient.from('events').insert([
+  const { data: authData } = await supabaseClient.auth.getUser();
+  const ownerId = authData?.user?.id || null;
+
+  const { data: createdEvent, error } = await supabaseClient.from('events').insert([
     {
       name,
       campus,
@@ -280,9 +286,11 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
       desc,
       image_url: imageUrl,
       organizer: user?.nickname || user?.name || 'Host',
-      voting_enabled: votingEnabled
+      voting_enabled: votingEnabled,
+      organizer_id: ownerId,
+      submitted_by: ownerId
     }
-  ]);
+  ]).select('id').single();
 
   if (error) {
     showToast('ERROR CREATING EVENT', error.message, '⚠️');
@@ -291,6 +299,9 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
 
   // After creating an event, take the organizer to their dashboard so they see it straight away.
   const addContestantsPrompt = votingEnabled && isPageantry();
+  if (addContestantsPrompt && createdEvent?.id) {
+    localStorage.setItem('tl_contestant_prompt', JSON.stringify({ id: createdEvent.id, name }));
+  }
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
     tag: 'EVENT CREATED',
     msg: addContestantsPrompt
