@@ -1,0 +1,143 @@
+/* Tag Line theme picker: floating button, sheet, and the shared page background.
+   Colours come from theme.js (CSS variables set on <html>). */
+
+/* One background rule for every page, so the old purple tint can't clash with light themes. */
+html body {
+  background: radial-gradient(circle at 80% 0, var(--glow, #25204d) 0, transparent 35%), var(--bg, #0c1020);
+}
+
+.tl-theme-fab {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  min-height: 52px;
+  height: 52px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line, #2b3454);
+  background: var(--panel, #151b30);
+  color: var(--text, #f4f6ff);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.tl-theme-fab:hover { transform: scale(1.05); filter: none; background: var(--panel, #151b30); }
+.tl-theme-fab:focus-visible { outline: 3px solid var(--accent, #ff7b36); outline-offset: 3px; }
+
+.tl-theme-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(5, 7, 17, 0.6);
+}
+.tl-theme-sheet[hidden] { display: none; }
+
+.tl-theme-card {
+  width: 100%;
+  max-width: 620px;
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  border: 1px solid var(--line, #2b3454);
+  background: var(--panel, #151b30);
+  color: var(--text, #f4f6ff);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.tl-theme-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tl-theme-head h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--text, #f4f6ff); }
+.tl-theme-head p { margin: 0; font-size: 14px; color: var(--muted, #aeb8d4); }
+
+.tl-theme-close {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line, #2b3454);
+  background: var(--panel2, #1c2440);
+  color: var(--text, #f4f6ff);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tl-theme-close:hover { filter: none; background: var(--panel2, #1c2440); }
+
+.tl-theme-group {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted, #aeb8d4);
+}
+
+.tl-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.tl-theme-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  margin: 0;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: var(--panel2, #1c2440);
+  color: var(--text, #f4f6ff);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.tl-theme-opt:hover { filter: none; background: var(--panel2, #1c2440); border-color: var(--line, #2b3454); }
+.tl-theme-opt[aria-pressed="true"], .tl-theme-opt[aria-pressed="true"]:hover { border-color: var(--accent, #ff7b36); background: var(--panel2, #1c2440); }
+.tl-theme-opt:focus-visible { outline: 3px solid var(--accent, #ff7b36); outline-offset: 2px; }
+
+.tl-swatch {
+  display: block;
+  height: 58px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--sw-bg, #0c1020);
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tl-swatch i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sw-panel, #151b30);
+}
+.tl-swatch i:nth-child(2) { width: 70%; background: var(--sw-accent, #ff7b36); }
+.tl-swatch i:nth-child(3) { width: 40%; opacity: 0.5; }
+
+.tl-theme-name { display: block; }
+
+@media (min-width: 700px) {
+  .tl-theme-sheet { align-items: center; }
+  .tl-theme-card { border-radius: 22px; }
+}

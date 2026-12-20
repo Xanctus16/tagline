@@ -1,0 +1,295 @@
+/* Tag Line theme picker: presets, remembered choice, and the "Make it yours" sheet.
+   Loads in <head> so the saved theme applies before the page paints. */
+(function () {
+  var KEY = "tl_theme";
+  var PRESETS = [
+    {
+      "id": "daylight",
+      "name": "Daylight",
+      "group": "Basics",
+      "vars": {
+        "bg": "#f6f3ee",
+        "panel": "#ffffff",
+        "panel2": "#efebe3",
+        "text": "#171a26",
+        "muted": "#4f5870",
+        "line": "#d9d2c6",
+        "accent": "#e8590c",
+        "accent2": "#5b48c9",
+        "green": "#117a55",
+        "glow": "#ffe6d6",
+        "sidebar": "#ffffff",
+        "accent-text": "#c2410c"
+      }
+    },
+    {
+      "id": "nightfall",
+      "name": "Nightfall",
+      "group": "Basics",
+      "vars": {
+        "bg": "#0c1020",
+        "panel": "#151b30",
+        "panel2": "#1c2440",
+        "text": "#f4f6ff",
+        "muted": "#aeb8d4",
+        "line": "#2b3454",
+        "accent": "#ff7b36",
+        "accent2": "#8c7bff",
+        "green": "#61d6a4",
+        "glow": "#25204d",
+        "sidebar": "#0e1830",
+        "accent-text": "#ff7b36"
+      }
+    },
+    {
+      "id": "onyx-gold",
+      "name": "Onyx Gold",
+      "group": "Club & lounge",
+      "vars": {
+        "bg": "#0b0b0c",
+        "panel": "#17171a",
+        "panel2": "#222226",
+        "text": "#f7f3e8",
+        "muted": "#bdb6a0",
+        "line": "#34333a",
+        "accent": "#d4a84b",
+        "accent2": "#f1d27a",
+        "green": "#61d6a4",
+        "glow": "#2a2312",
+        "sidebar": "#101012",
+        "accent-text": "#d4a84b"
+      }
+    },
+    {
+      "id": "velvet-wine",
+      "name": "Velvet Wine",
+      "group": "Club & lounge",
+      "vars": {
+        "bg": "#1a0b14",
+        "panel": "#26121d",
+        "panel2": "#321829",
+        "text": "#fdf2f6",
+        "muted": "#d6b3c3",
+        "line": "#4a2437",
+        "accent": "#ff5f8f",
+        "accent2": "#c44dff",
+        "green": "#61d6a4",
+        "glow": "#3d1030",
+        "sidebar": "#1f0d17",
+        "accent-text": "#ff5f8f"
+      }
+    },
+    {
+      "id": "midnight-neon",
+      "name": "Midnight Neon",
+      "group": "Club & lounge",
+      "vars": {
+        "bg": "#0a0d1f",
+        "panel": "#111836",
+        "panel2": "#1a2350",
+        "text": "#eef2ff",
+        "muted": "#a9b4e0",
+        "line": "#283470",
+        "accent": "#4aa3ff",
+        "accent2": "#a855f7",
+        "green": "#61d6a4",
+        "glow": "#1a2a6a",
+        "sidebar": "#0b1230",
+        "accent-text": "#4aa3ff"
+      }
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "group": "Mood",
+      "vars": {
+        "bg": "#061a1c",
+        "panel": "#0d2a2d",
+        "panel2": "#133a3e",
+        "text": "#ecfffb",
+        "muted": "#a4d8cf",
+        "line": "#1f4a4f",
+        "accent": "#2de2b4",
+        "accent2": "#6aa9ff",
+        "green": "#61d6a4",
+        "glow": "#0f3d3a",
+        "sidebar": "#082225",
+        "accent-text": "#2de2b4"
+      }
+    },
+    {
+      "id": "vaporwave",
+      "name": "Vaporwave",
+      "group": "Mood",
+      "vars": {
+        "bg": "#140c24",
+        "panel": "#1f1436",
+        "panel2": "#2a1b48",
+        "text": "#fbeaff",
+        "muted": "#cfb0e4",
+        "line": "#3a2760",
+        "accent": "#ff71ce",
+        "accent2": "#01cdfe",
+        "green": "#61d6a4",
+        "glow": "#2b1450",
+        "sidebar": "#1a1030",
+        "accent-text": "#ff71ce"
+      }
+    },
+    {
+      "id": "festive",
+      "name": "Festive",
+      "group": "Mood",
+      "vars": {
+        "bg": "#1a0f0a",
+        "panel": "#2a1812",
+        "panel2": "#3a2219",
+        "text": "#fff4e6",
+        "muted": "#e6c7ae",
+        "line": "#4d2c20",
+        "accent": "#ffb020",
+        "accent2": "#ff4d6d",
+        "green": "#61d6a4",
+        "glow": "#3a1a10",
+        "sidebar": "#22140d",
+        "accent-text": "#ffb020"
+      }
+    },
+    {
+      "id": "naija-pride",
+      "name": "Naija Pride",
+      "group": "Mood",
+      "vars": {
+        "bg": "#04150c",
+        "panel": "#0a2415",
+        "panel2": "#103321",
+        "text": "#effff5",
+        "muted": "#abd9bd",
+        "line": "#1d4a30",
+        "accent": "#ffc53d",
+        "accent2": "#1fa463",
+        "green": "#1fa463",
+        "glow": "#0b3a20",
+        "sidebar": "#071d10",
+        "accent-text": "#ffc53d"
+      }
+    }
+  ];
+  var CHOICES = [{ id: "auto", name: "Auto", group: "Basics", note: "Follows your device" }].concat(PRESETS);
+  var DEFAULT = "nightfall";
+  var root = document.documentElement;
+  var lightQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+
+  function readChoice() {
+    try { var v = localStorage.getItem(KEY); if (v === "auto" || PRESETS.some(function (p) { return p.id === v; })) return v; } catch (e) {}
+    return DEFAULT;
+  }
+  function saveChoice(id) {
+    try { localStorage.setItem(KEY, id); } catch (e) {}
+  }
+  function presetFor(choice) {
+    if (choice === "auto") return lightQuery && lightQuery.matches ? "daylight" : "nightfall";
+    return choice;
+  }
+  function apply(choice) {
+    var id = presetFor(choice);
+    var preset = PRESETS.filter(function (p) { return p.id === id; })[0] || PRESETS[1];
+    Object.keys(preset.vars).forEach(function (k) { root.style.setProperty("--" + k, preset.vars[k]); });
+    root.setAttribute("data-theme", preset.id);
+    root.setAttribute("data-theme-choice", choice);
+    var meta = document.querySelector("meta[name=\"theme-color\"]");
+    if (meta) meta.setAttribute("content", preset.vars.bg);
+  }
+
+  var current = readChoice();
+  apply(current);
+  if (lightQuery && lightQuery.addEventListener) {
+    lightQuery.addEventListener("change", function () { if (current === "auto") apply("auto"); });
+  }
+
+  var ICON = "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-1.2-1-1.6-1-2.8 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z\"/><circle cx=\"7.5\" cy=\"11\" r=\"1\"/><circle cx=\"10\" cy=\"7\" r=\"1\"/><circle cx=\"15\" cy=\"7.5\" r=\"1\"/></svg>";
+
+  function swatch(p) {
+    var v = p.vars || PRESETS[0].vars;
+    if (p.id === "auto") { v = { bg: 'linear-gradient(135deg, #f6f3ee 50%, #0c1020 50%)', panel: '#8a8fa3', accent: '#ff7b36' }; }
+    return "<span class=\"tl-swatch\" style=\"--sw-bg:" + v.bg + ";--sw-panel:" + v.panel + ";--sw-accent:" + v.accent + "\" aria-hidden=\"true\"><i></i><i></i><i></i></span>";
+  }
+
+  function buildSheet(fab, sheet) {
+    var groups = [];
+    CHOICES.forEach(function (c) {
+      var g = c.group || "Basics";
+      if (groups.indexOf(g) < 0) groups.push(g);
+    });
+    var html = "";
+    groups.forEach(function (g) {
+      html += "<h3 class=\"tl-theme-group\">" + g + "</h3><div class=\"tl-theme-grid\">";
+      CHOICES.filter(function (c) { return (c.group || "Basics") === g; }).forEach(function (c) {
+        html += "<button type=\"button\" class=\"tl-theme-opt\" data-choice=\"" + c.id + "\" aria-pressed=\"false\">" +
+          swatch(c) + "<span class=\"tl-theme-name\">" + c.name + "</span></button>";
+      });
+      html += "</div>";
+    });
+    sheet.querySelector(".tl-theme-body").innerHTML = html;
+    sheet.querySelectorAll(".tl-theme-opt").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        current = btn.getAttribute("data-choice");
+        saveChoice(current);
+        apply(current);
+        markPressed();
+      });
+    });
+  }
+
+  function markPressed() {
+    document.querySelectorAll(".tl-theme-opt").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-choice") === current ? "true" : "false");
+    });
+  }
+
+  function init() {
+    var fab = document.createElement("button");
+    fab.type = "button";
+    fab.className = "tl-theme-fab";
+    fab.setAttribute("aria-label", "Change theme");
+    fab.setAttribute("aria-haspopup", "dialog");
+    fab.setAttribute("aria-expanded", "false");
+    fab.setAttribute("aria-controls", "tlThemeSheet");
+    fab.innerHTML = ICON;
+
+    var sheet = document.createElement("div");
+    sheet.id = "tlThemeSheet";
+    sheet.className = "tl-theme-sheet";
+    sheet.hidden = true;
+    sheet.innerHTML = "<div class=\"tl-theme-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"tlThemeTitle\">" +
+      "<div class=\"tl-theme-head\"><div><h2 id=\"tlThemeTitle\">Make it yours</h2>" +
+      "<p>Pick a look. It applies instantly.</p></div>" +
+      "<button type=\"button\" class=\"tl-theme-close\" aria-label=\"Close theme picker\">&times;</button></div>" +
+      "<div class=\"tl-theme-body\"></div></div>";
+
+    document.body.appendChild(fab);
+    document.body.appendChild(sheet);
+    buildSheet(fab, sheet);
+    markPressed();
+
+    function open() {
+      sheet.hidden = false;
+      fab.setAttribute("aria-expanded", "true");
+      sheet.querySelector(".tl-theme-close").focus();
+    }
+    function close() {
+      sheet.hidden = true;
+      fab.setAttribute("aria-expanded", "false");
+      fab.focus();
+    }
+    fab.addEventListener("click", open);
+    sheet.querySelector(".tl-theme-close").addEventListener("click", close);
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !sheet.hidden) close();
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
