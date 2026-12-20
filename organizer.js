@@ -279,7 +279,8 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
       tiers,
       desc,
       image_url: imageUrl,
-      organizer: user?.nickname || user?.name || 'Host'
+      organizer: user?.nickname || user?.name || 'Host',
+      voting_enabled: votingEnabled
     }
   ]);
 
