@@ -8,18 +8,18 @@
       "name": "Daylight",
       "group": "Basics",
       "vars": {
-        "bg": "#f6f3ee",
-        "panel": "#ffffff",
-        "panel2": "#efebe3",
-        "text": "#171a26",
-        "muted": "#4f5870",
-        "line": "#d9d2c6",
+        "bg": "#f5f1ea",
+        "panel": "#fffdf9",
+        "panel2": "#f0ebe2",
+        "text": "#1b1d2a",
+        "muted": "#5a6078",
+        "line": "#dfd7ca",
         "accent": "#e8590c",
-        "accent2": "#5b48c9",
+        "accent-text": "#b8430a",
         "green": "#117a55",
-        "glow": "#ffe6d6",
-        "sidebar": "#ffffff",
-        "accent-text": "#c2410c"
+        "glow": "#fbe3d0",
+        "sidebar": "#fffdf9",
+        "accent2": "#b8430a"
       }
     },
     {
@@ -34,11 +34,11 @@
         "muted": "#aeb8d4",
         "line": "#2b3454",
         "accent": "#ff7b36",
-        "accent2": "#8c7bff",
+        "accent-text": "#ff7b36",
         "green": "#61d6a4",
         "glow": "#25204d",
         "sidebar": "#0e1830",
-        "accent-text": "#ff7b36"
+        "accent2": "#ff7b36"
       }
     },
     {
@@ -47,17 +47,17 @@
       "group": "Club & lounge",
       "vars": {
         "bg": "#0b0b0c",
-        "panel": "#17171a",
-        "panel2": "#222226",
+        "panel": "#161618",
+        "panel2": "#202024",
         "text": "#f7f3e8",
-        "muted": "#bdb6a0",
+        "muted": "#b8b1a0",
         "line": "#34333a",
         "accent": "#d4a84b",
-        "accent2": "#f1d27a",
+        "accent-text": "#d4a84b",
         "green": "#61d6a4",
-        "glow": "#2a2312",
+        "glow": "#1f1a0e",
         "sidebar": "#101012",
-        "accent-text": "#d4a84b"
+        "accent2": "#d4a84b"
       }
     },
     {
@@ -65,18 +65,18 @@
       "name": "Velvet Wine",
       "group": "Club & lounge",
       "vars": {
-        "bg": "#1a0b14",
-        "panel": "#26121d",
-        "panel2": "#321829",
-        "text": "#fdf2f6",
-        "muted": "#d6b3c3",
-        "line": "#4a2437",
-        "accent": "#ff5f8f",
-        "accent2": "#c44dff",
+        "bg": "#160a12",
+        "panel": "#22111b",
+        "panel2": "#2e1823",
+        "text": "#fbeef4",
+        "muted": "#cdb0bf",
+        "line": "#4a2a3a",
+        "accent": "#e0557f",
+        "accent-text": "#ff8fb1",
         "green": "#61d6a4",
-        "glow": "#3d1030",
-        "sidebar": "#1f0d17",
-        "accent-text": "#ff5f8f"
+        "glow": "#2a0f20",
+        "sidebar": "#1c0d16",
+        "accent2": "#ff8fb1"
       }
     },
     {
@@ -84,18 +84,18 @@
       "name": "Midnight Neon",
       "group": "Club & lounge",
       "vars": {
-        "bg": "#0a0d1f",
-        "panel": "#111836",
-        "panel2": "#1a2350",
+        "bg": "#0a0d1c",
+        "panel": "#121830",
+        "panel2": "#1a2242",
         "text": "#eef2ff",
-        "muted": "#a9b4e0",
-        "line": "#283470",
-        "accent": "#4aa3ff",
-        "accent2": "#a855f7",
+        "muted": "#a9b3d9",
+        "line": "#2a3560",
+        "accent": "#5b9dff",
+        "accent-text": "#7fb4ff",
         "green": "#61d6a4",
-        "glow": "#1a2a6a",
-        "sidebar": "#0b1230",
-        "accent-text": "#4aa3ff"
+        "glow": "#14204a",
+        "sidebar": "#0b1027",
+        "accent2": "#7fb4ff"
       }
     },
     {
@@ -103,18 +103,18 @@
       "name": "Aurora",
       "group": "Mood",
       "vars": {
-        "bg": "#061a1c",
-        "panel": "#0d2a2d",
-        "panel2": "#133a3e",
+        "bg": "#061a1b",
+        "panel": "#0d2a2b",
+        "panel2": "#143a3b",
         "text": "#ecfffb",
-        "muted": "#a4d8cf",
-        "line": "#1f4a4f",
-        "accent": "#2de2b4",
-        "accent2": "#6aa9ff",
+        "muted": "#a3d4cc",
+        "line": "#1f4a4b",
+        "accent": "#2dd4b0",
+        "accent-text": "#5ee6c6",
         "green": "#61d6a4",
-        "glow": "#0f3d3a",
-        "sidebar": "#082225",
-        "accent-text": "#2de2b4"
+        "glow": "#0c3a37",
+        "sidebar": "#082224",
+        "accent2": "#5ee6c6"
       }
     },
     {
@@ -122,18 +122,18 @@
       "name": "Vaporwave",
       "group": "Mood",
       "vars": {
-        "bg": "#140c24",
-        "panel": "#1f1436",
-        "panel2": "#2a1b48",
+        "bg": "#130b22",
+        "panel": "#1e1433",
+        "panel2": "#281c45",
         "text": "#fbeaff",
-        "muted": "#cfb0e4",
-        "line": "#3a2760",
-        "accent": "#ff71ce",
-        "accent2": "#01cdfe",
+        "muted": "#c7aadf",
+        "line": "#3a2a5c",
+        "accent": "#e86fc4",
+        "accent-text": "#f59ad9",
         "green": "#61d6a4",
-        "glow": "#2b1450",
-        "sidebar": "#1a1030",
-        "accent-text": "#ff71ce"
+        "glow": "#2a1442",
+        "sidebar": "#180e2c",
+        "accent2": "#f59ad9"
       }
     },
     {
@@ -142,17 +142,17 @@
       "group": "Mood",
       "vars": {
         "bg": "#1a0f0a",
-        "panel": "#2a1812",
-        "panel2": "#3a2219",
+        "panel": "#26170f",
+        "panel2": "#33201a",
         "text": "#fff4e6",
-        "muted": "#e6c7ae",
-        "line": "#4d2c20",
-        "accent": "#ffb020",
-        "accent2": "#ff4d6d",
+        "muted": "#e3c3a8",
+        "line": "#4a2e22",
+        "accent": "#f5a623",
+        "accent-text": "#ffb94d",
         "green": "#61d6a4",
-        "glow": "#3a1a10",
-        "sidebar": "#22140d",
-        "accent-text": "#ffb020"
+        "glow": "#2e1a0c",
+        "sidebar": "#1f120c",
+        "accent2": "#ffb94d"
       }
     },
     {
@@ -161,17 +161,17 @@
       "group": "Mood",
       "vars": {
         "bg": "#04150c",
-        "panel": "#0a2415",
-        "panel2": "#103321",
+        "panel": "#0b2216",
+        "panel2": "#123020",
         "text": "#effff5",
-        "muted": "#abd9bd",
-        "line": "#1d4a30",
-        "accent": "#ffc53d",
-        "accent2": "#1fa463",
+        "muted": "#a9d6bc",
+        "line": "#1e4a31",
+        "accent": "#f5c242",
+        "accent-text": "#ffd166",
         "green": "#1fa463",
         "glow": "#0b3a20",
         "sidebar": "#071d10",
-        "accent-text": "#ffc53d"
+        "accent2": "#ffd166"
       }
     }
   ];
