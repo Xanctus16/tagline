@@ -651,6 +651,10 @@ button:hover,
   .profile-card {
     position: static;
   }
+  .dashboard-layout > * {
+    min-width: 0;
+    width: 100%;
+  }
 }
 
 @media (max-width: 520px) {

@@ -3,160 +3,178 @@
 (function () {
   var KEY = "tl_theme";
   var PRESETS = [
-  {
-    "id": "daylight",
-    "name": "Daylight",
-    "group": "Basics",
-    "vars": {
-      "bg": "#f6f3ee",
-      "panel": "#ffffff",
-      "panel2": "#efebe3",
-      "text": "#171a26",
-      "muted": "#4f5870",
-      "line": "#d9d2c6",
-      "accent": "#e8590c",
-      "accent2": "#5b48c9",
-      "green": "#117a55",
-      "glow": "#ffe6d6"
+    {
+      "id": "daylight",
+      "name": "Daylight",
+      "group": "Basics",
+      "vars": {
+        "bg": "#f6f3ee",
+        "panel": "#ffffff",
+        "panel2": "#efebe3",
+        "text": "#171a26",
+        "muted": "#4f5870",
+        "line": "#d9d2c6",
+        "accent": "#e8590c",
+        "accent2": "#5b48c9",
+        "green": "#117a55",
+        "glow": "#ffe6d6",
+        "sidebar": "#ffffff",
+        "accent-text": "#c2410c"
+      }
+    },
+    {
+      "id": "nightfall",
+      "name": "Nightfall",
+      "group": "Basics",
+      "vars": {
+        "bg": "#0c1020",
+        "panel": "#151b30",
+        "panel2": "#1c2440",
+        "text": "#f4f6ff",
+        "muted": "#aeb8d4",
+        "line": "#2b3454",
+        "accent": "#ff7b36",
+        "accent2": "#8c7bff",
+        "green": "#61d6a4",
+        "glow": "#25204d",
+        "sidebar": "#0e1830",
+        "accent-text": "#ff7b36"
+      }
+    },
+    {
+      "id": "onyx-gold",
+      "name": "Onyx Gold",
+      "group": "Club & lounge",
+      "vars": {
+        "bg": "#0b0b0c",
+        "panel": "#17171a",
+        "panel2": "#222226",
+        "text": "#f7f3e8",
+        "muted": "#bdb6a0",
+        "line": "#34333a",
+        "accent": "#d4a84b",
+        "accent2": "#f1d27a",
+        "green": "#61d6a4",
+        "glow": "#2a2312",
+        "sidebar": "#101012",
+        "accent-text": "#d4a84b"
+      }
+    },
+    {
+      "id": "velvet-wine",
+      "name": "Velvet Wine",
+      "group": "Club & lounge",
+      "vars": {
+        "bg": "#1a0b14",
+        "panel": "#26121d",
+        "panel2": "#321829",
+        "text": "#fdf2f6",
+        "muted": "#d6b3c3",
+        "line": "#4a2437",
+        "accent": "#ff5f8f",
+        "accent2": "#c44dff",
+        "green": "#61d6a4",
+        "glow": "#3d1030",
+        "sidebar": "#1f0d17",
+        "accent-text": "#ff5f8f"
+      }
+    },
+    {
+      "id": "midnight-neon",
+      "name": "Midnight Neon",
+      "group": "Club & lounge",
+      "vars": {
+        "bg": "#0a0d1f",
+        "panel": "#111836",
+        "panel2": "#1a2350",
+        "text": "#eef2ff",
+        "muted": "#a9b4e0",
+        "line": "#283470",
+        "accent": "#4aa3ff",
+        "accent2": "#a855f7",
+        "green": "#61d6a4",
+        "glow": "#1a2a6a",
+        "sidebar": "#0b1230",
+        "accent-text": "#4aa3ff"
+      }
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "group": "Mood",
+      "vars": {
+        "bg": "#061a1c",
+        "panel": "#0d2a2d",
+        "panel2": "#133a3e",
+        "text": "#ecfffb",
+        "muted": "#a4d8cf",
+        "line": "#1f4a4f",
+        "accent": "#2de2b4",
+        "accent2": "#6aa9ff",
+        "green": "#61d6a4",
+        "glow": "#0f3d3a",
+        "sidebar": "#082225",
+        "accent-text": "#2de2b4"
+      }
+    },
+    {
+      "id": "vaporwave",
+      "name": "Vaporwave",
+      "group": "Mood",
+      "vars": {
+        "bg": "#140c24",
+        "panel": "#1f1436",
+        "panel2": "#2a1b48",
+        "text": "#fbeaff",
+        "muted": "#cfb0e4",
+        "line": "#3a2760",
+        "accent": "#ff71ce",
+        "accent2": "#01cdfe",
+        "green": "#61d6a4",
+        "glow": "#2b1450",
+        "sidebar": "#1a1030",
+        "accent-text": "#ff71ce"
+      }
+    },
+    {
+      "id": "festive",
+      "name": "Festive",
+      "group": "Mood",
+      "vars": {
+        "bg": "#1a0f0a",
+        "panel": "#2a1812",
+        "panel2": "#3a2219",
+        "text": "#fff4e6",
+        "muted": "#e6c7ae",
+        "line": "#4d2c20",
+        "accent": "#ffb020",
+        "accent2": "#ff4d6d",
+        "green": "#61d6a4",
+        "glow": "#3a1a10",
+        "sidebar": "#22140d",
+        "accent-text": "#ffb020"
+      }
+    },
+    {
+      "id": "naija-pride",
+      "name": "Naija Pride",
+      "group": "Mood",
+      "vars": {
+        "bg": "#04150c",
+        "panel": "#0a2415",
+        "panel2": "#103321",
+        "text": "#effff5",
+        "muted": "#abd9bd",
+        "line": "#1d4a30",
+        "accent": "#ffc53d",
+        "accent2": "#1fa463",
+        "green": "#1fa463",
+        "glow": "#0b3a20",
+        "sidebar": "#071d10",
+        "accent-text": "#ffc53d"
+      }
     }
-  },
-  {
-    "id": "nightfall",
-    "name": "Nightfall",
-    "group": "Basics",
-    "vars": {
-      "bg": "#0c1020",
-      "panel": "#151b30",
-      "panel2": "#1c2440",
-      "text": "#f4f6ff",
-      "muted": "#aeb8d4",
-      "line": "#2b3454",
-      "accent": "#ff7b36",
-      "accent2": "#8c7bff",
-      "green": "#61d6a4",
-      "glow": "#25204d"
-    }
-  },
-  {
-    "id": "onyx-gold",
-    "name": "Onyx Gold",
-    "group": "Club & lounge",
-    "vars": {
-      "bg": "#0b0b0c",
-      "panel": "#17171a",
-      "panel2": "#222226",
-      "text": "#f7f3e8",
-      "muted": "#bdb6a0",
-      "line": "#34333a",
-      "accent": "#d4a84b",
-      "accent2": "#f1d27a",
-      "green": "#61d6a4",
-      "glow": "#2a2312"
-    }
-  },
-  {
-    "id": "velvet-wine",
-    "name": "Velvet Wine",
-    "group": "Club & lounge",
-    "vars": {
-      "bg": "#1a0b14",
-      "panel": "#26121d",
-      "panel2": "#321829",
-      "text": "#fdf2f6",
-      "muted": "#d6b3c3",
-      "line": "#4a2437",
-      "accent": "#ff5f8f",
-      "accent2": "#c44dff",
-      "green": "#61d6a4",
-      "glow": "#3d1030"
-    }
-  },
-  {
-    "id": "midnight-neon",
-    "name": "Midnight Neon",
-    "group": "Club & lounge",
-    "vars": {
-      "bg": "#0a0d1f",
-      "panel": "#111836",
-      "panel2": "#1a2350",
-      "text": "#eef2ff",
-      "muted": "#a9b4e0",
-      "line": "#283470",
-      "accent": "#4aa3ff",
-      "accent2": "#a855f7",
-      "green": "#61d6a4",
-      "glow": "#1a2a6a"
-    }
-  },
-  {
-    "id": "aurora",
-    "name": "Aurora",
-    "group": "Mood",
-    "vars": {
-      "bg": "#061a1c",
-      "panel": "#0d2a2d",
-      "panel2": "#133a3e",
-      "text": "#ecfffb",
-      "muted": "#a4d8cf",
-      "line": "#1f4a4f",
-      "accent": "#2de2b4",
-      "accent2": "#6aa9ff",
-      "green": "#61d6a4",
-      "glow": "#0f3d3a"
-    }
-  },
-  {
-    "id": "vaporwave",
-    "name": "Vaporwave",
-    "group": "Mood",
-    "vars": {
-      "bg": "#140c24",
-      "panel": "#1f1436",
-      "panel2": "#2a1b48",
-      "text": "#fbeaff",
-      "muted": "#cfb0e4",
-      "line": "#3a2760",
-      "accent": "#ff71ce",
-      "accent2": "#01cdfe",
-      "green": "#61d6a4",
-      "glow": "#2b1450"
-    }
-  },
-  {
-    "id": "festive",
-    "name": "Festive",
-    "group": "Mood",
-    "vars": {
-      "bg": "#1a0f0a",
-      "panel": "#2a1812",
-      "panel2": "#3a2219",
-      "text": "#fff4e6",
-      "muted": "#e6c7ae",
-      "line": "#4d2c20",
-      "accent": "#ffb020",
-      "accent2": "#ff4d6d",
-      "green": "#61d6a4",
-      "glow": "#3a1a10"
-    }
-  },
-  {
-    "id": "naija-pride",
-    "name": "Naija Pride",
-    "group": "Mood",
-    "vars": {
-      "bg": "#04150c",
-      "panel": "#0a2415",
-      "panel2": "#103321",
-      "text": "#effff5",
-      "muted": "#abd9bd",
-      "line": "#1d4a30",
-      "accent": "#ffc53d",
-      "accent2": "#1fa463",
-      "green": "#1fa463",
-      "glow": "#0b3a20"
-    }
-  }
-];
+  ];
   var CHOICES = [{ id: "auto", name: "Auto", group: "Basics", note: "Follows your device" }].concat(PRESETS);
   var DEFAULT = "nightfall";
   var root = document.documentElement;

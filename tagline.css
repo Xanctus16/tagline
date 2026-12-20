@@ -51,7 +51,7 @@ h1,h2,h3{font-family:var(--font-display);letter-spacing:-.025em}
 .logo{background:#FF6B5B;color:#14213D;display:grid;place-items:center}
 
 /* ---- Sidebar + nav ---------------------------------------------------- */
-.sidebar{background:#0E1830;border-right:2px solid #2B3F6E}
+.sidebar{background:var(--sidebar,#0E1830);border-right:2px solid var(--line,#2B3F6E)}
 .sidebar-footer{border-top:2px solid #2B3F6E;color:var(--muted)}
 .drawer-backdrop{background:rgba(6,10,22,.8)}
 .nav-label{color:#9AA8CC}
@@ -97,7 +97,7 @@ button.secondary:hover,.btn.secondary:hover{background:var(--text);color:var(--p
 
 /* ---- Home hero + ticket-stub graphic ---------------------------------- */
 .hero{background:transparent;border:0;border-radius:0;padding:12px 0 8px;gap:56px}
-.eyebrow,.modal-eyebrow{color:var(--accent);letter-spacing:.14em}
+.eyebrow,.modal-eyebrow{color:var(--accent-text,var(--accent));letter-spacing:.14em}
 .hero h1{font-weight:800;font-size:clamp(34px,5vw,64px);line-height:.98;letter-spacing:-.035em;margin:14px 0 20px}
 .hero p{color:var(--muted);font-size:18px;max-width:540px}
 
