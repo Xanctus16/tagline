@@ -1,0 +1,419 @@
+/* Profile page: hero, stats, upcoming and past events, and the passes for each event. */
+
+html.profile-page,
+body.profile-page {
+  font-family: var(--font-body, "DM Sans", system-ui, sans-serif);
+}
+body.profile-page { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+
+body.profile-page .wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+}
+body.profile-page .topbar { margin-bottom: 14px; }
+body.profile-page .brand { font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif); font-weight: 800; }
+
+/* ---------- hero ---------- */
+.pf-hero {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 30px 20px 22px;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--accent) 32%, transparent) 0%, transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--accent2, var(--accent)) 22%, transparent) 0%, transparent 65%),
+    var(--panel);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.22);
+}
+
+.pf-avatar {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 14px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, var(--accent), var(--accent2, var(--accent)), var(--accent));
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.pf-avatar span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--accent-text, var(--accent));
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 40px;
+  font-weight: 800;
+}
+
+.pf-name {
+  margin: 0;
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.pf-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 0; }
+.pf-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.pf-chip-accent {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent-text, var(--accent));
+}
+
+.pf-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 22px;
+}
+.pf-stat {
+  padding: 14px 8px 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+  border: 1px solid var(--line);
+}
+.pf-stat b {
+  display: block;
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+.pf-stat span {
+  display: block;
+  margin-top: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- tabs ---------- */
+.pf-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 22px 0 16px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+}
+.pf-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-tabs button span {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--panel);
+  font-size: 12px;
+  line-height: 22px;
+  text-align: center;
+  color: var(--muted);
+}
+.pf-tabs button[aria-selected="true"] {
+  background: var(--accent);
+  color: #20120b;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.pf-tabs button[aria-selected="true"] span { background: rgba(32, 18, 11, 0.15); color: #20120b; }
+.pf-tabs button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- event cards ---------- */
+.pf-list { display: grid; gap: 14px; }
+
+.pf-event {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.pf-event:hover {
+  filter: none;
+  background: var(--panel);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.22);
+}
+.pf-event:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.pf-art {
+  position: relative;
+  height: 128px;
+  overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, #000) 0%, color-mix(in srgb, var(--accent2, var(--accent)) 60%, #000) 100%);
+}
+.pf-art-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-art-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.pf-art-fallback span {
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 72px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.22);
+  line-height: 1;
+}
+.pf-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.45) 100%);
+  pointer-events: none;
+}
+
+.pf-date {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 58px;
+  padding: 8px 10px 7px;
+  border-radius: 16px;
+  background: rgba(12, 16, 32, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.pf-date b {
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+.pf-date span { margin-top: 3px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--accent-text, #ffd9b8); }
+
+.pf-event-body { padding: 16px 18px 18px; }
+.pf-event h3,
+.pf-event-body h3 {
+  margin: 0;
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pf-where { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
+.pf-when { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+.pf-event-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.pf-count { font-size: 13px; font-weight: 800; color: var(--text); margin-right: 2px; }
+.pf-go { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--accent-text, var(--accent)); }
+
+.pf-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  background: var(--panel2);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.pf-status-going { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text, var(--accent)); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.pf-status-used { background: color-mix(in srgb, var(--green, #61d6a4) 18%, transparent); color: var(--green, #61d6a4); border-color: color-mix(in srgb, var(--green, #61d6a4) 40%, transparent); }
+.pf-status-cancelled { background: rgba(255, 90, 90, 0.14); color: #ff8a8a; border-color: rgba(255, 90, 90, 0.35); }
+.pf-status-muted { color: var(--muted); }
+
+/* ---------- empty & loading ---------- */
+.pf-loading, .pf-empty {
+  padding: 34px 20px;
+  text-align: center;
+  color: var(--muted);
+  border-radius: 22px;
+  border: 1px dashed var(--line);
+  background: var(--panel);
+}
+.pf-empty h2, .pf-empty h3 { margin: 0 0 6px; font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif); color: var(--text); font-weight: 800; }
+.pf-empty h3 { font-size: 19px; }
+.pf-empty p { margin: 0 0 16px; line-height: 1.5; }
+.pf-empty-big { padding: 44px 22px; }
+.pf-empty-mark { font-size: 44px; margin-bottom: 10px; }
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #20120b;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* ---------- passes sheet ---------- */
+.pf-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(5, 7, 17, 0.6);
+}
+.pf-sheet[hidden] { display: none; }
+.pf-sheet-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 84vh;
+  overflow-y: auto;
+  padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 26px 26px 0 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.35);
+}
+.pf-sheet-grip { width: 44px; height: 5px; margin: 0 auto 14px; border-radius: 3px; background: var(--line); }
+.pf-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.pf-sheet-kicker { font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--accent-text, var(--accent)); }
+.pf-sheet-head h2 { margin: 4px 0 0; font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif); font-size: 22px; font-weight: 800; line-height: 1.2; }
+.pf-close {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pf-passes { display: grid; gap: 10px; }
+.pf-pass {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+.pf-pass:hover { border-color: var(--accent); }
+.pf-pass-kicker { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); }
+.pf-pass b { display: block; margin-top: 3px; font-size: 15px; letter-spacing: 0.5px; overflow-wrap: anywhere; }
+.pf-pass-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.pf-pass .pf-go { margin-left: 0; }
+
+@media (max-width: 420px) {
+  .pf-name { font-size: 25px; }
+  .pf-stat b { font-size: 23px; }
+  .pf-event-body { padding: 14px 15px 16px; }
+}
+
+.pf-logout {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 26px 0 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-logout:hover { filter: none; border-color: var(--accent); color: var(--text); background: transparent; }
+
+/* Header brand (same look as the other pages) */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: var(--accent);
+  color: #20120b;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.brand small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  font-weight: 700;
+  color: var(--muted);
+}
+body.profile-page .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

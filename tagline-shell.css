@@ -1,0 +1,166 @@
+/* Tag Line app shell: top toolbar and bottom menu. Colours come from the theme variables. */
+
+.tl-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.tl-wrap-rel { position: relative; display: flex; }
+
+.tl-tool,
+.tl-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line, #2b3454);
+  background: var(--panel, #151b30);
+  color: var(--text, #f4f6ff);
+  cursor: pointer;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.tl-tool:hover { filter: none; background: var(--panel2, #1c2440); }
+.tl-tool svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tl-tool:focus-visible,
+.tl-avatar:focus-visible,
+.tl-tab:focus-visible { outline: 3px solid var(--accent, #ff7b36); outline-offset: 2px; }
+.tl-admin { border-color: var(--accent, #ff7b36); color: var(--accent-text, var(--accent, #ff7b36)); }
+
+.tl-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent, #ff7b36);
+  border: 2px solid var(--panel, #151b30);
+}
+.tl-dot[hidden] { display: none; }
+
+.tl-avatar {
+  background: var(--accent, #ff7b36);
+  color: #20120b;
+  border-color: transparent;
+  font-weight: 800;
+  font-size: 15px;
+}
+.tl-avatar:hover { filter: brightness(1.05); background: var(--accent, #ff7b36); }
+
+.tl-pop {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  width: 260px;
+  max-width: calc(100vw - 32px);
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line, #2b3454);
+  background: var(--panel, #151b30);
+  color: var(--text, #f4f6ff);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  z-index: 1400;
+  text-align: left;
+}
+.tl-pop[hidden] { display: none; }
+.tl-pop-title { font-weight: 800; margin-bottom: 6px; }
+.tl-pop p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted, #aeb8d4); }
+
+/* Bottom menu: on every screen. Full width on phones; a floating bar on desktop. */
+html.tl-on .menu-toggle { display: none !important; }
+html.tl-on body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+html.tl-on .tl-toolbar { gap: 6px; }
+
+.tl-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: start;
+  height: calc(70px + env(safe-area-inset-bottom));
+  padding: 8px 6px env(safe-area-inset-bottom);
+  background: var(--panel, #151b30);
+  border-top: 1px solid var(--line, #2b3454);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+}
+.tl-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--muted, #aeb8d4);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tl-tab:hover { filter: none; background: none; }
+.tl-tab svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tl-tab.on { color: var(--accent-text, var(--accent, #ff7b36)); }
+.tl-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* Centre button: Discover, in gold */
+.tl-tab.centre { margin-top: -26px; }
+.tl-tab.centre .tl-fab {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f6d77a 0%, #d4a84b 100%);
+  border: 4px solid var(--bg, #0c1020);
+  box-shadow: 0 8px 20px rgba(212, 168, 75, 0.45);
+}
+.tl-tab.centre .tl-fab svg { stroke: #2a1d05; width: 24px; height: 24px; }
+.tl-tab.centre .tl-label { color: #d4a84b; }
+.tl-tab.centre.on .tl-label { color: #d4a84b; }
+
+/* Desktop: a floating bar, centred and narrower */
+@media (min-width: 901px) {
+  .tl-bottom {
+    left: 50%;
+    right: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(580px, calc(100vw - 48px));
+    height: 74px;
+    padding: 10px 14px 0;
+    border: 1px solid var(--line, #2b3454);
+    border-radius: 26px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+  }
+  html.tl-on body { padding-bottom: 120px; }
+}
