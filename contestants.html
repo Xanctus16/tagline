@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="./theme.css">
+<script src="./theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}</script>
+<meta name="theme-color" content="#0c1020">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tag Line">
+<title>Tag Line — Manage contestants</title>
+<link rel="stylesheet" href="./organizer.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./tagline.css"><link rel="stylesheet" href="./tagline-picker.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="./tagline-shell.css">
+<style>
+  .ct-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+  .ct-chips label{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--line,#2a3354);background:var(--panel2,#1c2440);cursor:pointer;font-size:14px}
+  .ct-chips input{accent-color:var(--accent,#FF7B36)}
+  .ct-note{font-size:12px;color:var(--muted,#9aa4c7);margin:6px 0 12px}
+  .ct-list{display:grid;gap:10px;margin-top:10px}
+  .ct-item{display:flex;gap:12px;align-items:center;background:var(--panel2,#1c2440);border-radius:12px;padding:10px}
+  .ct-item img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:var(--line,#2a3354)}
+  .ct-meta{flex:1;min-width:0}
+  .ct-name{font-weight:700}
+  .ct-sub{font-size:13px;color:var(--muted,#9aa4c7)}
+  .ct-price{font-size:13px;white-space:nowrap}
+  .ct-totals{font-size:13px;margin-top:4px}
+  .ct-group{margin-top:18px}
+  .ct-group h3{margin:0 0 6px;font-size:16px}
+  .ct-empty{color:var(--muted,#9aa4c7);font-size:14px}
+  .ct-status{margin-top:10px;font-size:14px}
+  .ct-status.err{color:#ff8a7a}
+  .ct-back{display:inline-block;margin-bottom:10px;color:var(--muted,#9aa4c7);text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a href="index.html" class="brand">
+      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M13 6v12" stroke-dasharray="2 3"/></svg></div>
+      <div>Tag Line <small>SEAMLESS ACCESS</small></div>
+    </a>
+    <nav class="nav" id="navLinks"></nav>
+    <div class="sidebar-footer">Find your people.<br>Catch your vibe.</div>
+  </aside>
+
+  <div class="workspace">
+    <div class="wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Navigation">☰</button>
+          <a href="index.html" class="brand mobile-brand">
+            <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M13 6v12" stroke-dasharray="2 3"/></svg></div>
+            <div>Tag Line <small>SEAMLESS ACCESS</small></div>
+          </a>
+        </div>
+        <div class="vibe-tagline">Find your people. Catch your vibe.</div>
+      </header>
+
+      <div class="form-box" data-organizer-tool>
+        <a class="ct-back" href="organizer_dashboard.html">← Back to dashboard</a>
+        <h2 id="ctTitle">Manage contestants</h2>
+        <div class="ct-status" id="ctEventStatus">Loading event…</div>
+
+        <form id="contestantForm" novalidate hidden>
+          <div class="field">
+            <label for="ctAward">Award</label>
+            <input id="ctAward" list="ctAwardList" maxlength="80" placeholder="e.g. Mr. SDU, Miss Theta States, Best Dancer" required>
+            <datalist id="ctAwardList"></datalist>
+          </div>
+          <div class="field">
+            <label for="ctName">Contestant name</label>
+            <input id="ctName" maxlength="80" placeholder="e.g. Amaka Obi" required>
+          </div>
+          <div class="field">
+            <label for="ctCampus">Campus (optional)</label>
+            <input id="ctCampus" maxlength="80" placeholder="e.g. SDU Ozoro">
+          </div>
+          <div class="field">
+            <label for="ctPhoto">Photo</label>
+            <input id="ctPhoto" type="file" accept="image/jpeg,image/png,image/webp" required>
+            <small class="ct-note">JPEG, PNG or WebP, up to 3 MB. It is resized before upload.</small>
+          </div>
+          <div class="field">
+            <label>Price per vote</label>
+            <div class="ct-chips" role="radiogroup" aria-label="Price per vote">
+              <label><input type="radio" name="ctPriceChoice" value="100" checked> ₦100</label>
+              <label><input type="radio" name="ctPriceChoice" value="200"> ₦200</label>
+              <label><input type="radio" name="ctPriceChoice" value="custom"> Custom</label>
+            </div>
+            <input id="ctCustomPrice" type="number" min="100" max="5000" step="50" placeholder="Custom amount in ₦ (100–5,000)" hidden>
+            <small class="ct-note">The price is locked once you submit. Ask the admin to change it.</small>
+          </div>
+          <button type="submit" class="submit-btn" id="ctSubmit">Submit contestant</button>
+          <div class="ct-status" id="ctFormStatus" role="status"></div>
+        </form>
+
+        <div id="ctGroups"></div>
+      </div>
+
+      <div class="footer">Tag Line • Seamless Access</div>
+    </div>
+  </div>
+</div>
+
+<script src="tagline-organizer-gate.js"></script>
+<script src="tagline-admin-nav.js"></script>
+<script src="tagline-picker.js"></script>
+<script src="./contestants.js"></script>
+<script src="./tagline-shell.js"></script>
+</body>
+</html>
