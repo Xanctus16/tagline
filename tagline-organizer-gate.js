@@ -32,6 +32,12 @@
   document.head.appendChild(style);
 
   const COPY = {
+    signedOut: {
+      title: 'Sign in to continue',
+      text: 'Sign in to your Tag Line account to use organizer tools.',
+      button: 'Sign in',
+      href: 'login.html',
+    },
     none: {
       title: 'Get verified first',
       text: 'Organizer tools unlock after an admin verifies your organizer account. Submit your details and documents to start.',
@@ -51,6 +57,7 @@
 
   function showGate(status, firstTool) {
     const copy = COPY[status] || COPY.none;
+    const href = copy.href || VERIFY_URL;
     document.querySelectorAll('[data-organizer-tool]').forEach(el => el.classList.add('og-locked'));
     const gate = document.createElement('section');
     gate.className = 'og-gate';
@@ -58,7 +65,7 @@
     gate.innerHTML = `
       <h2>🔒 ${copy.title}</h2>
       <p>${copy.text}</p>
-      <a class="og-btn" href="${VERIFY_URL}">${copy.button}</a>`;
+      <a class="og-btn" href="${href}">${copy.button}</a>`;
     if (firstTool && firstTool.parentNode) firstTool.parentNode.insertBefore(gate, firstTool);
   }
 
@@ -71,7 +78,7 @@
       });
       const { data: sessionData } = await client.auth.getSession();
       const user = sessionData?.session?.user;
-      if (!user) return showGate('none', firstTool);
+      if (!user) return showGate('signedOut', firstTool);
 
       const { data: profile } = await client
         .from('profiles')
