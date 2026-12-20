@@ -15,6 +15,7 @@
     scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     palette: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
     shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>'
   };
   function svg(name, extra) {
@@ -126,7 +127,8 @@
     if (!name) { try { var u = JSON.parse(localStorage.getItem('cv_user') || 'null'); name = u && (u.nickname || u.name) || ''; } catch (e) {} }
     var avatar = document.getElementById('tlAvatarBtn');
     if (avatar) {
-      avatar.textContent = name ? name.trim().charAt(0).toUpperCase() : '?';
+      avatar.textContent = name ? name.trim().charAt(0).toUpperCase() : '';
+      if (!name) avatar.innerHTML = svg('person');
       avatar.setAttribute('aria-label', name ? 'Open profile menu for ' + name : 'Open profile menu');
     }
 

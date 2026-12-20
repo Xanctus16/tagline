@@ -164,3 +164,60 @@ html.tl-on .tl-toolbar { gap: 6px; }
   }
   html.tl-on body { padding-bottom: 120px; }
 }
+
+/* ---- Shared header: one brand and one topbar on every page.
+   Loaded last, so it overrides the per-page brand rules. ---- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  margin-bottom: 16px;
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  color: var(--text, #f4f6ff);
+  text-decoration: none;
+  font-family: var(--font-display, inherit);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+  min-width: 0;
+}
+.brand > div { white-space: nowrap; line-height: 1.1; }
+.brand small {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-body, inherit);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--muted, #aeb8d4);
+}
+.logo {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 12px;
+  background: var(--accent, #ff7b36);
+  color: #20120b;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+.mobile-brand { display: none; }
+@media (max-width: 900px) {
+  .mobile-brand { display: inline-flex; }
+}
+.topbar .brand { font-size: 20px; }
