@@ -196,7 +196,7 @@ async function loadDashboard() {
   // Only the fields this page reads, so the download is smaller.
   const { data: allEvents, error } = await supabaseClient
     .from('events')
-    .select('id, name, title, organizer, organizer_name, venue, campus, campus_name, category, date, starts_at, price, ticket_price_ngn, tiers, status, cancel_requested_at');
+    .select('id, name, title, organizer, organizer_name, venue, campus, campus_name, category, date, starts_at, price, ticket_price_ngn, tiers, status, cancel_requested_at, voting_enabled');
 
   if (error) {
     grid.innerHTML = `<div class="empty">Error fetching events: ${esc(error.message)}</div>`;
@@ -256,6 +256,7 @@ async function loadDashboard() {
       </div>
       <div class="tag ${isCancelled || isPast ? 'past-tag' : 'active-tag'}">${isCancelled ? 'CANCELLED' : e.cancel_requested_at ? 'CANCELLATION PENDING' : isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
+        ${canManageContestants(e) ? `<a href="contestants.html?event=${esc(e.id)}"><button type="button" class="secondary">Manage contestants</button></a>` : ''}
         <a href="verify.html"><button type="button" title="${isPast ? 'Check past passes' : 'Scan pass codes'}">${isPast ? 'Check' : 'Scan'}</button></a>
         <button type="button" class="secondary" title="Export attendees" data-export-event="${esc(e.id)}" data-event-name="${esc(e.name)}">⬇ Export</button>
         ${cancelControl}
@@ -263,6 +264,11 @@ async function loadDashboard() {
     `;
     grid.appendChild(card);
   });
+}
+
+// Contestants are set up only for pageantry events with e-voting turned on, and not after cancellation.
+function canManageContestants(e) {
+  return e.category === 'Pageantry & Festival' && e.voting_enabled === true && e.status !== 'cancelled';
 }
 
 // Organizer asks an admin to cancel an event. Nothing is refunded here.
