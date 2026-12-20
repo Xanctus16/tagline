@@ -86,6 +86,8 @@
 
   // ---- Bottom menu ----
   function buildBottom(variant, active) {
+    // Sign-in screens keep only the top toolbar; the bottom menu appears on app pages.
+    if (document.body && document.body.hasAttribute('data-tl-no-bottom')) return;
     var nav = document.createElement('nav');
     nav.className = 'tl-bottom';
     nav.setAttribute('aria-label', 'Main menu');
