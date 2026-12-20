@@ -96,6 +96,15 @@
             </select>
           </div>
 
+          <!-- E-VOTING QUESTION: only for Pageantry & Festival -->
+          <div class="field" id="evotingField" style="display:none">
+            <label>Turn on e-voting for this event?</label>
+            <div class="evoting-choice" role="radiogroup" aria-label="Turn on e-voting">
+              <label><input type="radio" name="evoting" value="yes"> Yes</label>
+              <label><input type="radio" name="evoting" value="no" checked> No</label>
+            </div>
+            <small>Contestants and voting are set up from your dashboard after the event is created.</small>
+          </div>
           <!-- DYNAMIC TICKET & TABLE TIER BUILDER -->
           <div class="field">
             <label>Ticket &amp; Table Pricing Tiers *</label>

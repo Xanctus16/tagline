@@ -193,6 +193,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
   const date = document.getElementById('eventDate').value;
   const category = document.getElementById('eventCategory').value;
   const desc = document.getElementById('eventDesc').value.trim();
+  const votingEnabled = isPageantry() && document.querySelector('input[name="evoting"]:checked')?.value === 'yes';
 
   // Extract tiers & calculate baseline starting price
   const typeElements = document.querySelectorAll('.tier-type');
@@ -256,7 +257,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
         'apikey': SUPABASE_ANON_KEY,
         'Authorization': `Bearer ${accessToken}`
       },
-      body: JSON.stringify({ name, campus, venue, date, category, desc, image_url: imageUrl, tiers })
+      body: JSON.stringify({ name, campus, venue, date, category, desc, image_url: imageUrl, tiers, voting_enabled: votingEnabled })
     });
     const payData = await resp.json().catch(() => ({}));
     if (!resp.ok || !payData.authorization_url) {
@@ -304,3 +305,21 @@ renderSidebarNav();
 
 // Show the Admin menu section to admins.
 TagLineAdminNav.attach(supabaseClient);
+
+// E-voting question: shown only when the category is Pageantry & Festival.
+function isPageantry() {
+  const sel = document.getElementById('eventCategory');
+  return !!sel && sel.value === 'Pageantry & Festival';
+}
+function syncEvotingField() {
+  const field = document.getElementById('evotingField');
+  if (!field) return;
+  const show = isPageantry();
+  field.style.display = show ? '' : 'none';
+  if (!show) {
+    const no = document.querySelector('input[name="evoting"][value="no"]');
+    if (no) no.checked = true;
+  }
+}
+document.getElementById('eventCategory')?.addEventListener('change', syncEvotingField);
+syncEvotingField();
