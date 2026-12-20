@@ -90,8 +90,8 @@
         "text": "#eef2ff",
         "muted": "#a9b3d9",
         "line": "#2a3560",
-        "accent": "#5b9dff",
-        "accent-text": "#7fb4ff",
+        "accent": "#3f7fd9",
+        "accent-text": "#8fbcf2",
         "green": "#61d6a4",
         "glow": "#14204a",
         "sidebar": "#0b1027",
@@ -128,8 +128,8 @@
         "text": "#fbeaff",
         "muted": "#c7aadf",
         "line": "#3a2a5c",
-        "accent": "#e86fc4",
-        "accent-text": "#f59ad9",
+        "accent": "#c98bd6",
+        "accent-text": "#d8a6e6",
         "green": "#61d6a4",
         "glow": "#2a1442",
         "sidebar": "#180e2c",
@@ -191,10 +191,20 @@
     if (choice === "auto") return lightQuery && lightQuery.matches ? "daylight" : "nightfall";
     return choice;
   }
+  // Dark text on light accents, white text on dark accents (WCAG luminance).
+  function onAccent(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return "#14121a";
+    var n = parseInt(m[1], 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    var L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    var dark = 0.0060;
+    return (L + 0.05) / (dark + 0.05) > 1.05 / (L + 0.05) ? "#14121a" : "#ffffff";
+  }
   function apply(choice) {
     var id = presetFor(choice);
     var preset = PRESETS.filter(function (p) { return p.id === id; })[0] || PRESETS[1];
     Object.keys(preset.vars).forEach(function (k) { root.style.setProperty("--" + k, preset.vars[k]); });
+    root.style.setProperty("--on-accent", onAccent(preset.vars.accent));
     root.setAttribute("data-theme", preset.id);
     root.setAttribute("data-theme-choice", choice);
     var meta = document.querySelector("meta[name=\"theme-color\"]");
