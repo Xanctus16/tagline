@@ -28,8 +28,8 @@
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid rgba(107, 127, 174, 0.55);
-  background: #14213D;
-  color: #A9B4D0;
+  background: var(--panel2,#14213D);
+  color: var(--muted,#A9B4D0);
   font: inherit;
   font-size: 15px;
   font-weight: 500;
@@ -40,8 +40,8 @@
 }
 
 .tg-picker .tg-picker-trigger:hover {
-  background: #14213D;
-  border-color: #FF7B36;
+  background: var(--panel2,#14213D);
+  border-color: var(--accent,#FF7B36);
   filter: none;
   transform: none;
 }
@@ -49,12 +49,12 @@
 .tg-picker.is-open .tg-picker-trigger,
 .tg-picker .tg-picker-trigger:focus-visible {
   outline: none;
-  border-color: #FF7B36;
+  border-color: var(--accent,#FF7B36);
   box-shadow: 0 0 0 3px rgba(255, 123, 54, 0.22);
 }
 
 .tg-picker .tg-picker-trigger.has-value {
-  color: #F4EDE0;
+  color: var(--text,#F4EDE0);
   font-weight: 600;
 }
 
@@ -74,8 +74,8 @@
   width: 9px;
   height: 9px;
   flex: 0 0 auto;
-  border-right: 2px solid #FF7B36;
-  border-bottom: 2px solid #FF7B36;
+  border-right: 2px solid var(--accent,#FF7B36);
+  border-bottom: 2px solid var(--accent,#FF7B36);
   transform: rotate(45deg);
   margin: 0 4px 4px 0;
   transition: transform 0.2s;
@@ -93,8 +93,8 @@
   right: 0;
   top: calc(100% + 8px);
   z-index: 200;
-  background: #2B2B2E;
-  color: #F2F2F2;
+  background: var(--panel,#2B2B2E);
+  color: var(--text,#F2F2F2);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 16px;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
@@ -112,19 +112,19 @@
   padding: 11px 12px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #3A3A3E;
-  color: #F2F2F2;
+  background: var(--panel2,#3A3A3E);
+  color: var(--text,#F2F2F2);
   font: inherit;
   font-size: 14px;
   outline: none;
 }
 
 .tg-picker .tg-picker-search::placeholder {
-  color: #9A9AA0;
+  color: var(--muted,#9A9AA0);
 }
 
 .tg-picker .tg-picker-search:focus {
-  border-color: #FF7B36;
+  border-color: var(--accent,#FF7B36);
 }
 
 .tg-picker .tg-picker-list {
@@ -142,7 +142,7 @@
   gap: 14px;
   padding: 16px 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
-  color: #F2F2F2;
+  color: var(--text,#F2F2F2);
   font-size: 16px;
   cursor: pointer;
 }
@@ -168,17 +168,17 @@
   height: 22px;
   flex: 0 0 auto;
   border-radius: 50%;
-  border: 2px solid #8E8E93;
+  border: 2px solid var(--line,#8E8E93);
   box-sizing: border-box;
 }
 
 .tg-picker .tg-picker-option.is-selected::after {
-  border-color: #FF7B36;
-  background: radial-gradient(circle, #FF7B36 0 5px, transparent 6px);
+  border-color: var(--accent,#FF7B36);
+  background: radial-gradient(circle, var(--accent,#FF7B36) 0 5px, transparent 6px);
 }
 
 .tg-picker .tg-picker-empty {
   padding: 16px 18px;
-  color: #9A9AA0;
+  color: var(--muted,#9A9AA0);
   font-size: 14px;
 }
