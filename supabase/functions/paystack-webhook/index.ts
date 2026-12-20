@@ -39,6 +39,7 @@ async function handleListingFee(data: any, reference: string): Promise<Response>
     submitted_by: lp.profile_id,
     organizer_id: lp.profile_id,
     listing_fee_reference: reference,
+    voting_enabled: d.voting_enabled === true,
   }).select("id").single();
 
   let eventId = ev?.id as string | undefined;
