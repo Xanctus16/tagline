@@ -32,6 +32,7 @@
     section.innerHTML = `
       <div class="nav-label">Admin</div>
       <a href="admin.html" class="${current === 'admin.html' ? 'active' : ''}">🛡️ Event Approvals</a>
+      <a href="admin_pageantry.html" class="${current === 'admin_pageantry.html' ? 'active' : ''}">🎭 Pageantry</a>
     `;
     return section;
   }
