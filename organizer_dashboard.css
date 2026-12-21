@@ -456,7 +456,7 @@ button:hover,
 
 .card-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
   margin-top: auto;
 }
@@ -468,6 +468,13 @@ button:hover,
 .card-actions button {
   width: 100%;
   white-space: nowrap;
+}
+
+/* Cancel sits centred on its own row */
+.card-actions button[data-request-cancel] {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 60%;
 }
 
 .tag {
