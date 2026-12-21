@@ -485,9 +485,10 @@ button:hover,
   text-overflow: ellipsis;
 }
 
-/* Cancel sits centred on its own row */
-.card-actions button[data-request-cancel],
-.card-actions button[data-withdraw-event] {
+/* Cancel sits centred on its own row only when the buttons are an odd number (3).
+   With an even number (4, e.g. pageantry) it takes its own cell in the 2 x 2 grid. */
+.card-actions button[data-request-cancel]:nth-child(odd),
+.card-actions button[data-withdraw-event]:nth-child(odd) {
   grid-column: 1 / -1;
   justify-self: center;
   width: 60%;
