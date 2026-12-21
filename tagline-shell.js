@@ -31,7 +31,7 @@
       { id: 'tickets', href: 'ticket.html', label: 'My Tickets', icon: 'ticket' },
       { id: 'organizers', href: 'organizers.html', label: 'Organizers', icon: 'star' },
       { id: 'discover', href: 'index.html', label: 'Discover', icon: 'compass', centre: true },
-      { id: 'vibes', action: 'drawer', label: 'Vibes', icon: 'vibes' },
+      { id: 'vibes', href: 'vibes.html', label: 'Vibes', icon: 'vibes' },
       { id: 'profile', href: 'profile.html', label: 'Profile', icon: 'user' }
     ],
     organizer: [
@@ -44,7 +44,8 @@
   };
   var PAGE_TO_ID = {
     'ticket.html': 'tickets', 'organizers.html': 'organizers', 'index.html': 'discover',
-    'organizer.html': 'create', 'organizer_dashboard.html': 'dashboard', 'verify.html': 'scan', 'profile.html': 'profile'
+    'organizer.html': 'create', 'organizer_dashboard.html': 'dashboard', 'verify.html': 'scan', 'profile.html': 'profile',
+    'vibes.html': 'vibes'
   };
 
   var page = (location.pathname.split('/').pop() || 'index.html');
