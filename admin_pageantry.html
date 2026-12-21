@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="./theme.css">
+<meta charset="utf-8">
+<script src="./theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag Line — Pageantry overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./organizer_dashboard.css">
+<link rel="stylesheet" href="./tagline.css">
+<link rel="stylesheet" href="./admin.css">
+<link rel="stylesheet" href="./tagline-shell.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="./tagline-shell.css">
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<style>
+  .ap-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .ap-stat{background:var(--panel2,#1c2440);border-radius:12px;padding:12px}
+  .ap-stat small{display:block;color:var(--muted,#9aa4c7);font-size:12px}
+  .ap-stat strong{font-size:20px}
+  .ap-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .ap-bar select,.ap-bar button{padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2a3354);background:var(--panel2,#1c2440);color:var(--text,#f4f6ff);font-size:14px}
+  .ap-bar button{background:var(--accent,#FF7B36);color:var(--on-accent,#14213D);font-weight:700;border:0}
+  .ap-event{background:var(--panel2,#1c2440);border-radius:14px;padding:12px;margin-bottom:12px}
+  .ap-event-name{font-weight:800;font-size:16px}
+  .ap-sub{font-size:12px;color:var(--muted,#9aa4c7);margin-top:2px}
+  .ap-award{background:var(--panel,#151b30);border-radius:10px;padding:10px;margin-top:8px}
+  .ap-award-top{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
+  .ap-award-top span{font-weight:400;color:var(--muted,#9aa4c7);font-size:12px}
+  .ap-row{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-top:1px dashed var(--line,#2a3354)}
+  .ap-row:first-of-type{border-top:0}
+  .ap-money{font-weight:700;white-space:nowrap}
+  .ap-ledger{background:var(--panel2,#1c2440);border-radius:14px;padding:12px;margin-top:6px}
+  .ap-ledger h2{font-size:15px;margin:0 0 6px}
+  .ap-ledger table{width:100%;border-collapse:collapse;font-size:13px}
+  .ap-ledger td{padding:6px 0;border-top:1px dashed var(--line,#2a3354)}
+  .ap-ledger td:last-child{text-align:right;font-weight:700}
+  .ap-note{font-size:12px;color:var(--muted,#9aa4c7);margin-top:8px;line-height:1.5}
+  .ap-status{margin-top:10px;font-size:14px}
+  .ap-status.err{color:#ff8a7a}
+  .ap-denied{color:var(--muted,#9aa4c7);padding:20px 0}
+</style>
+</head>
+<body>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a href="index.html" class="brand">
+      <div class="logo">✦</div>
+      <div>Tag Line <small>SEAMLESS ACCESS</small></div>
+    </a>
+    <nav class="nav" id="navLinks"></nav>
+    <div class="sidebar-footer">Find your people.<br>Catch your vibe.</div>
+  </aside>
+
+  <div class="workspace">
+    <div class="wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle Navigation">☰</button>
+          <a href="index.html" class="brand mobile-brand">
+            <div class="logo">✦</div>
+            <div>Tag Line <small>SEAMLESS ACCESS</small></div>
+          </a>
+        </div>
+        <div class="vibe-tagline">Find your people. Catch your vibe.</div>
+      </header>
+
+      <main class="admin-main">
+        <h2 style="margin:6px 0 0">Pageantry overview</h2>
+        <div class="ap-status" id="apStatus">Loading…</div>
+        <div id="apContent" hidden>
+          <div class="ap-stats">
+            <div class="ap-stat"><small>Total votes</small><strong id="apVotes">0</strong></div>
+            <div class="ap-stat"><small>Total income</small><strong id="apIncome">₦0</strong></div>
+            <div class="ap-stat"><small>Events</small><strong id="apEvents">0</strong></div>
+            <div class="ap-stat"><small>Awards</small><strong id="apAwards">0</strong></div>
+          </div>
+          <div class="ap-bar">
+            <select id="apFilter" aria-label="Filter events"><option value="">All events</option></select>
+            <button type="button" id="apExport">Export payouts (CSV)</button>
+          </div>
+          <div id="apEventsList"></div>
+          <div class="ap-ledger">
+            <h2>Payout ledger</h2>
+            <table><tbody id="apLedger"></tbody></table>
+            <div class="ap-note">Votes are non-refundable. You pay out manually from your account. Export downloads this list as a CSV file.</div>
+          </div>
+        </div>
+      </main>
+
+      <div class="footer">Tag Line • Seamless Access</div>
+    </div>
+  </div>
+</div>
+
+<script src="tagline-admin-nav.js"></script>
+<script src="./admin_pageantry.js"></script>
+<script src="./tagline-shell.js"></script>
+</body>
+</html>
