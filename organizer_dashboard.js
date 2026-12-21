@@ -242,6 +242,9 @@ async function loadDashboard() {
     } else if (e.status === 'approved' && !isPast) {
       cancelControl = `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}" title="Ask an admin to cancel this event">Cancel</button>`;
     }
+    if (cancelControl === '' && e.status === 'pending' && !isPast && !isCancelled) {
+      cancelControl = `<button type="button" class="secondary" data-withdraw-event="${esc(e.id)}" title="Withdraw this pending listing">Cancel</button>`;
+    }
     const card = document.createElement('div');
     card.className = 'card';
 
@@ -320,6 +323,26 @@ function showContestantPrompt(events) {
 // Contestants are set up only for pageantry events with e-voting turned on, and not after cancellation.
 function canManageContestants(e) {
   return e.category === 'Pageantry & Award Night' && e.voting_enabled === true && e.status !== 'cancelled';
+}
+
+// A pending event has not been approved, so nothing is live. The organizer can withdraw it straight away.
+async function withdrawEvent(eventId, btn) {
+  if (!window.confirm('Cancel this listing? It has not been approved, so nothing is live yet. If a listing fee was paid, the admin refunds it.')) return;
+  btn.disabled = true;
+  const { data: authData } = await supabaseClient.auth.getUser();
+  const uid = authData?.user?.id || null;
+  const { error } = await supabaseClient
+    .from('events')
+    .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancelled_by: uid })
+    .eq('id', eventId)
+    .eq('status', 'pending');
+  if (error) {
+    showToast('CANCEL FAILED', error.message, '⚠️');
+    btn.disabled = false;
+    return;
+  }
+  showToast('LISTING CANCELLED', 'Your pending event was withdrawn.', '✅');
+  loadDashboard();
 }
 
 // Organizer asks an admin to cancel an event. Nothing is refunded here.
@@ -446,6 +469,11 @@ function exportAttendees(eventId, eventName) {
 }
 
 document.getElementById('myEventsGrid').addEventListener('click', (event) => {
+  const withdrawButton = event.target.closest('button[data-withdraw-event]');
+  if (withdrawButton) {
+    withdrawEvent(withdrawButton.dataset.withdrawEvent, withdrawButton);
+    return;
+  }
   const cancelButton = event.target.closest('button[data-request-cancel]');
   if (cancelButton) {
     requestCancellation(cancelButton.dataset.requestCancel, cancelButton);
