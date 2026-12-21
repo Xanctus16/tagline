@@ -58,6 +58,43 @@
     if (t) t.click(); else window.location.href = 'index.html';
   }
 
+  // ---- Launch intro: plays once per cold launch from the home-screen icon (standalone mode) ----
+  // A session flag stops it replaying when the user moves between pages in the same launch.
+  function launchIntro() {
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (!standalone || page !== 'index.html') return;
+    try {
+      if (sessionStorage.getItem('tl_intro_done')) return;
+      sessionStorage.setItem('tl_intro_done', '1');
+    } catch (e) {}
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var overlay = document.createElement('div');
+    overlay.className = 'tl-intro';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-label', 'Tag Line intro');
+    overlay.innerHTML =
+      '<div class="tl-intro-halo" aria-hidden="true"></div>' +
+      '<span class="tl-intro-ring" aria-hidden="true"></span><span class="tl-intro-ring r2" aria-hidden="true"></span>' +
+      '<div class="tl-intro-col">' +
+        '<div class="tl-intro-mark" aria-hidden="true">✦</div>' +
+        '<div class="tl-intro-word">TAG LINE</div>' +
+        '<div class="tl-intro-tag">Seamless Access</div>' +
+      '</div>' +
+      '<button type="button" class="tl-intro-skip">Skip</button>';
+    document.body.appendChild(overlay);
+
+    var timer = null;
+    function close() {
+      clearTimeout(timer);
+      overlay.classList.add('out');
+      setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 550);
+    }
+    overlay.querySelector('.tl-intro-skip').addEventListener('click', close);
+    timer = setTimeout(close, reduce ? 900 : 2000);
+  }
+  launchIntro();
+
   // ---- Top toolbar (built now, so the theme picker can attach to it) ----
   var toolbar = document.createElement('div');
   toolbar.className = 'tl-toolbar';
