@@ -103,13 +103,24 @@
       }
       return '<a class="' + cls + '" href="' + item.href + '"' + (isActive ? ' aria-current="page"' : '') + '>' + inner + '</a>';
     }).join('');
-    nav.querySelectorAll('[data-drawer]').forEach(function (b) { b.addEventListener('click', drawerToggle); });
+    nav.querySelectorAll('[data-drawer]').forEach(function (b) {
+      b.addEventListener('click', function () { if (isGuest()) window.location.href = 'login.html'; else drawerToggle(); });
+    });
 
     // Tapped side tab: its icon and label glow orange until the next page is ready.
     nav.querySelectorAll('.tl-tab.pilled').forEach(function (tab) {
-      tab.addEventListener('click', function () { glowTab(nav, tab); });
+      tab.addEventListener('click', function (e) {
+        // Signed-out visitors: every menu item except Discover goes to the login page.
+        if (isGuest()) { e.preventDefault(); window.location.href = 'login.html'; return; }
+        glowTab(nav, tab);
+      });
     });
     document.body.appendChild(nav);
+  }
+
+  // A device with no saved user (cv_user is cleared on sign-out) is treated as a guest.
+  function isGuest() {
+    try { return !localStorage.getItem('cv_user'); } catch (e) { return false; }
   }
 
   function glowTab(nav, tab) {
