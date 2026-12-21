@@ -59,7 +59,7 @@ async function loadEvent() {
   }
   const { data, error } = await supabaseClient
     .from('events')
-    .select('id, name, category, voting_enabled, status')
+    .select('id, name, category, voting_enabled, status, voting_starts_at, voting_ends_at')
     .eq('id', eventId)
     .maybeSingle();
   if (error || !data) {
@@ -74,7 +74,48 @@ async function loadEvent() {
   $('ctTitle').textContent = ev.name + ' — awards';
   setStatus(statusEl, '');
   $('ctAwardsSection').hidden = false;
+  $('ctWindowSection').hidden = false;
+  $('ctWinStart').value = toLocalInput(ev.voting_starts_at);
+  $('ctWinEnd').value = toLocalInput(ev.voting_ends_at);
   return true;
+}
+
+// ISO timestamp -> value for a datetime-local input (device local time)
+function toLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function saveWindow() {
+  const statusEl = $('ctWinStatus');
+  const startVal = $('ctWinStart').value;
+  const endVal = $('ctWinEnd').value;
+  const start = startVal ? new Date(startVal) : null;
+  const end = endVal ? new Date(endVal) : null;
+  if ((startVal && Number.isNaN(start.getTime())) || (endVal && Number.isNaN(end.getTime()))) {
+    setStatus(statusEl, 'Please enter a valid date and time.', true);
+    return;
+  }
+  if (start && end && end <= start) {
+    setStatus(statusEl, 'The end time must be after the start time.', true);
+    return;
+  }
+  const btn = $('ctWinSave');
+  btn.disabled = true;
+  setStatus(statusEl, 'Saving…');
+  const { error } = await supabaseClient.rpc('set_voting_window', {
+    p_event: eventId,
+    p_start: start ? start.toISOString() : null,
+    p_end: end ? end.toISOString() : null,
+  });
+  btn.disabled = false;
+  if (error) {
+    setStatus(statusEl, error.message, true);
+    return;
+  }
+  setStatus(statusEl, 'Voting window saved.');
 }
 
 async function loadAwards() {
@@ -293,5 +334,6 @@ async function saveAward(event) {
   $('awardForm').addEventListener('submit', saveAward);
   $('ctAddAward').addEventListener('click', () => { showForm(true); setStatus($('awStatus'), ''); });
   $('ctShowAll').addEventListener('click', () => { showAll = !showAll; renderAwards(); });
+  $('ctWinSave').addEventListener('click', saveWindow);
   await loadAwards();
 })();
