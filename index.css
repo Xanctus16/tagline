@@ -541,6 +541,17 @@ button:disabled {
   border-top: 1px solid rgba(43, 52, 84, 0.65);
 }
 
+.pricewrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.meta .tag {
+  margin-left: auto;
+}
+
 .price {
   font-weight: 900;
   font-size: 15px;

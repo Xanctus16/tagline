@@ -744,8 +744,10 @@ function renderEvents() {
           <span>By ${esc(organizerVal)}</span>
         </div>
         <div class="cardfoot">
-          <span class="price">${money(priceVal)}</span>
-          ${soldOut ? '<span class="tag sold-out-tag">SOLD OUT</span>' : ''}
+          <div class="pricewrap">
+            <span class="price">${money(priceVal)}</span>
+            ${soldOut ? '<span class="tag sold-out-tag">SOLD OUT</span>' : ''}
+          </div>
           ${actionArea}
         </div>
       </div>`;
