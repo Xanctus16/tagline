@@ -318,7 +318,7 @@ function showContestantPrompt(events) {
 
 // Contestants are set up only for pageantry events with e-voting turned on, and not after cancellation.
 function canManageContestants(e) {
-  return e.category === 'Pageantry & Festival' && e.voting_enabled === true && e.status !== 'cancelled';
+  return e.category === 'Pageantry & Award Night' && e.voting_enabled === true && e.status !== 'cancelled';
 }
 
 // Organizer asks an admin to cancel an event. Nothing is refunded here.
