@@ -234,3 +234,8 @@ html.tl-on .tl-toolbar { gap: 6px; }
 
 /* Hidden until the role is known on a device that has never seen it before */
 .tl-bottom.tl-pending { visibility: hidden; }
+
+/* Laptops: the floating bottom bar is the menu, so the left sidebar is hidden and the page uses the full width */
+@media (min-width: 901px) {
+  html.tl-on .app-shell > .sidebar { display: none; }
+}
