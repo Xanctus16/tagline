@@ -222,31 +222,12 @@ html.tl-on .tl-toolbar { gap: 6px; }
 }
 .topbar .brand { font-size: 20px; }
 
-/* Sliding pill behind the tapped tab (not the centre Discover button) */
-.tl-bottom .tl-pill {
-  position: absolute;
-  top: -4px;
-  left: 0;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--accent, #ff7b36) 85%, #fff), var(--accent, #ff7b36));
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent, #ff7b36) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  opacity: 0;
-  transform: scale(0.6);
-  transition: left 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  pointer-events: none;
-  z-index: 0;
-}
-.tl-bottom .tl-pill.show { opacity: 1; transform: scale(1); }
-.tl-bottom .tl-pill.no-anim { transition: none; }
-.tl-tab.pilled { position: relative; z-index: 1; }
-.tl-tab.pilled.tl-lift { transform: translateY(-3px); }
-.tl-tab.pilled svg { transition: transform 0.2s ease, color 0.2s ease; }
-.tl-tab.pilled:active svg { transform: scale(0.88); }
-.tl-tab.pilled.on svg { color: var(--on-accent, #14120a); }
-.tl-tab.pilled.on { color: var(--accent-text, var(--accent, #ff7b36)); }
+/* Glow: the tapped (or current) side tab's icon and label glow orange */
+.tl-tab.pilled.on,
+.tl-tab.pilled.tl-glow { color: var(--accent-text, var(--accent, #ff9a4d)); text-shadow: 0 0 8px color-mix(in srgb, var(--accent, #ff7b36) 90%, transparent), 0 0 18px color-mix(in srgb, var(--accent, #ff7b36) 60%, transparent); }
+.tl-tab.pilled.on svg,
+.tl-tab.pilled.tl-glow svg { color: var(--accent, #ff9a4d); stroke: currentColor; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent, #ff7b36) 95%, transparent)) drop-shadow(0 0 12px color-mix(in srgb, var(--accent, #ff7b36) 70%, transparent)); }
+.tl-tab.pilled svg { transition: filter 0.25s ease, color 0.25s ease; }
 @media (prefers-reduced-motion: reduce) {
-  .tl-bottom .tl-pill { transition: none; }
   .tl-tab.pilled svg { transition: none; }
 }
