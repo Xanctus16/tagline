@@ -141,6 +141,7 @@ async function init() {
     setStatus('No event selected.', true);
     return;
   }
+  $('vtBack').href = 'index.html?event=' + encodeURIComponent(eventId);
 
   // Voters need an account. Send anyone who is not signed in to the login page.
   const { data: sessionData } = await supabaseClient.auth.getSession();

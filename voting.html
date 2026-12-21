@@ -18,6 +18,7 @@
   .vt-wrap{max-width:720px;margin:0 auto}
   .vt-head h1{font-size:22px;margin:0 0 4px}
   .vt-sub{color:var(--muted,#9aa4c7);font-size:14px;margin:0 0 14px}
+  .vt-back{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid var(--line,#2a3354);background:var(--panel2,#1c2440);color:inherit;font-weight:700;font-size:15px;text-decoration:none;margin:4px 0 12px}
   .vt-status{color:var(--muted,#9aa4c7);font-size:14px;margin:10px 0}
   .vt-status.err{color:#ff8a7a}
   .vt-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
@@ -51,6 +52,7 @@
 <body>
 <div class="vt-wrap">
   <header class="vt-head">
+    <a class="vt-back" id="vtBack" href="index.html"><span aria-hidden="true">←</span> Back to event</a>
     <h1 id="vtTitle">Vote</h1>
     <p class="vt-sub" id="vtSub"></p>
   </header>
