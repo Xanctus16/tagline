@@ -104,30 +104,15 @@
     }).join('');
     nav.querySelectorAll('[data-drawer]').forEach(function (b) { b.addEventListener('click', drawerToggle); });
 
-    // Sliding pill behind the tapped tab (all tabs except the centre Discover button).
-    var pill = document.createElement('span');
-    pill.className = 'tl-pill';
-    pill.setAttribute('aria-hidden', 'true');
-    nav.appendChild(pill);
+    // Tapped side tab: its icon and label glow orange until the next page is ready.
     nav.querySelectorAll('.tl-tab.pilled').forEach(function (tab) {
-      tab.addEventListener('click', function () { placePill(nav, tab, true); });
+      tab.addEventListener('click', function () { glowTab(nav, tab); });
     });
     document.body.appendChild(nav);
-    var activeTab = nav.querySelector('.tl-tab.pilled.on');
-    if (activeTab) placePill(nav, activeTab, false);
   }
 
-  // Moves the pill so it sits behind the given tab's icon.
-  function placePill(nav, tab, animate) {
-    var pill = nav.querySelector('.tl-pill');
-    if (!pill) return;
-    var n = nav.getBoundingClientRect();
-    var r = tab.getBoundingClientRect();
-    if (!animate) pill.classList.add('no-anim');
-    pill.style.left = (r.left - n.left + r.width / 2 - 23) + 'px';
-    pill.classList.add('show');
-    nav.querySelectorAll('.tl-tab.pilled').forEach(function (t) { t.classList.toggle('tl-lift', t === tab); });
-    if (!animate) requestAnimationFrame(function () { pill.classList.remove('no-anim'); });
+  function glowTab(nav, tab) {
+    nav.querySelectorAll('.tl-tab.pilled').forEach(function (t) { t.classList.toggle('tl-glow', t === tab); });
   }
 
   // ---- Role: admins are organizers too ----
