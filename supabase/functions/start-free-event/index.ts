@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     name, campus, venue, date, category, desc, image_url: imageUrl || null, tiers,
     organizer: text(profile?.nickname || profile?.name || "Host", 120),
     // E-voting is only for pageantry events. Kept in the draft so the event gets it once the listing fee is paid.
-    voting_enabled: body?.voting_enabled === true && category === "Pageantry & Festival",
+    voting_enabled: body?.voting_enabled === true && category === "Pageantry & Award Night",
   };
   const reference = `LST-${crypto.randomUUID().replace(/-/g, "")}`;
   const { error: insErr } = await admin.from("event_listing_payments").insert({

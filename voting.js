@@ -129,7 +129,7 @@ async function init() {
     .eq('id', eventId)
     .maybeSingle();
 
-  if (evErr || !ev || ev.status !== 'approved' || ev.category !== 'Pageantry & Festival' || !ev.voting_enabled) {
+  if (evErr || !ev || ev.status !== 'approved' || ev.category !== 'Pageantry & Award Night' || !ev.voting_enabled) {
     setStatus('Voting is not open for this event.', true);
     return;
   }

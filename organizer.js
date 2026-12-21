@@ -323,10 +323,10 @@ renderSidebarNav();
 // Show the Admin menu section to admins.
 TagLineAdminNav.attach(supabaseClient);
 
-// E-voting question: shown only when the category is Pageantry & Festival.
+// E-voting question: shown only when the category is Pageantry & Award Night.
 function isPageantry() {
   const sel = document.getElementById('eventCategory');
-  return !!sel && sel.value === 'Pageantry & Festival';
+  return !!sel && sel.value === 'Pageantry & Award Night';
 }
 function syncEvotingField() {
   const field = document.getElementById('evotingField');

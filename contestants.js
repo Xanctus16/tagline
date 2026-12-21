@@ -66,8 +66,8 @@ async function loadEvent() {
     setStatus(statusEl, 'This event could not be found, or it is not yours.', true);
     return false;
   }
-  if (data.category !== 'Pageantry & Festival' || !data.voting_enabled) {
-    setStatus(statusEl, 'Contestants are only set up for Pageantry & Festival events with e-voting turned on.', true);
+  if (data.category !== 'Pageantry & Award Night' || !data.voting_enabled) {
+    setStatus(statusEl, 'Contestants are only set up for Pageantry & Award Night events with e-voting turned on.', true);
     return false;
   }
   ev = data;
