@@ -93,7 +93,7 @@
     nav.setAttribute('aria-label', 'Main menu');
     nav.innerHTML = MENUS[variant].map(function (item) {
       var isActive = item.id === active;
-      var cls = 'tl-tab' + (item.centre ? ' centre' : '') + (isActive ? ' on' : '');
+      var cls = 'tl-tab' + (item.centre ? ' centre' : ' pilled') + (isActive ? ' on' : '');
       var inner = item.centre
         ? '<span class="tl-fab">' + svg(item.icon) + '</span><span class="tl-label">' + item.label + '</span>'
         : svg(item.icon) + '<span class="tl-label">' + item.label + '</span>';
@@ -103,7 +103,31 @@
       return '<a class="' + cls + '" href="' + item.href + '"' + (isActive ? ' aria-current="page"' : '') + '>' + inner + '</a>';
     }).join('');
     nav.querySelectorAll('[data-drawer]').forEach(function (b) { b.addEventListener('click', drawerToggle); });
+
+    // Sliding pill behind the tapped tab (all tabs except the centre Discover button).
+    var pill = document.createElement('span');
+    pill.className = 'tl-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    nav.appendChild(pill);
+    nav.querySelectorAll('.tl-tab.pilled').forEach(function (tab) {
+      tab.addEventListener('click', function () { placePill(nav, tab, true); });
+    });
     document.body.appendChild(nav);
+    var activeTab = nav.querySelector('.tl-tab.pilled.on');
+    if (activeTab) placePill(nav, activeTab, false);
+  }
+
+  // Moves the pill so it sits behind the given tab's icon.
+  function placePill(nav, tab, animate) {
+    var pill = nav.querySelector('.tl-pill');
+    if (!pill) return;
+    var n = nav.getBoundingClientRect();
+    var r = tab.getBoundingClientRect();
+    if (!animate) pill.classList.add('no-anim');
+    pill.style.left = (r.left - n.left + r.width / 2 - 23) + 'px';
+    pill.classList.add('show');
+    nav.querySelectorAll('.tl-tab.pilled').forEach(function (t) { t.classList.toggle('tl-lift', t === tab); });
+    if (!animate) requestAnimationFrame(function () { pill.classList.remove('no-anim'); });
   }
 
   // ---- Role: admins are organizers too ----
