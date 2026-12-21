@@ -97,19 +97,21 @@ async function loadAwards() {
   // Totals: RLS returns vote rows only to the event owner or admin.
   const { data: voteRows } = await supabaseClient
     .from('votes')
-    .select('award_id, votes_count, amount_ngn, status')
+    .select('award_id, contestant_id, votes_count, amount_ngn, status')
     .eq('event_id', ev.id);
 
   const totals = {};
-  (voteRows || []).forEach(v => {
-    const t = totals[v.award_id] || (totals[v.award_id] = { votes: 0, income: 0 });
+  const contestantTotals = {};
+  const addTo = (bucket, key, v) => {
+    const t = bucket[key] || (bucket[key] = { votes: 0, income: 0 });
     t.votes += v.votes_count;
     if (v.status === 'paid') t.income += v.amount_ngn;
-  });
+  };
+  (voteRows || []).forEach(v => { addTo(totals, v.award_id, v); addTo(contestantTotals, v.contestant_id, v); });
 
   awards = (awardRows || []).map(a => ({
     ...a,
-    contestants: (contestantRows || []).filter(c => c.award_id === a.id),
+    contestants: (contestantRows || []).filter(c => c.award_id === a.id).map(c => ({ ...c, totals: contestantTotals[c.id] || { votes: 0, income: 0 } })),
     totals: totals[a.id] || { votes: 0, income: 0 }
   }));
   renderAwards();
@@ -119,7 +121,15 @@ async function loadAwards() {
 
 function awardCard(a) {
   const isFree = a.price_ngn == null;
-  const names = a.contestants.map(c => esc(c.name)).join(', ') || 'No contestants yet';
+  const rows = a.contestants.length ? a.contestants.map(c => {
+    const { data: img } = supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(c.photo_path);
+    return `
+        <div class="ct-crow">
+          <img src="${esc(img.publicUrl)}" alt="">
+          <div class="ct-cn">${esc(c.name)}</div>
+          <div class="ct-ctot"><strong>${c.totals.votes}</strong> votes · ${naira(c.totals.income)}</div>
+        </div>`;
+  }).join('') : '<div class="ct-hint">No contestants yet</div>';
   return `
     <div class="ct-award">
       <div class="ct-award-top">
@@ -129,8 +139,8 @@ function awardCard(a) {
         </div>
         <span class="ct-tag ${isFree ? 'free' : ''}">${isFree ? 'Free vote' : naira(a.price_ngn) + ' per vote'}</span>
       </div>
-      <div class="ct-names">${names}</div>
-      <div class="ct-totals">Votes: <strong>${a.totals.votes}</strong> · Income: <strong>${naira(a.totals.income)}</strong></div>
+      <div class="ct-list">${rows}</div>
+      <div class="ct-totals">Award total: <strong>${a.totals.votes}</strong> votes · Income <strong>${naira(a.totals.income)}</strong></div>
     </div>`;
 }
 
