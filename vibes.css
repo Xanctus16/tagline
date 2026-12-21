@@ -1,0 +1,133 @@
+/* Vibes page: attendee discovery. Colours come from theme.css / theme.js variables. */
+
+.vb {
+  --vb-bg: var(--bg, #0c1020);
+  --vb-panel: var(--panel, #151b30);
+  --vb-panel2: var(--panel2, #1c2440);
+  --vb-line: var(--line, #2b3454);
+  --vb-text: var(--text, #f4f6ff);
+  --vb-muted: var(--muted, #aeb8d4);
+  --vb-accent: var(--accent, #ff7b36);
+  --vb-accent2: var(--accent2, #ffb085);
+  --vb-on-accent: var(--on-accent, #0c1020);
+  --vb-ok: #34d399;
+
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 28px 16px 140px;
+  color: var(--vb-text);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+.vb-topbar { max-width: 620px; margin: 0 auto; padding: 14px 16px 0; display: flex; justify-content: flex-end; }
+.vb[hidden] { display: none; }
+.vb .hidden, [hidden] { display: none !important; }
+
+/* Header */
+.vb-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vb-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--vb-muted); }
+.vb-title { margin: 4px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -0.6px; line-height: 1.15; }
+.vb-top-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; flex-shrink: 0; }
+
+.vb-hub {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 170px;
+  padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  background: var(--vb-panel); color: var(--vb-text); border: 1px solid var(--vb-line);
+  font: inherit; font-size: 13px; font-weight: 700;
+}
+.vb-hub span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vb-caret { color: var(--vb-muted); }
+
+.vb-live {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 1px;
+  color: var(--vb-ok); padding: 5px 9px; border-radius: 999px;
+  background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.25);
+}
+.vb-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--vb-ok);
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18);
+  animation: vbPulse 1.6s ease-out infinite;
+}
+@keyframes vbPulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.45); } 100% { box-shadow: 0 0 0 9px rgba(52,211,153,0); } }
+
+/* Segmented switch with sliding thumb */
+.vb-seg {
+  position: relative; margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+  padding: 4px; border-radius: 16px; background: var(--vb-panel); border: 1px solid var(--vb-line);
+}
+.vb-seg button {
+  position: relative; z-index: 1; border: 0; background: none; cursor: pointer;
+  padding: 10px 0; border-radius: 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--vb-muted);
+  transition: color .25s ease;
+}
+.vb-seg button.on { color: var(--vb-on-accent); }
+.vb-thumb {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3);
+  border-radius: 12px; background: linear-gradient(135deg, var(--vb-accent), var(--vb-accent2));
+  box-shadow: 0 8px 22px rgba(255, 123, 54, 0.3);
+  transition: transform .35s cubic-bezier(.22,1,.36,1);
+}
+.vb-thumb.at-1 { transform: translateX(100%); }
+.vb-thumb.at-2 { transform: translateX(200%); }
+
+/* Chips */
+.vb-chips { display: flex; gap: 8px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.vb-chips::-webkit-scrollbar { display: none; }
+.vb-chip {
+  flex-shrink: 0; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 700;
+  background: var(--vb-panel); color: var(--vb-muted); border: 1px solid var(--vb-line);
+  transition: all .2s ease;
+}
+.vb-chip.on { background: var(--vb-accent); color: var(--vb-on-accent); border-color: var(--vb-accent); }
+
+/* Status line (loading, empty, error) */
+.vb-status {
+  margin-top: 16px; padding: 14px; border-radius: 16px; font-size: 13px; color: var(--vb-muted);
+  background: var(--vb-panel); border: 1px dashed var(--vb-line); text-align: center;
+}
+.vb-status strong { display: block; color: var(--vb-text); font-size: 14px; margin-bottom: 4px; }
+
+/* Event cards */
+.vb-list { margin-top: 14px; display: grid; gap: 12px; }
+.vb-card {
+  position: relative; display: block; padding: 14px 14px 14px 17px; border-radius: 20px; overflow: hidden;
+  background: linear-gradient(180deg, var(--vb-panel2), var(--vb-panel)); border: 1px solid var(--vb-line);
+  color: inherit; text-decoration: none;
+  animation: vbIn .45s cubic-bezier(.22,1,.36,1) both;
+  transition: transform .18s ease, border-color .18s ease;
+}
+.vb-card:hover { transform: translateY(-2px); border-color: rgba(255,123,54,.45); }
+.vb-card:focus-visible { outline: 3px solid var(--vb-accent); outline-offset: 2px; }
+.vb-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--vb-accent); }
+@keyframes vbIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.vb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vb-badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: .4px;
+  padding: 4px 10px; border-radius: 999px; text-transform: uppercase;
+  background: rgba(255,123,54,.15); color: var(--vb-accent); border: 1px solid rgba(255,123,54,.35);
+}
+.vb-price { font-size: 14px; font-weight: 800; }
+.vb-price.free { color: var(--vb-ok); }
+.vb-card h3 { margin: 10px 0 2px; font-size: 16px; font-weight: 800; letter-spacing: -0.2px; line-height: 1.25; }
+.vb-sub { font-size: 12px; color: var(--vb-muted); line-height: 1.45; }
+.vb-foot { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--vb-muted); }
+.vb-go {
+  padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 800;
+  background: var(--vb-accent); color: var(--vb-on-accent); box-shadow: 0 6px 16px rgba(255,123,54,.28);
+}
+
+/* Coming-soon panels */
+.vb-soon {
+  margin-top: 24px; padding: 28px 20px; border-radius: 22px; text-align: center;
+  background: linear-gradient(180deg, var(--vb-panel2), var(--vb-panel)); border: 1px solid var(--vb-line);
+}
+.vb-soon-icon { font-size: 34px; line-height: 1; }
+.vb-soon h2 { margin: 12px 0 6px; font-size: 18px; font-weight: 800; }
+.vb-soon p { margin: 0; font-size: 13px; color: var(--vb-muted); line-height: 1.5; }
+
+/* Phones: 16px gutter, no horizontal scroll */
+@media (max-width: 380px) {
+  .vb { padding-left: 14px; padding-right: 14px; }
+  .vb-title { font-size: 23px; }
+}

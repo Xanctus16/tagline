@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="./theme.css">
+<script src="./theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}</script>
+<meta name="theme-color" content="#0c1020">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tag Line">
+<title>Tag Line — Vibes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="./tagline-shell.css">
+<link rel="stylesheet" href="./vibes.css">
+</head>
+<body>
+<header class="topbar vb-topbar" aria-label="Top bar"></header>
+<main class="vb">
+  <header class="vb-top">
+    <div>
+      <div class="vb-eyebrow">Vibes</div>
+      <h1 class="vb-title">What's live near you</h1>
+    </div>
+    <div class="vb-top-right">
+      <button type="button" class="vb-hub" id="hubBtn" aria-label="Change campus">
+        <span aria-hidden="true">📍</span>
+        <span id="hubName">All campuses</span>
+        <span class="vb-caret" aria-hidden="true">▾</span>
+      </button>
+      <span class="vb-live"><span class="vb-dot"></span>LIVE</span>
+    </div>
+  </header>
+
+  <div class="vb-seg" role="tablist" aria-label="Vibes sections">
+    <span class="vb-thumb" id="segThumb" aria-hidden="true"></span>
+    <button type="button" role="tab" class="on" data-panel="radar" aria-selected="true">Radar</button>
+    <button type="button" role="tab" data-panel="crew" aria-selected="false">Crew</button>
+    <button type="button" role="tab" data-panel="splits" aria-selected="false">Splits</button>
+  </div>
+
+  <!-- RADAR: live events from the database -->
+  <section id="panel-radar" class="vb-panel" role="tabpanel">
+    <div class="vb-chips" role="group" aria-label="Filter events">
+      <button type="button" class="vb-chip on" data-chip="tonight">Tonight</button>
+      <button type="button" class="vb-chip" data-chip="weekend">This weekend</button>
+      <button type="button" class="vb-chip" data-chip="free">Free entry</button>
+    </div>
+    <div id="radarStatus" class="vb-status" hidden></div>
+    <div id="radarList" class="vb-list"></div>
+  </section>
+
+  <!-- CREW: not built yet -->
+  <section id="panel-crew" class="vb-panel" role="tabpanel" hidden>
+    <div class="vb-soon">
+      <div class="vb-soon-icon" aria-hidden="true">👥</div>
+      <h2>Crew is coming soon</h2>
+      <p>Build a crew, see where everyone is going, and plan the night together.</p>
+    </div>
+  </section>
+
+  <!-- SPLITS: not built yet -->
+  <section id="panel-splits" class="vb-panel" role="tabpanel" hidden>
+    <div class="vb-soon">
+      <div class="vb-soon-icon" aria-hidden="true">🎟️</div>
+      <h2>Splits are coming soon</h2>
+      <p>Split a VIP table or group booking with friends. Each person gets their own pass.</p>
+    </div>
+  </section>
+</main>
+
+<script src="./vibes.js"></script>
+<script src="./tagline-shell.js"></script>
+</body>
+</html>
