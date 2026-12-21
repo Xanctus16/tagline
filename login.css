@@ -464,7 +464,7 @@ button:hover,
   border: 2px solid #14213D; border-radius: 14px; font-size: 14px;
 }
 .auth-split .tg-picker.is-open .tg-picker-trigger,
-.auth-split .tg-picker .tg-picker-trigger:focus-visible { box-shadow: 0 0 0 4px #FF6B5B; }
+.auth-split .tg-picker .tg-picker-trigger:focus-visible { box-shadow: 0 0 0 4px var(--accent, #FF6B5B); }
 .auth-split .tg-picker .tg-picker-chevron { border-color: #14213D; }
 
 .auth-split .forgot { text-align: right; margin: -4px 0 14px; font-size: 13px; }
@@ -481,7 +481,7 @@ button:hover,
 /* ---- The sliding panel ------------------------------------------------ */
 .auth-split .curtain {
   position: absolute; inset: 0; z-index: 2;
-  background: #FF6B5B; border-radius: 22px; pointer-events: none;
+  background: var(--accent, #FF6B5B); border-radius: 22px; pointer-events: none;
   clip-path: polygon(calc(50% - var(--slant)) 0, 100% 0, 100% 100%, calc(50% + var(--slant)) 100%);
   transition: clip-path .32s cubic-bezier(.65, 0, .35, 1);
 }
@@ -494,7 +494,7 @@ button:hover,
 .auth-split .cover {
   grid-row: 1; z-index: 3;
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 18px;
-  padding: 44px 56px; color: #14213D;
+  padding: 44px 56px; color: var(--on-accent, #14213D);
   transition: opacity .2s;
 }
 .auth-split .cover-signup { grid-column: 2; padding-left: 72px; }
@@ -504,12 +504,12 @@ button:hover,
 .auth-split .cover p { margin: 0; max-width: 300px; font-size: 16px; line-height: 1.5; font-weight: 500; }
 .auth-split .cover-btn {
   width: auto; padding: 12px 24px;
-  background: #FFFBF3; color: #14213D; border: 2px solid #14213D;
+  background: var(--on-accent, #14213D); color: var(--accent, #FF6B5B); border: 2px solid var(--on-accent, #14213D);
 }
-.auth-split .cover-btn:hover { background: #14213D; color: #F4EDE0; }
+.auth-split .cover-btn:hover { background: transparent; color: var(--on-accent, #14213D); }
 .auth-split .cover-bars {
   width: 110px; height: 34px; margin-top: 18px;
-  background: repeating-linear-gradient(90deg, #14213D 0 3px, transparent 3px 5px, #14213D 5px 6px, transparent 6px 10px);
+  background: repeating-linear-gradient(90deg, var(--on-accent, #14213D) 0 3px, transparent 3px 5px, var(--on-accent, #14213D) 5px 6px, transparent 6px 10px);
 }
 
 /* Only the active side is shown. The hidden one keeps its space, so the card never jumps. */
@@ -541,7 +541,7 @@ button:hover,
   .auth-split .cover-signup,
   .auth-split .cover-login {
     order: -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 14px;
-    padding: 18px 20px 30px; background: #FF6B5B; border-radius: 22px 22px 0 0;
+    padding: 18px 20px 30px; background: var(--accent, #FF6B5B); border-radius: 22px 22px 0 0;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), 0 100%);
   }
   .auth-split .cover h3 { font-size: 22px; margin-bottom: 2px; }
