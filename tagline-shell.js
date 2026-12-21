@@ -91,6 +91,7 @@
     var nav = document.createElement('nav');
     nav.className = 'tl-bottom';
     nav.setAttribute('aria-label', 'Main menu');
+    nav.setAttribute('data-variant', variant);
     nav.innerHTML = MENUS[variant].map(function (item) {
       var isActive = item.id === active;
       var cls = 'tl-tab' + (item.centre ? ' centre' : ' pilled') + (isActive ? ' on' : '');
@@ -148,13 +149,23 @@
       if (slot) slot.outerHTML = '<a class="tl-tool tl-admin" href="admin.html" aria-label="Admin" title="Admin">' + svg('shield') + '</a>';
     }
 
+    try { localStorage.setItem(VARIANT_KEY, variant); } catch (e) {}
     var old = document.querySelector('.tl-bottom');
+    if (old && old.getAttribute('data-variant') === variant && !old.classList.contains('tl-pending')) return;
     if (old) old.remove();
     buildBottom(variant, PAGE_TO_ID[page]);
   }
 
-  // Build the bottom menu right away for guests, then update once the role is known.
-  buildBottom('user', PAGE_TO_ID[page]);
+  // Build the bottom menu with the role seen last time on this device, so the wrong menu never flashes.
+  // If this device has never seen a role, the menu stays hidden until the profile loads.
+  var VARIANT_KEY = 'tl_bottom_variant';
+  var savedVariant = null;
+  try { savedVariant = localStorage.getItem(VARIANT_KEY); } catch (e) {}
+  buildBottom(savedVariant === 'organizer' ? 'organizer' : 'user', PAGE_TO_ID[page]);
+  if (!savedVariant) {
+    var pendingNav = document.querySelector('.tl-bottom');
+    if (pendingNav) pendingNav.classList.add('tl-pending');
+  }
 
   var tries = 0;
   (function wait() {

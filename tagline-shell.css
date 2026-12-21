@@ -231,3 +231,6 @@ html.tl-on .tl-toolbar { gap: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .tl-tab.pilled svg { transition: none; }
 }
+
+/* Hidden until the role is known on a device that has never seen it before */
+.tl-bottom.tl-pending { visibility: hidden; }
