@@ -196,7 +196,8 @@ async function loadDashboard() {
   // Only the fields this page reads, so the download is smaller.
   const { data: allEvents, error } = await supabaseClient
     .from('events')
-    .select('id, name, title, organizer, organizer_name, venue, campus, campus_name, category, date, starts_at, price, ticket_price_ngn, tiers, status, cancel_requested_at, voting_enabled');
+    .select('id, name, title, organizer, organizer_name, venue, campus, campus_name, category, date, starts_at, price, ticket_price_ngn, tiers, status, cancel_requested_at, voting_enabled')
+    .order('created_at', { ascending: false });
 
   if (error) {
     grid.innerHTML = `<div class="empty">Error fetching events: ${esc(error.message)}</div>`;
