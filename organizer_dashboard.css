@@ -471,7 +471,8 @@ button:hover,
 }
 
 /* Cancel sits centred on its own row */
-.card-actions button[data-request-cancel] {
+.card-actions button[data-request-cancel],
+.card-actions button[data-withdraw-event] {
   grid-column: 1 / -1;
   justify-self: center;
   width: 60%;
