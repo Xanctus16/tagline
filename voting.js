@@ -17,6 +17,24 @@ let contestants = [];     // flat list
 let activeAward = null;   // award id or null for "All"
 let selectedId = null;
 let myFreeContestantId = null;
+let windowStart = null;   // voting_starts_at (ISO) or null = no start limit
+let windowEnd = null;     // voting_ends_at (ISO) or null = no end limit
+
+// 'before' | 'open' | 'ended', checked against the device clock for display only.
+// The database (cast_free_vote) makes the real decision.
+function windowState(now = Date.now()) {
+  if (windowStart && now < new Date(windowStart).getTime()) return 'before';
+  if (windowEnd && now > new Date(windowEnd).getTime()) return 'ended';
+  return 'open';
+}
+
+const fmtWhen = iso => new Date(iso).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+function windowMessage(state) {
+  if (state === 'before') return 'Voting opens ' + fmtWhen(windowStart) + '.';
+  if (state === 'ended') return 'Voting has ended. Thank you for taking part.';
+  return windowEnd ? 'Voting closes ' + fmtWhen(windowEnd) + '.' : '';
+}
 
 function setStatus(text, isError) {
   const el = $('vtStatus');
@@ -65,6 +83,14 @@ function renderPanel() {
   $('vtPickTitle').textContent = c.name + ' · ' + award.name;
   $('vtPriceLabel').textContent = isFree ? 'Vote' : 'Price per vote';
   $('vtPriceValue').textContent = isFree ? 'Free' : naira(award.price_ngn);
+
+  const wstate = windowState();
+  if (wstate !== 'open') {
+    $('vtNote').textContent = windowMessage(wstate);
+    btn.textContent = wstate === 'ended' ? 'Voting has ended' : 'Voting not open yet';
+    btn.disabled = true;
+    return;
+  }
 
   if (!isFree) {
     $('vtNote').textContent = 'Paid voting opens once payments are live. Votes are non-refundable.';
@@ -125,7 +151,7 @@ async function init() {
 
   const { data: ev, error: evErr } = await supabaseClient
     .from('events')
-    .select('id, name, campus_name, campus, status, category, voting_enabled')
+    .select('id, name, campus_name, campus, status, category, voting_enabled, voting_starts_at, voting_ends_at')
     .eq('id', eventId)
     .maybeSingle();
 
@@ -136,6 +162,8 @@ async function init() {
 
   $('vtTitle').textContent = ev.name;
   $('vtSub').textContent = [ev.campus_name || ev.campus, 'Votes are non-refundable'].filter(Boolean).join(' · ');
+  windowStart = ev.voting_starts_at || null;
+  windowEnd = ev.voting_ends_at || null;
 
   const { data: awardRows } = await supabaseClient
     .from('awards')
@@ -160,7 +188,7 @@ async function init() {
   awards = awardRows || [];
   contestants = rows;
   await refreshMyVote();
-  setStatus('');
+  setStatus(windowMessage(windowState()));
   renderTabs();
   renderCards();
 }

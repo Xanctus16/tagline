@@ -84,6 +84,19 @@
         <h2 id="ctTitle">Manage contestants</h2>
         <div class="ct-status" id="ctEventStatus">Loading event…</div>
 
+        <section class="ct-section" id="ctWindowSection" hidden>
+          <h2>Voting window</h2>
+          <p class="ct-status">Leave both blank to keep voting open until you close it. Times are in your local time.</p>
+          <label style="display:block;margin-top:10px">Voting starts
+            <input type="datetime-local" id="ctWinStart" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px">
+          </label>
+          <label style="display:block;margin-top:10px">Voting ends
+            <input type="datetime-local" id="ctWinEnd" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px">
+          </label>
+          <button type="button" class="submit-btn" id="ctWinSave" style="margin-top:12px">Save voting window</button>
+          <div class="ct-status" id="ctWinStatus" role="status"></div>
+        </section>
+
         <section class="ct-section" id="ctAwardsSection" hidden>
           <h2>Awards</h2>
           <div id="ctAwardList"></div>

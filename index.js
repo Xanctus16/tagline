@@ -589,7 +589,7 @@ async function fetchEventsFromSupabase() {
   try {
     const { data, error } = await supabaseClient
       .from('events')
-      .select('id, name, title, description, desc, organizer, organizer_name, organizer_id, submitted_by, campus, campus_name, venue, category, date, starts_at, price, ticket_price_ngn, tiers, image_url, status')
+      .select('id, name, title, description, desc, organizer, organizer_name, organizer_id, submitted_by, campus, campus_name, venue, category, date, starts_at, price, ticket_price_ngn, tiers, image_url, status, voting_enabled')
       .eq('status', 'approved');
 
     appState.isLoadingEvents = false;
@@ -1036,6 +1036,9 @@ async function eventDetails(id) {
         ? `<button type="button" disabled class="modal-cta disabled-pass">Sold Out</button>`
         : `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">🎟️ Claim Ticket Pass</button>`
     }
+    ${!isPast && categoryVal === 'Pageantry & Award Night' && e.voting_enabled === true
+      ? `<a class="modal-vote-cta" href="voting.html?event=${encodeURIComponent(e.id)}" style="display:block;margin-top:12px;padding:14px;border-radius:999px;border:2px solid currentColor;text-align:center;font-weight:800;text-decoration:none;color:inherit">🗳️ Vote for contestants</a>`
+      : ''}
   `);
 }
 
