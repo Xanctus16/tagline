@@ -4,11 +4,17 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const PAGE_TITLE_CAMPUS = 'All campuses';
 
+// Same campus list as the Discover filter, so the cycle is complete even when a campus has no events yet.
+const VB_CAMPUSES = [
+  'SDU, Ozoro', 'SDU, Orerokpe', 'SDU, Oleh', 'DELSU, Abraka',
+  'DOU, Asaba', 'FUPRE, Warri', 'UNIDEL, Agbor', 'Other / off-campus'
+];
+
 const vbState = {
   events: [],
   chip: 'tonight',
   campus: 'all',
-  campuses: [],
+  campuses: VB_CAMPUSES,
   panel: 'radar',
 };
 
@@ -143,7 +149,6 @@ async function vbLoad() {
     if (error) throw error;
 
     vbState.events = Array.isArray(data) ? data : [];
-    vbState.campuses = [...new Set(vbState.events.map(vbCampus))].sort();
     vbRender();
   } catch (err) {
     console.error('Vibes: could not load events', err);

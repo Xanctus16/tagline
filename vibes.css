@@ -23,23 +23,23 @@
 .vb .hidden, [hidden] { display: none !important; }
 
 /* Header */
-.vb-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vb-top { display: block; }
+.vb-hubrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
 .vb-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--vb-muted); }
-.vb-title { margin: 4px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -0.6px; line-height: 1.15; }
-.vb-top-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; flex-shrink: 0; }
+.vb-title { margin: 4px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.2; white-space: nowrap; }
 
 .vb-hub {
-  display: inline-flex; align-items: center; gap: 6px; max-width: 170px;
-  padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; width: 200px; height: 38px; flex-shrink: 0;
+  padding: 0 14px; border-radius: 999px; cursor: pointer;
   background: var(--vb-panel); color: var(--vb-text); border: 1px solid var(--vb-line);
   font: inherit; font-size: 13px; font-weight: 700;
 }
-.vb-hub span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vb-hub span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .vb-caret { color: var(--vb-muted); }
 
 .vb-live {
-  display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 1px;
-  color: var(--vb-ok); padding: 5px 9px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; height: 38px; font-size: 10px; font-weight: 800; letter-spacing: 1px;
+  color: var(--vb-ok); padding: 0 12px; border-radius: 999px;
   background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.25);
 }
 .vb-dot {
@@ -129,5 +129,5 @@
 /* Phones: 16px gutter, no horizontal scroll */
 @media (max-width: 380px) {
   .vb { padding-left: 14px; padding-right: 14px; }
-  .vb-title { font-size: 23px; }
+  .vb-title { font-size: 20px; }
 }
