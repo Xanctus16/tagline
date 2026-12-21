@@ -240,7 +240,7 @@ async function loadDashboard() {
     if (e.cancel_requested_at && !isCancelled) {
       cancelControl = '<span class="meta">Cancellation waiting for admin approval</span>';
     } else if (e.status === 'approved' && !isPast) {
-      cancelControl = `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}">Request cancellation</button>`;
+      cancelControl = `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}" title="Ask an admin to cancel this event">Cancel</button>`;
     }
     const card = document.createElement('div');
     card.className = 'card';
