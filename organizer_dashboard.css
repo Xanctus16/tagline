@@ -454,20 +454,35 @@ button:hover,
   gap: 4px;
 }
 
+/* Two equal columns. Every action is the same height; an odd one out sits centred below. */
 .card-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
+  gap: 10px;
   margin-top: auto;
 }
 
+.card-actions > a,
+.card-actions > button {
+  display: flex;
+  min-width: 0;
+}
+
 .card-actions a {
-  display: block;
+  display: flex;
+  width: 100%;
+  min-width: 0;
 }
 
 .card-actions button {
   width: 100%;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 12px;
+  justify-content: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Cancel sits centred on its own row */
