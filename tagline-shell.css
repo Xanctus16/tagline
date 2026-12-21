@@ -55,9 +55,10 @@
 .tl-dot[hidden] { display: none; }
 
 .tl-avatar {
-  background: var(--accent, #ff7b36);
-  color: var(--on-accent, #20120b);
+  background: linear-gradient(145deg, #ff7b36, #e0462b);
+  color: #fff;
   border-color: transparent;
+  box-shadow: 0 6px 16px rgba(224, 70, 43, 0.35);
   font-weight: 800;
   font-size: 15px;
 }
@@ -238,4 +239,14 @@ html.tl-on .tl-toolbar { gap: 6px; }
 /* Laptops: the floating bottom bar is the menu, so the left sidebar is hidden and the page uses the full width */
 @media (min-width: 901px) {
   html.tl-on .app-shell > .sidebar { display: none; }
+}
+
+.tl-avatar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

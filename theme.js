@@ -213,6 +213,11 @@
 
   var current = readChoice();
   apply(current);
+  // Lets the top bar's dark/light button switch the theme without reloading the page.
+  window.TLTheme = {
+    isLight: function () { return root.getAttribute("data-theme") === "daylight"; },
+    setDark: function (dark) { current = dark ? "nightfall" : "daylight"; saveChoice(current); apply(current); markPressed(); }
+  };
   if (lightQuery && lightQuery.addEventListener) {
     lightQuery.addEventListener("change", function () { if (current === "auto") apply("auto"); });
   }

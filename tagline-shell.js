@@ -16,6 +16,8 @@
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     palette: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/>',
     person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>'
   };
   function svg(name, extra) {
@@ -67,8 +69,9 @@
       '</div>' +
     '</div>' +
     '<button type="button" class="tl-tool" id="tlThemeBtn" aria-label="Change theme" aria-haspopup="dialog" aria-expanded="false">' + svg('palette') + '</button>' +
+    '<button type="button" class="tl-tool" id="tlModeBtn" aria-label="Switch to dark mode"></button>' +
     '<span class="tl-admin-slot"></span>' +
-    '<button type="button" class="tl-avatar" id="tlAvatarBtn" aria-label="Open profile menu">?</button>';
+    '<button type="button" class="tl-avatar" id="tlAvatarBtn" aria-label="Open profile menu">' + svg('person') + '</button>';
 
   var topbar = document.querySelector('.topbar') || document.querySelector('.top');
   if (topbar) topbar.appendChild(toolbar);
@@ -83,6 +86,20 @@
   });
   document.addEventListener('click', function () { pop.hidden = true; bell.setAttribute('aria-expanded', 'false'); });
   document.getElementById('tlAvatarBtn').addEventListener('click', function () { window.location.href = 'profile.html'; });
+
+  // Dark/light button: moon in light mode (tap for dark), sun in dark mode (tap for light).
+  var modeBtn = document.getElementById('tlModeBtn');
+  function paintMode() {
+    var light = window.TLTheme ? window.TLTheme.isLight() : true;
+    modeBtn.innerHTML = svg(light ? 'moon' : 'sun');
+    modeBtn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+  }
+  modeBtn.addEventListener('click', function () {
+    if (!window.TLTheme) return;
+    window.TLTheme.setDark(window.TLTheme.isLight());
+    paintMode();
+  });
+  paintMode();
 
   // ---- Bottom menu ----
   function buildBottom(variant, active) {
@@ -150,8 +167,7 @@
     if (!name) { try { var u = JSON.parse(localStorage.getItem('cv_user') || 'null'); name = u && (u.nickname || u.name) || ''; } catch (e) {} }
     var avatar = document.getElementById('tlAvatarBtn');
     if (avatar) {
-      avatar.textContent = name ? name.trim().charAt(0).toUpperCase() : '';
-      if (!name) avatar.innerHTML = svg('person');
+      avatar.innerHTML = svg('person');
       avatar.setAttribute('aria-label', name ? 'Open profile menu for ' + name : 'Open profile menu');
     }
 
