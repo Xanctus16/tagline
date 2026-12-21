@@ -257,7 +257,7 @@ async function loadDashboard() {
       </div>
       <div class="tag ${isCancelled || isPast ? 'past-tag' : 'active-tag'}">${isCancelled ? 'CANCELLED' : e.cancel_requested_at ? 'CANCELLATION PENDING' : isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
-        ${canManageContestants(e) ? `<a href="contestants.html?event=${esc(e.id)}"><button type="button" class="secondary">Manage contestants</button></a>` : ''}
+        ${canManageContestants(e) ? `<a href="contestants.html?event=${esc(e.id)}"><button type="button" class="secondary" title="Manage awards and contestants">Contestants</button></a>` : ''}
         <a href="verify.html"><button type="button" title="${isPast ? 'Check past passes' : 'Scan pass codes'}">${isPast ? 'Check' : 'Scan'}</button></a>
         <button type="button" class="secondary" title="Export attendees" data-export-event="${esc(e.id)}" data-event-name="${esc(e.name)}">⬇ Export</button>
         ${cancelControl}
