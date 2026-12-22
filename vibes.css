@@ -16,7 +16,7 @@
   margin: 0 auto;
   padding: 28px 16px 140px;
   color: var(--vb-text);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body, 'DM Sans', system-ui, -apple-system, sans-serif);
 }
 .vb-topbar { max-width: 620px; margin: 0 auto; padding: 14px 16px 0; display: flex; justify-content: flex-end; }
 .vb[hidden] { display: none; }
@@ -131,3 +131,6 @@
   .vb { padding-left: 14px; padding-right: 14px; }
   .vb-title { font-size: 20px; }
 }
+
+/* Headings use the site display font */
+.vb-title, .vb-card h3, .vb-soon h2 { font-family: var(--font-display, 'Bricolage Grotesque', system-ui, sans-serif); }
