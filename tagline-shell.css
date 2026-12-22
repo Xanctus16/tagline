@@ -88,6 +88,10 @@ html.tl-on .menu-toggle { display: none !important; }
 html.tl-on body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 html.tl-on .tl-toolbar { gap: 6px; }
 
+/* Some pages do not load index.css, which sets border-box on everything.
+   Without it the menu adds its padding and border on top of its size. */
+.tl-bottom, .tl-bottom * { box-sizing: border-box; }
+
 .tl-bottom {
   position: fixed;
   left: 0;
