@@ -355,4 +355,24 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
 window.switchForm = switchForm;
 window.logout = logout;
 
+// Draw the menu from saved state straight away, then check it against the real Supabase session.
+// If there is no session, the saved user is stale (for example after logging out elsewhere or a Back-button snapshot).
+async function syncSessionState() {
+  try {
+    const { data } = await supabaseClient.auth.getSession();
+    if (!data || !data.session) {
+      localStorage.removeItem('cv_user');
+    }
+  } catch (e) {
+    // If the check itself fails, keep the saved state rather than signing the user out by mistake.
+  }
+  renderNavbar();
+}
+
 renderNavbar();
+syncSessionState();
+
+// Pages restored from the browser's Back/Forward cache keep their old menu, so re-check them.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) syncSessionState();
+});
