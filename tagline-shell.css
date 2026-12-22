@@ -14,9 +14,9 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
   padding: 0;
   margin: 0;
   border-radius: 50%;
@@ -29,8 +29,8 @@
 }
 .tl-tool:hover { filter: none; background: var(--panel2, #1c2440); }
 .tl-tool svg {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -60,7 +60,7 @@
   border-color: transparent;
   box-shadow: 0 6px 16px rgba(224, 70, 43, 0.35);
   font-weight: 800;
-  font-size: 15px;
+  font-size: 13px;
 }
 .tl-avatar:hover { filter: brightness(1.05); background: var(--accent, #ff7b36); }
 
@@ -242,8 +242,8 @@ html.tl-on .tl-toolbar { gap: 6px; }
 }
 
 .tl-avatar svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.9;
