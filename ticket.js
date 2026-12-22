@@ -200,21 +200,38 @@ async function loadUserTickets() {
     const eventName = t.events?.name || t.name || 'Campus Event';
     const eventCampus = t.events?.campus || t.campus || 'Main Campus';
     const eventVenue = t.events?.venue || t.venue || 'Campus Center';
-    const statusClass = t.status === 'used' ? 'used' : '';
+    const ended = ['used', 'refunded', 'cancelled'].includes(t.status);
+    const statusLabel = t.status === 'used' ? 'USED · CHECKED IN'
+      : t.status === 'refunded' ? 'REFUNDED'
+      : t.status === 'cancelled' ? 'EVENT CANCELLED'
+      : 'VALID ENTRY PASS';
+    const endedMsg = t.status === 'used' ? 'Thanks for coming. This pass was used for entry.'
+      : t.status === 'refunded' ? 'This pass no longer works. Your refund arrives within 2 working days.'
+      : t.status === 'cancelled' ? 'This event was cancelled. Your refund is on its way.'
+      : '';
+    card.className = `card ticket-pass${ended ? ' is-ended' : ''}`;
 
     card.innerHTML = `
-      <div class="ticket-id"><span>Pass ID</span>${esc(t.id)}</div>
-      <h3>${esc(eventName)}</h3>
-      <dl class="pass-facts">
+      <div class="tp-head"><span class="tp-brand"><span class="tp-star">✦</span> TAG LINE</span><span class="tp-pill">DIGITAL PASS</span></div>
+      <div class="tp-center">
+        <span class="tp-status">${statusLabel}</span>
+        <div class="tp-id">PASS ID ${esc(t.id)}</div>
+        <h3>${esc(eventName)}</h3>
+      </div>
+      <dl class="pass-facts tp-facts">
         <div><dt>Date</dt><dd>${esc(t.events?.date || t.date || 'Date not specified')}</dd></div>
         <div><dt>Venue</dt><dd>${esc(eventVenue)}</dd></div>
         <div><dt>Campus</dt><dd>${esc(eventCampus)}</dd></div>
       </dl>
-      <div class="tag ${statusClass}">${t.status === 'used' ? 'USED / CHECKED IN' : t.status === 'refunded' ? 'REFUNDED' : t.status === 'cancelled' ? 'EVENT CANCELLED' : 'VALID ENTRY PASS'}</div>
-      ${['used', 'refunded', 'cancelled'].includes(t.status) ? '' : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
-      <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">Download pass image</button>
-      ${['used', 'refunded', 'cancelled'].includes(t.status) ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">Email me this pass</button>`}
-      ${t.status === 'valid' && Number(t.price) > 0 ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (97%)</button>` : ''}
+      <div class="tp-perf"></div>
+      ${ended
+        ? `<div class="tp-ended"><p>${endedMsg}</p><span class="tp-stamp">${esc(statusLabel.split(' · ')[0])}</span></div>`
+        : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
+      <div class="tp-actions">
+        <button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">Download pass image</button>
+        ${ended ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">Email me this pass</button>`}
+        ${t.status === 'valid' && Number(t.price) > 0 ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (97%)</button>` : ''}
+      </div>
     `;
     grid.appendChild(card);
     if (window.TagLineQR) TagLineQR.mount(card);
