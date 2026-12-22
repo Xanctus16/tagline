@@ -262,7 +262,7 @@ html.tl-on .tl-toolbar { gap: 6px; }
     radial-gradient(circle at 50% 46%, rgba(255, 123, 54, 0.2) 0, transparent 56%),
     var(--bg, #0c1020);
   transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body, 'DM Sans', system-ui, -apple-system, sans-serif);
   color: var(--text, #f4f6ff);
 }
 .tl-intro.out { opacity: 0; transform: scale(1.03); pointer-events: none; }
@@ -335,3 +335,10 @@ html.tl-on .tl-toolbar { gap: 6px; }
   .tl-intro-ring { opacity: 0; }
   .tl-intro-word, .tl-intro-tag, .tl-intro-mark { opacity: 1; transform: none; }
 }
+
+/* Form fields inherit the page font (they don't by default, which caused mixed fonts) */
+button, input, select, textarea { font-family: inherit; }
+.tl-intro-word { font-family: var(--font-display, 'Bricolage Grotesque', system-ui, sans-serif); }
+
+/* Shell bars always use the site body font, even on pages whose body has no font set */
+.tl-bottom, .tl-toolbar, .tl-tab, .tl-pop { font-family: var(--font-body, 'DM Sans', system-ui, sans-serif); }

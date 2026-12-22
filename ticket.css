@@ -20,7 +20,7 @@
 body {
   margin: 0;
   background: radial-gradient(circle at 80% 0, #25204d 0, transparent 35%), var(--bg);
-  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body, 'DM Sans', system-ui, -apple-system, sans-serif);
   color: var(--text);
   min-height: 100vh;
 }
