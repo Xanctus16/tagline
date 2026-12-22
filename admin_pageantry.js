@@ -9,7 +9,7 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const PAGEANTRY_CATEGORIES = ['Pageantry & Award Night', 'Pageantry & Festival'];
 
-const state = { events: [], awards: [], contestants: [], votes: [], filter: '' };
+const state = { events: [], awards: [], contestants: [], votes: [], filter: '', loaded: false };
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -48,7 +48,7 @@ async function load() {
     return;
   }
 
-  setStatus('Loading…');
+  if (!state.loaded) setStatus('Loading…');
   const [ev, aw, ct, vt] = await Promise.all([
     supabaseClient.from('events')
       .select('id, name, organizer, campus_name, date, status, category, voting_enabled, cancelled_at')
@@ -66,10 +66,25 @@ async function load() {
   state.contestants = ct.data || [];
   state.votes = vt.data || [];
 
+  state.loaded = true;
   setStatus('');
   document.getElementById('apContent').hidden = false;
   buildFilter();
   render();
+  stampUpdated();
+}
+
+function stampUpdated() {
+  const t = new Date().toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('apUpdated').textContent = 'Last updated ' + t;
+}
+
+// Refresh by hand or every 30 seconds. Failed refreshes keep the last good numbers on screen.
+async function refreshNow() {
+  const btn = document.getElementById('apRefresh');
+  btn.disabled = true;
+  try { await load(); } catch (err) { setStatus('Refresh failed: ' + (err?.message || err), true); }
+  btn.disabled = false;
 }
 
 function buildFilter() {
@@ -168,4 +183,7 @@ document.getElementById('apFilter').addEventListener('change', e => {
 });
 document.getElementById('apExport').addEventListener('click', exportCsv);
 
+document.getElementById('apRefresh').addEventListener('click', refreshNow);
+
 load().catch(err => setStatus('Something went wrong: ' + (err?.message || err), true));
+setInterval(() => { if (!document.hidden && state.loaded) load().catch(() => {}); }, 30000);

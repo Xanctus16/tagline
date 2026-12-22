@@ -44,6 +44,13 @@
   .ap-status.err{color:#ff8a7a}
   .ap-denied{color:var(--muted,#9aa4c7);padding:20px 0}
 </style>
+  <style>
+    .ap-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:10px 0 4px; }
+    .ap-live { display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:800; letter-spacing:1px; color:#34d399; padding:5px 10px; border-radius:999px; background:rgba(52,211,153,.1); border:1px solid rgba(52,211,153,.25); }
+    .ap-live i { width:6px; height:6px; border-radius:50%; background:#34d399; box-shadow:0 0 0 3px rgba(52,211,153,.18); }
+    .ap-updated { font-size:12px; color:var(--muted, #94a3b8); }
+    #apRefresh { margin-left:auto; height:36px; padding:0 14px; border-radius:12px; font:inherit; font-size:12px; font-weight:800; cursor:pointer; background:var(--surface, #141a33); color:var(--text, #f8fafc); border:1px solid rgba(255,255,255,.12); }
+  </style>
 </head>
 <body>
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
@@ -73,6 +80,11 @@
 
       <main class="admin-main">
         <h2 style="margin:6px 0 0">Pageantry overview</h2>
+        <div class="ap-toolbar">
+          <span class="ap-live"><i></i>Auto-refresh 30s</span>
+          <span class="ap-updated" id="apUpdated"></span>
+          <button type="button" id="apRefresh">↻ Refresh</button>
+        </div>
         <div class="ap-status" id="apStatus">Loading…</div>
         <div id="apContent" hidden>
           <div class="ap-stats">
