@@ -1,28 +1,60 @@
-# Chris Xanctus — Xanctus Studio Portfolio
+# Chris Xanctus — Xanctus Studio
 
-A notebook-paper editorial portfolio for **Xanctus Studio**, featuring a sticky navigation bar, Figma-style selection box around the `XANCTUS` display mark, floating role pills, circular SVG portrait medallions, a typing headline, magnetic CTAs, and crossed diagonal marquee ribbons.
+**UI/UX Designer · Website Developer · Tech Creator · Tutor**  
+Based in Ozoro, Delta State, Nigeria. Open to new work, students, and collaborations.
 
-## 🌐 Live Portfolio Preview
+---
 
-- **[View Portfolio (`home.html`) →](https://your-username.github.io/your-repo/home.html)**
-- **[View Portfolio (`index.html`) →](https://your-username.github.io/your-repo/index.html)**
+## 🌐 Live Portfolio
 
-## ✨ Highlights
+**[View Xanctus Studio Portfolio →](https://your-username.github.io/your-repo/)**  
+*(Hosted via GitHub Pages from `index.html`)*
 
-- **Visual Style:** Ruled notebook background (`#f4f4f1`), ink typography (`#141414`), yellow (`#f6c945`), pink (`#f0559a`), green (`#21a35b`), and blue (`#2348d6`) accents.
+### Portfolio Highlights
+- **Visual Style:** Ruled notebook paper background (`#f4f4f1`), ink typography (`#141414`), yellow (`#f6c945`), pink (`#f0559a`), green (`#21a35b`), and blue (`#2348d6`) accents.
 - **Typography:** Google Fonts (`Jersey 10`, `Gaegu`, `Space Mono`, and `Instrument Sans`).
-- **Interactive Details:** Rotating typed hero headline, spinning stamp badge, paused-on-hover marquee ribbons, desktop custom cursor with magnetic button pull, and `prefers-reduced-motion` support.
-- **Zero Build Step:** Self-contained HTML/CSS/JS files with inline SVG avatars.
+- **Interactive Details:** Figma-style `XANCTUS` selection frame, rotating typed headline, spinning stamp badge, pause-on-hover marquee ribbons, desktop custom cursor with magnetic CTAs, and `prefers-reduced-motion` support.
+- **Zero Build Step:** Self-contained HTML/CSS/JS with inline SVG portrait medallions.
 
-## 📁 Files in This Repo
+---
 
-- `home.html` — Standalone portfolio entry page.
-- `index.html.html` — Duplicate/variant portfolio HTML file (rename to `index.html` for GitHub Pages root hosting).
+## 🚀 Featured Project: ✦ Tag Line
 
-## 🚀 Enable GitHub Pages
+**Every event, unlocked.**
 
-1. Push `home.html` and your portfolio HTML to your GitHub repository.
-2. Go to **Settings → Pages**.
-3. Set **Source** to **Deploy from a branch**, pick `main` and `/ (root)`, then save.
-4. Replace `your-username` and `your-repo` in the links above once your Pages URL is live.
-5. 
+Tag Line is a minimalist, dark-mode Progressive Web App (PWA) for event discovery, digital passes, and seamless group table bookings.
+
+### Key Features
+- **Frictionless Onboarding:** Clean hero entry (`EVERY EVENT, UNLOCKED.`) routing directly to **Sign Up** (*Get Started*) or **Sign In** (*I Already Have a Pass*).
+- **Squad Split (Group Bookings):** Reserve a VIP table or group package and share an invite link so friends can pay their seats individually, complete with automated deadline fallback logic (Auto-Refund, Convert to Pass, or Grace Window).
+- **Digital Passes:** Instant individual passes issued upon payment for fast gate check-in.
+
+### Brand Identity
+| Element | Value |
+| :--- | :--- |
+| **Background** | `#0c1020` |
+| **Surface / Card** | `#141a33` |
+| **Accent** | `#ff7b36` |
+| **Brand Mark** | `✦` |
+
+### Tech Stack
+- **Frontend:** HTML / CSS / JavaScript (PWA architecture)
+- **Backend & Auth:** [Supabase](https://supabase.com/) (Database, Auth, Edge Functions)
+- **Payments:** Paystack (server-side verification & refunds via Edge Functions)
+
+---
+
+## 🛠️ Setup & Hosting
+
+1. Ensure your portfolio file (`index.html_2.html`) is renamed to **`index.html`** in the root of your repository.
+2. Go to **Settings → Pages** on GitHub.
+3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, pick `main` and `/ (root)`, then click **Save**.
+4. Update the `your-username` and `your-repo` placeholders in the link above once your live URL is ready.
+
+> **Security Note:** Never commit secret keys (such as `PAYSTACK_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY`) to this repository. Keep payment verification and refunds inside server-side Supabase Edge Functions.
+
+---
+
+## 📬 Contact
+
+Interested in working together, booking a class, or collaborating on a project? Reach out via the **Contact** button on the [live portfolio](https://your-username.github.io/your-repo/).
