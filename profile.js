@@ -158,6 +158,7 @@ function renderProfile(app, profile, groups) {
 }
 
 async function logout() {
+  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) {}
   try { await supabaseClient.auth.signOut(); } catch (e) {}
   try { localStorage.removeItem('cv_user'); } catch (e) {}
   try { sessionStorage.setItem('cv_flash_toast', JSON.stringify({ tag: 'AUTHENTICATION', msg: 'Logged out successfully.', icon: '🔒' })); } catch (e) {}

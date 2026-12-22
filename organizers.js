@@ -222,6 +222,7 @@ async function logout(event) {
   if (event) event.preventDefault();
   localStorage.removeItem('cv_user');
   try {
+    await supabaseClient.auth.signOut({ scope: 'local' });
     await supabaseClient.auth.signOut();
   } catch (e) {
     // Proceed to login even if signOut encounters a network issue
