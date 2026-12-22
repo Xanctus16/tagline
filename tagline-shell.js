@@ -25,7 +25,8 @@
   }
 
   // Bottom menu per role. Regular users: Tickets, Organizers, Discover (centre), Vibes, Profile.
-  // Organizers and admins: Tickets, Create, Discover (centre), Dashboard, Scan.
+  // Organizers: Tickets, Create, Discover (centre), Dashboard, Scan.
+  // Admins: Tickets, Dashboard, Discover (centre), Scan, Admin (the Admin button replaces the top-bar shield).
   var MENUS = {
     user: [
       { id: 'tickets', href: 'ticket.html', label: 'My Tickets', icon: 'ticket' },
@@ -40,12 +41,19 @@
       { id: 'discover', href: 'index.html', label: 'Discover', icon: 'compass', centre: true },
       { id: 'dashboard', href: 'organizer_dashboard.html', label: 'Dashboard', icon: 'chart' },
       { id: 'scan', href: 'verify.html', label: 'Scan', icon: 'scan' }
+    ],
+    admin: [
+      { id: 'tickets', href: 'ticket.html', label: 'Tickets', icon: 'ticket' },
+      { id: 'dashboard', href: 'organizer_dashboard.html', label: 'Dashboard', icon: 'chart' },
+      { id: 'discover', href: 'index.html', label: 'Discover', icon: 'compass', centre: true },
+      { id: 'scan', href: 'verify.html', label: 'Scan', icon: 'scan' },
+      { id: 'admin', href: 'admin.html', label: 'Admin', icon: 'shield' }
     ]
   };
   var PAGE_TO_ID = {
     'ticket.html': 'tickets', 'organizers.html': 'organizers', 'index.html': 'discover',
     'organizer.html': 'create', 'organizer_dashboard.html': 'dashboard', 'verify.html': 'scan', 'profile.html': 'profile',
-    'vibes.html': 'vibes'
+    'vibes.html': 'vibes', 'admin.html': 'admin'
   };
 
   var page = (location.pathname.split('/').pop() || 'index.html');
@@ -108,7 +116,6 @@
     '</div>' +
     '<button type="button" class="tl-tool" id="tlThemeBtn" aria-label="Change theme" aria-haspopup="dialog" aria-expanded="false">' + svg('palette') + '</button>' +
     '<button type="button" class="tl-tool" id="tlModeBtn" aria-label="Switch to dark mode"></button>' +
-    '<span class="tl-admin-slot"></span>' +
     '<button type="button" class="tl-avatar" id="tlAvatarBtn" aria-label="Open profile menu">' + svg('person') + '</button>';
 
   var topbar = document.querySelector('.topbar') || document.querySelector('.top');
@@ -199,7 +206,7 @@
   function applyProfile(profile) {
     var role = profile && profile.role ? profile.role : readCachedRole();
     var isAdmin = !!(profile && profile.is_admin === true);
-    var variant = (isAdmin || role === 'organizer') ? 'organizer' : 'user';
+    var variant = isAdmin ? 'admin' : (role === 'organizer' ? 'organizer' : 'user');
 
     var name = (profile && (profile.nickname || profile.name)) || '';
     if (!name) { try { var u = JSON.parse(localStorage.getItem('cv_user') || 'null'); name = u && (u.nickname || u.name) || ''; } catch (e) {} }
@@ -207,11 +214,6 @@
     if (avatar) {
       avatar.innerHTML = svg('person');
       avatar.setAttribute('aria-label', name ? 'Open profile menu for ' + name : 'Open profile menu');
-    }
-
-    if (isAdmin) {
-      var slot = toolbar.querySelector('.tl-admin-slot');
-      if (slot) slot.outerHTML = '<a class="tl-tool tl-admin" href="admin.html" aria-label="Admin" title="Admin">' + svg('shield') + '</a>';
     }
 
     try { localStorage.setItem(VARIANT_KEY, variant); } catch (e) {}
@@ -226,7 +228,7 @@
   var VARIANT_KEY = 'tl_bottom_variant';
   var savedVariant = null;
   try { savedVariant = localStorage.getItem(VARIANT_KEY); } catch (e) {}
-  buildBottom(savedVariant === 'organizer' ? 'organizer' : 'user', PAGE_TO_ID[page]);
+  buildBottom(['admin', 'organizer'].indexOf(savedVariant) >= 0 ? savedVariant : 'user', PAGE_TO_ID[page]);
   if (!savedVariant) {
     var pendingNav = document.querySelector('.tl-bottom');
     if (pendingNav) pendingNav.classList.add('tl-pending');
