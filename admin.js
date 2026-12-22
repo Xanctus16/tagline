@@ -439,5 +439,11 @@ function bindEvents() {
       '<div class="empty admin-denied">This page is for Tag Line admins only.</div>';
     return;
   }
+  // Opened from another admin page with #organizers: show the applications tab.
+  if (location.hash === '#organizers') {
+    const orgTab = document.querySelector('[data-view="organizers"]');
+    if (orgTab) orgTab.click();
+    return;
+  }
   await loadEvents();
 })();

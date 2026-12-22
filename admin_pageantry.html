@@ -18,6 +18,10 @@
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
 
 <style>
+  .admin-tabs-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .admin-tabs-row::-webkit-scrollbar { display: none; }
+  .admin-tabs-row > * { flex-shrink: 0; white-space: nowrap; }
+  .admin-tab.pg-pill { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
   .ap-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
   .ap-stat{background:var(--panel2,#1c2440);border-radius:12px;padding:12px}
   .ap-stat small{display:block;color:var(--muted,#9aa4c7);font-size:12px}
@@ -79,6 +83,11 @@
       </header>
 
       <main class="admin-main">
+        <div class="admin-tabs admin-tabs-row" role="tablist" aria-label="Admin sections">
+          <a class="admin-tab" href="admin.html">Events</a>
+          <a class="admin-tab" href="admin.html#organizers">Organizer applications</a>
+          <a class="admin-tab pg-pill" href="admin_pageantry.html" aria-selected="true"><span aria-hidden="true">🎭</span> Pageantry votes</a>
+        </div>
         <h2 style="margin:6px 0 0">Pageantry overview</h2>
         <div class="ap-toolbar">
           <span class="ap-live"><i></i>Auto-refresh 30s</span>
