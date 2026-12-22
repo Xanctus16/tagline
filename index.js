@@ -448,6 +448,7 @@ function renderSidebarNav() {
 
 async function logout() {
   try {
+    await supabaseClient.auth.signOut({ scope: 'local' });
     await supabaseClient.auth.signOut();
   } catch (_err) {
     // Continue with local state cleanup and redirect

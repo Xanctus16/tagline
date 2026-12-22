@@ -91,6 +91,7 @@ function renderSidebar(profile) {
 }
 
 async function logout() {
+  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_e) {}
   try { await supabaseClient.auth.signOut(); } catch (_e) {}
   try { localStorage.removeItem('cv_user'); } catch (_e) {}
   window.location.href = 'login.html';

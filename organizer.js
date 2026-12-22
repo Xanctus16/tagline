@@ -167,9 +167,11 @@ function renderSidebarNav() {
   `;
 }
 
-function logout() {
+async function logout() {
   localStorage.removeItem('cv_user');
-  supabaseClient.auth.signOut();
+  // Clear this device's session first, so a page reload or navigation can't leave it signed in.
+  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_e) {}
+  supabaseClient.auth.signOut().catch(() => {});
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
     tag: 'AUTHENTICATION',
     msg: 'Logged out successfully.',
