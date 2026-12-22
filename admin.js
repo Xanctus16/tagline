@@ -97,6 +97,13 @@ async function logout() {
   window.location.href = 'login.html';
 }
 
+// An event is archived 5 days after its event date (any status).
+const ARCHIVE_AFTER_MS = 5 * 24 * 60 * 60 * 1000;
+function isArchived(ev) {
+  const t = Date.parse(ev.date || ev.starts_at);
+  return !isNaN(t) && Date.now() >= t + ARCHIVE_AFTER_MS;
+}
+
 function renderCards() {
   const list = document.getElementById('eventList');
   list.innerHTML = '';
@@ -112,9 +119,10 @@ function renderCards() {
       : `From ${money(ev.price)}`;
     const busy = state.busyIds.has(ev.id);
     const buttons = [];
-    if (state.filter !== 'approved') buttons.push(`<button type="button" data-action="approved" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>✓ Approve</button>`);
-    if (state.filter !== 'rejected') buttons.push(`<button type="button" class="danger" data-action="rejected" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>✕ Reject</button>`);
-    if (state.filter === 'approved') buttons.push(`<button type="button" class="secondary" data-action="pending" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Hide (back to pending)</button>`);
+    const archived = state.filter === 'archive';
+    if (!archived && state.filter !== 'approved') buttons.push(`<button type="button" data-action="approved" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>✓ Approve</button>`);
+    if (!archived && state.filter !== 'rejected') buttons.push(`<button type="button" class="danger" data-action="rejected" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>✕ Reject</button>`);
+    if (!archived && state.filter === 'approved') buttons.push(`<button type="button" class="secondary" data-action="pending" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Hide (back to pending)</button>`);
     // A cancelled event cannot be put back on sale from here.
     if (state.filter === 'cancelled') buttons.length = 0;
     // While a cancellation is waiting, only the cancellation buttons apply.
@@ -152,17 +160,19 @@ function renderCards() {
 async function loadEvents() {
   setMessage('');
   document.getElementById('eventList').innerHTML = '<div class="empty">Loading events…</div>';
-  const { data, error } = await supabaseClient
-    .from('events')
-    .select('*')
-    .eq('status', state.filter)
-    .order('created_at', { ascending: true });
+  // Archive shows every archived event. The status tabs show only events that are not archived yet.
+  let query = supabaseClient.from('events').select('*');
+  if (state.filter !== 'archive') query = query.eq('status', state.filter);
+  const { data, error } = await query.order('created_at', { ascending: true });
   if (error) {
     setMessage('Could not load events: ' + error.message, true);
     document.getElementById('eventList').innerHTML = '';
     return;
   }
-  state.events = data || [];
+  const rows = data || [];
+  state.events = state.filter === 'archive'
+    ? rows.filter(isArchived)
+    : rows.filter(ev => !isArchived(ev));
   renderCards();
 }
 
