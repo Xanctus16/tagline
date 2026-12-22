@@ -14,6 +14,15 @@
 <link rel="stylesheet" href="./admin.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="./tagline-shell.css">
+  <style>
+    .pg-card { display:flex; align-items:center; gap:12px; margin:14px 0; padding:14px; border-radius:18px; text-decoration:none; color:inherit; background:linear-gradient(180deg, #1c2440, #151b30); border:1px solid #2b3454; }
+    .pg-card:hover { border-color:rgba(255,123,54,.45); }
+    .pg-icon { font-size:22px; }
+    .pg-text { display:flex; flex-direction:column; flex:1; min-width:0; }
+    .pg-text strong { font-size:15px; }
+    .pg-text small { font-size:12px; color:#aeb8d4; margin-top:2px; }
+    .pg-open { font-size:12px; font-weight:800; color:#ff7b36; white-space:nowrap; }
+  </style>
 </head>
 <body>
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
@@ -46,6 +55,12 @@
           <button type="button" role="tab" class="admin-tab" data-view="events" aria-selected="true">Events</button>
           <button type="button" role="tab" class="admin-tab" data-view="organizers" aria-selected="false">Organizer applications</button>
         </div>
+
+        <a class="pg-card" href="admin_pageantry.html">
+          <span class="pg-icon" aria-hidden="true">🎭</span>
+          <span class="pg-text"><strong>Pageantry votes</strong><small>Live vote totals and income for every pageant event</small></span>
+          <span class="pg-open">Open →</span>
+        </a>
 
         <div id="eventsView">
           <div class="sectionhead sectionhead-top">
