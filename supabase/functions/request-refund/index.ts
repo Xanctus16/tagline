@@ -75,11 +75,12 @@ Deno.serve(async (req) => {
 
   const { data: ticket } = await admin
     .from("tickets")
-    .select("id, event_id, user_id, status")
+    .select("id, event_id, user_id, status, price")
     .eq("id", ticketId)
     .maybeSingle();
   if (!ticket || ticket.user_id !== userId) return json({ error: "Pass not found." }, 404);
   if (ticket.status !== "valid") return json({ error: "This pass cannot be refunded." }, 400);
+  if (!(Number(ticket.price) > 0)) return json({ error: "Free passes do not need a refund." }, 400);
 
   const { data: ev } = await admin
     .from("events")
