@@ -220,8 +220,8 @@ async function loadUserTickets() {
       </div>
       <dl class="pass-facts tp-facts">
         <div><dt>Date</dt><dd>${esc(t.events?.date || t.date || 'Date not specified')}</dd></div>
-        <div><dt>Venue</dt><dd>${esc(eventVenue)}</dd></div>
         <div><dt>Campus</dt><dd>${esc(eventCampus)}</dd></div>
+        <div><dt>Venue</dt><dd>${esc(eventVenue)}</dd></div>
       </dl>
       <div class="tp-perf"></div>
       ${ended

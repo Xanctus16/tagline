@@ -667,3 +667,13 @@ button:hover {
   background: var(--tp-glass); color: var(--tp-text); border: 1px solid var(--tp-line); border-radius: 999px;
 }
 
+/* One-line pass facts: date left, campus centre, venue right */
+.card.ticket-pass .tp-facts { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin: 12px 0 0; }
+.card.ticket-pass .tp-facts > div { flex: 1; min-width: 0; text-align: center; }
+.card.ticket-pass .tp-facts > div:first-child { text-align: left; }
+.card.ticket-pass .tp-facts > div:last-child { text-align: right; }
+.card.ticket-pass .tp-facts > div:last-child:nth-child(odd) { grid-column: auto; }
+.card.ticket-pass .tp-facts dd { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.ticket-pass .tp-facts dt { font-size: 7.5px; }
+.card.ticket-pass .qr-wrap { margin-top: 10px; }
+.card.ticket-pass .qr-box { width: 200px; height: 200px; }
