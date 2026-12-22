@@ -677,3 +677,15 @@ button:hover {
 .card.ticket-pass .tp-facts dt { font-size: 7.5px; }
 .card.ticket-pass .qr-wrap { margin-top: 10px; }
 .card.ticket-pass .qr-box { width: 200px; height: 200px; }
+
+/* Compact pass: smaller QR and tighter spacing; all states share one height */
+.card.ticket-pass { padding-top: 14px; padding-bottom: 14px; min-height: 684px; box-sizing: border-box; }
+.card.ticket-pass .tp-center { margin-bottom: 0; }
+.card.ticket-pass .tp-facts { margin-top: 8px; }
+.card.ticket-pass .tp-perf { margin: 8px 0; }
+.card.ticket-pass .qr-wrap { margin-top: 4px; min-height: 236px; }
+.card.ticket-pass .qr-box { width: 160px; height: 160px; }
+.card.ticket-pass .qr-hint { margin: 6px 0 0; }
+.card.ticket-pass .tp-ended { min-height: 236px; display: flex; flex-direction: column; justify-content: center; }
+.card.ticket-pass .tp-actions { margin-top: 6px; gap: 8px; }
+.card.ticket-pass .tp-actions button { padding-top: 10px; padding-bottom: 10px; }
