@@ -150,6 +150,76 @@ async function logout() {
   window.location.href = 'login.html';
 }
 
+// Table bookings: seats this person still has to pay for, and tables they lead with each member's status.
+async function loadTableSection(user) {
+  const box = document.getElementById('tableSection');
+  if (!box) return;
+  const [seatRes, ledRes] = await Promise.all([
+    supabaseClient.rpc('my_unpaid_table_seats'),
+    supabaseClient.from('ticket_tables').select('id, tier_name, seats, status, expires_at').eq('leader_id', user.id).eq('status', 'open'),
+  ]);
+  const seats = seatRes.error ? [] : (seatRes.data || []);
+  const led = ledRes.error ? [] : (ledRes.data || []);
+
+  let members = [];
+  if (led.length) {
+    const { data } = await supabaseClient
+      .from('ticket_table_members')
+      .select('table_id, seat_no, display_name, paid_at')
+      .in('table_id', led.map(t => t.id))
+      .order('seat_no');
+    members = data || [];
+  }
+
+  if (!seats.length && !led.length) {
+    box.innerHTML = '';
+    return;
+  }
+
+  const seatCards = seats.map(s => `
+    <div class="card table-card">
+      <h3>${esc(s.event_name)}</h3>
+      <p class="table-line">${esc(s.tier_name)} · Seat ${esc(s.seat_no)} of ${esc(s.seats)}</p>
+      <p class="table-line">Your share: <strong>₦${(Number(s.share_kobo) / 100).toLocaleString('en-NG')}</strong> · Hold ends ${esc(new Date(s.expires_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p>
+      <button type="button" class="download-btn" onclick="payTableSeat('${esc(escAttr(s.event_id))}', '${esc(escAttr(s.tier_name))}', '${esc(escAttr(s.table_id))}', this)">Pay your share</button>
+    </div>`).join('');
+
+  const ledCards = led.map(t => {
+    const rows = members.filter(m => m.table_id === t.id).map(m => `
+      <li>Seat ${esc(m.seat_no)} · ${esc(m.display_name || 'Attendee')} · ${m.paid_at ? '<strong>Paid</strong>' : 'Waiting for payment'}</li>`).join('');
+    return `
+    <div class="card table-card">
+      <h3>${esc(t.tier_name)} · ${esc(t.seats)} seats</h3>
+      <p class="table-line">Seats are held until ${esc(new Date(t.expires_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p>
+      <ul class="table-members">${rows}</ul>
+    </div>`;
+  }).join('');
+
+  box.innerHTML = `
+    ${seatCards ? `<h2 class="table-heading">Pay your table share</h2>${seatCards}` : ''}
+    ${ledCards ? `<h2 class="table-heading">Tables you booked</h2>${ledCards}` : ''}
+  `;
+}
+
+async function payTableSeat(eventId, tierName, tableId, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Starting payment…'; }
+  try {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const accessToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/paystack-initialize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${accessToken}` },
+      body: JSON.stringify({ event_id: eventId, tier_name: tierName, table_id: tableId }),
+    });
+    const payData = await resp.json().catch(() => ({}));
+    if (!resp.ok || !payData.authorization_url) throw new Error(payData.error || 'Could not start payment.');
+    window.location.href = payData.authorization_url;
+  } catch (err) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Pay your share'; }
+    showToast('PAYMENT ERROR', err.message || 'Could not start payment.', '⚠️');
+  }
+}
+
 async function loadUserTickets() {
   let user = null;
   try {
@@ -166,6 +236,7 @@ async function loadUserTickets() {
   const grid = document.getElementById('ticketGrid');
   if (!grid) return;
   grid.innerHTML = '<div class="empty">Loading your tickets...</div>';
+  loadTableSection(user).catch(() => {});
 
   // Query Supabase tickets strictly for current user ID
   const { data: remoteTickets, error } = await supabaseClient
@@ -232,6 +303,7 @@ async function loadUserTickets() {
         <span class="tp-status">${statusLabel}</span>
         <div class="tp-id">PASS ID ${esc(t.id)}</div>
         <h3>${esc(eventName)}</h3>
+        ${t.table_id ? `<p class="tp-table">${esc(t.tier_name || 'Table')} · Seat ${esc(t.seat_no ?? '')}</p>` : ''}
       </div>
       <dl class="pass-facts tp-facts">
         <div><dt>Date</dt><dd>${esc(t.events?.date || t.date || 'Date not specified')}</dd></div>

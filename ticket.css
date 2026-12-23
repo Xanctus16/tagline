@@ -706,3 +706,14 @@ button:hover {
 .transfer-banner-row p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
 .transfer-banner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .transfer-banner-actions .transfer-cancel { margin-top: 0; }
+
+/* Table bookings */
+.table-section { margin-bottom: 16px; }
+.table-heading { margin: 18px 0 8px; }
+.table-card { margin-bottom: 12px; }
+.table-line { margin: 4px 0; font-size: 14px; }
+.table-members { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.tp-table { margin: 4px 0 0; font-size: 14px; font-weight: 700; }
+.table-name-list { display: grid; gap: 10px; margin: 12px 0; }
+.table-name-row { display: grid; gap: 4px; font-size: 14px; }
+.table-name-row input { padding: 10px; border-radius: 10px; border: 1px solid var(--border, #ccc); }

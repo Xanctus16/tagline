@@ -48,7 +48,7 @@ const tierOptions = [
   'Table for 10'
 ];
 
-function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit = '') {
+function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit = '', defaultTableSize = '') {
   const container = document.getElementById('tierContainer');
   if (!container) return;
 
@@ -63,6 +63,7 @@ function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit
     <select class="tier-type" required>${optionsHTML}</select>
     <input type="number" class="tier-price" placeholder="Price (₦) - 0 for Free" min="0" value="${esc(defaultPrice)}" required>
     <input type="number" class="tier-qty" placeholder="Tickets (blank = unlimited)" min="1" step="1" value="${esc(defaultLimit ?? '')}">
+    <input type="number" class="tier-table-size" placeholder="Table seats (blank = single pass)" min="2" max="10" step="1" value="${esc(defaultTableSize ?? '')}">
     <button type="button" class="remove-tier" onclick="this.parentElement.remove()" title="Remove Tier">✕</button>
   `;
   if (window.TagLinePicker) window.TagLinePicker.enhance(div.querySelector('.tier-type'));
@@ -201,6 +202,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
   const typeElements = document.querySelectorAll('.tier-type');
   const priceElements = document.querySelectorAll('.tier-price');
   const qtyElements = document.querySelectorAll('.tier-qty');
+  const tableElements = document.querySelectorAll('.tier-table-size');
   const tiers = [];
   let minPrice = Infinity;
 
@@ -210,7 +212,15 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
     // Blank means unlimited; otherwise a whole number of tickets, at least 1.
     const rawQty = String(qtyElements[index]?.value ?? '').trim();
     const limit = rawQty === '' ? null : Math.max(1, Math.floor(Number(rawQty)) || 1);
-    tiers.push({ name: typeName, price: tierPrice, limit });
+    // Blank means a single pass. Otherwise a table of 2 to 10 seats, each person paying an equal share.
+    const rawSeats = String(tableElements[index]?.value ?? '').trim();
+    const seatsN = rawSeats === '' ? null : Math.floor(Number(rawSeats));
+    if (seatsN !== null && (!Number.isFinite(seatsN) || seatsN < 2 || seatsN > 10)) {
+      throw new Error('Table seats must be between 2 and 10, or left blank.');
+    }
+    const tierObj = { name: typeName, price: tierPrice, limit };
+    if (seatsN !== null) tierObj.table_size = seatsN;
+    tiers.push(tierObj);
     if (tierPrice < minPrice) minPrice = tierPrice;
   });
 
