@@ -33,6 +33,12 @@ Deno.serve(async (req) => {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
   if (token !== SERVICE_KEY) return json({ error: "Not allowed." }, 403);
 
+  // Waitlist offers that ran out, and organizer alerts. A failure here does not stop the reminders.
+  for (const fn of ["expire_waitlist_offers", "run_organizer_alerts"]) {
+    const { error: jobErr } = await admin.rpc(fn);
+    if (jobErr) console.error(`${fn} failed`, jobErr.message);
+  }
+
   const brevoKey = Deno.env.get("BREVO_API_KEY");
   if (!brevoKey) return json({ error: "Email is not configured." }, 500);
 
@@ -133,7 +139,7 @@ Deno.serve(async (req) => {
         htmlContent: `
           <h2>A ${escapeHtml(w.tier_name)} pass is available</h2>
           <p>A pass for <strong>${escapeHtml(wEventName)}</strong> was released, and you were on the waitlist.</p>
-          <p>Passes go quickly, so claim yours on the event page: <a href="${SITE_URL}/index.html">${SITE_URL}/index.html</a>.</p>`,
+          <p>You have 24 hours to claim yours on the event page: <a href="${SITE_URL}/index.html">${SITE_URL}/index.html</a>. After that, the pass goes to the next person on the waitlist.</p>`,
       }),
     });
     if (!wRes.ok) {
