@@ -212,12 +212,20 @@ async function loadDashboard() {
   const grid = document.getElementById('myEventsGrid');
   grid.innerHTML = '<div class="empty">Loading your managed events...</div>';
 
-  const orgIdentifier = (user.nickname || user.name || '').toLowerCase();
+  // Only events this account owns. Matching on the organizer name let other accounts see
+  // events that share a name, so ownership is checked by user ID instead.
+  const { data: authData } = await supabaseClient.auth.getUser();
+  const uid = authData?.user?.id || null;
+  if (!uid) {
+    grid.innerHTML = `<div class="empty">Please sign in again to see your events.</div>`;
+    return;
+  }
 
   // Only the fields this page reads, so the download is smaller.
-  const { data: allEvents, error } = await supabaseClient
+  const { data: ownEvents, error } = await supabaseClient
     .from('events')
     .select('id, name, title, organizer, organizer_name, venue, campus, campus_name, category, date, starts_at, price, ticket_price_ngn, tiers, status, cancel_requested_at, voting_enabled')
+    .or(`submitted_by.eq.${uid},organizer_id.eq.${uid}`)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -225,7 +233,7 @@ async function loadDashboard() {
     return;
   }
 
-  const myEvents = (allEvents || []).filter(e => String(e.organizer || '').toLowerCase() === orgIdentifier);
+  const myEvents = ownEvents || [];
 
   grid.innerHTML = '';
 
