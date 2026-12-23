@@ -183,6 +183,261 @@ async function findTicketByCode(code) {
   };
 }
 
+// ---- Offline check-in ----
+// Organizers save an event's passes to this device while online. Scans made with no signal
+// are checked against that saved list, kept on the device, and sent to the server when
+// signal returns. A pass scanned offline can still be used at another door until it syncs.
+const OFFLINE_PREFIX = 'tl_offline_';
+
+function readOffline(eventId) {
+  try { return JSON.parse(localStorage.getItem(OFFLINE_PREFIX + eventId) || 'null'); } catch (_e) { return null; }
+}
+
+function writeOffline(eventId, data) {
+  try { localStorage.setItem(OFFLINE_PREFIX + eventId, JSON.stringify(data)); return true; } catch (_e) { return false; }
+}
+
+function savedOfflineEventIds() {
+  const ids = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(OFFLINE_PREFIX)) ids.push(k.slice(OFFLINE_PREFIX.length));
+    }
+  } catch (_e) { /* storage unavailable */ }
+  return ids;
+}
+
+async function saveOfflineList(eventId) {
+  const { data, error } = await supabaseClient
+    .from('tickets')
+    .select('id, status, tier_name, user_name, price')
+    .eq('event_id', eventId);
+  if (error) throw error;
+
+  const existing = readOffline(eventId);
+  const passes = {};
+  (data || []).forEach(t => {
+    passes[t.id] = { status: t.status, tier_name: t.tier_name, user_name: t.user_name, price: t.price };
+  });
+  // Keep scans that have not synced yet: those passes stay used on the new list too.
+  (existing?.scans || []).forEach(s => { if (passes[s.id]) passes[s.id].status = 'used'; });
+
+  const saved = writeOffline(eventId, {
+    savedAt: Date.now(),
+    passes,
+    scans: existing?.scans || [],
+    conflicts: existing?.conflicts || []
+  });
+  if (!saved) throw new Error('This device has no room to save the list. Free some storage and try again.');
+  return Object.keys(passes).length;
+}
+
+function offlineCheckIn(eventId, code) {
+  const d = readOffline(eventId);
+  if (!d) {
+    return { kind: 'warn', html: `<h2 class="result-status warn">⚠️ NO OFFLINE LIST</h2><p class="result-msg">Save this event's passes while online first.</p>` };
+  }
+
+  const p = d.passes[code];
+  if (!p) {
+    return { kind: 'warn', html: `<h2 class="result-status warn">⚠️ NOT ON SAVED LIST</h2><p class="result-msg">Reference code "${esc(code)}" is not in the saved list for this event. Check again when you are online.</p>` };
+  }
+  if (p.status === 'cancelled' || p.status === 'refunded') {
+    return { kind: 'warn', html: `<h2 class="result-status warn">⚠️ NOT VALID FOR ENTRY</h2><p class="result-msg">This pass was ${p.status === 'cancelled' ? 'cancelled' : 'refunded'}. Do not admit this person.</p>` };
+  }
+  if (p.status === 'used') {
+    return { kind: 'used', html: `<h2 class="result-status used">🛑 TICKET ALREADY USED</h2><p class="result-msg"><strong>Attendee:</strong> ${esc(p.user_name)}<br>Already checked in${d.scans.some(s => s.id === code) ? ' on this device' : ''}.</p>` };
+  }
+  if (p.status !== 'valid') {
+    return { kind: 'warn', html: `<h2 class="result-status warn">⚠️ NOT VALID FOR ENTRY</h2><p class="result-msg">This pass is not paid or confirmed yet. Do not admit this person.</p>` };
+  }
+
+  p.status = 'used';
+  d.scans.push({ id: code, at: Date.now() });
+  writeOffline(eventId, d);
+  const tierName = p.tier_name || 'Regular Pass';
+  return {
+    kind: 'valid',
+    html: `<h2 class="result-status valid">✅ VALID — CHECKED IN OFFLINE</h2><div class="tier-badge">🏷️ ${esc(tierName)} • ${money(p.price || 0)}</div><p class="result-msg checked-in"><strong>Attendee:</strong> ${esc(p.user_name)}<br>Saved on this device. It will sync when you are online.</p>`
+  };
+}
+
+// Sends this device's offline scans to the server. A scan that cannot be applied any more is
+// kept as a conflict for the organizer to look at; it is never silently dropped.
+async function syncOfflineScans(eventId) {
+  const d = readOffline(eventId);
+  if (!d || !d.scans.length) return { synced: 0, conflicts: 0 };
+
+  let synced = 0;
+  let conflicts = 0;
+  const remaining = [];
+
+  for (const s of d.scans) {
+    const { data: updated, error } = await supabaseClient
+      .from('tickets')
+      .update({ status: 'used' })
+      .eq('id', s.id)
+      .eq('status', 'valid')
+      .select('id');
+
+    if (error) { remaining.push(s); continue; }      // still offline or server error: try again later
+    if (updated && updated.length) { synced++; continue; }
+
+    const { data: cur, error: curErr } = await supabaseClient
+      .from('tickets').select('status').eq('id', s.id).maybeSingle();
+    if (curErr) { remaining.push(s); continue; }
+
+    conflicts++;
+    d.conflicts = d.conflicts || [];
+    d.conflicts.push({
+      id: s.id,
+      at: s.at,
+      reason: cur?.status === 'used'
+        ? 'Already checked in at another door'
+        : `Pass is now ${cur?.status || 'not found'}`
+    });
+  }
+
+  d.scans = remaining;
+  writeOffline(eventId, d);
+  return { synced, conflicts };
+}
+
+function renderOfflineCard() {
+  const select = document.getElementById('offlineEvent');
+  const statusEl = document.getElementById('offlineStatus');
+  const syncBtn = document.getElementById('offlineSync');
+  const conflictEl = document.getElementById('offlineConflicts');
+  if (!select || !statusEl) return;
+
+  const eventId = select.value;
+  const d = eventId ? readOffline(eventId) : null;
+  const offlineNow = !navigator.onLine;
+
+  if (!eventId) {
+    statusEl.textContent = offlineNow ? "You're offline. Choose an event that has a saved list." : 'Choose an event, then save its passes for offline use.';
+  } else if (!d) {
+    statusEl.textContent = offlineNow ? "You're offline. Save this event's passes while online first." : 'No passes saved on this device for this event yet.';
+  } else {
+    const count = Object.keys(d.passes).length;
+    const when = new Date(d.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    statusEl.textContent = `${count} passes saved on ${when}. ${d.scans.length} scan${d.scans.length === 1 ? '' : 's'} waiting to sync.${offlineNow ? " You're offline now." : ''}`;
+  }
+
+  if (syncBtn) syncBtn.hidden = !(d && d.scans.length) || offlineNow;
+
+  if (conflictEl) {
+    const list = d?.conflicts || [];
+    conflictEl.innerHTML = list.length
+      ? `<p class="offline-warn"><strong>${list.length} scan${list.length === 1 ? '' : 's'} need${list.length === 1 ? 's' : ''} a look:</strong></p>` +
+        list.map(c => `<div class="offline-conflict">${esc(c.id)} · ${esc(c.reason)} · ${esc(new Date(c.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</div>`).join('') +
+        `<button type="button" class="offline-dismiss" id="offlineDismiss">Mark as reviewed</button>`
+      : '';
+  }
+}
+
+async function loadOfflineEvents() {
+  const select = document.getElementById('offlineEvent');
+  if (!select) return;
+  let user = null;
+  try { user = JSON.parse(localStorage.getItem('cv_user') || 'null'); } catch (_e) { user = null; }
+  const uid = user?.id;
+
+  const current = select.value;
+  select.innerHTML = '<option value="">Choose an event</option>';
+  if (uid && navigator.onLine) {
+    const { data } = await supabaseClient
+      .from('events')
+      .select('id, title, name, date')
+      .or(`submitted_by.eq.${uid},organizer_id.eq.${uid}`);
+    (data || []).forEach(ev => {
+      const opt = document.createElement('option');
+      opt.value = ev.id;
+      opt.textContent = ev.title || ev.name || 'Event';
+      select.appendChild(opt);
+    });
+  }
+  // Keep saved events selectable even when offline
+  savedOfflineEventIds().forEach(id => {
+    if (!select.querySelector(`option[value="${CSS.escape(id)}"]`)) {
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = 'Saved event (offline)';
+      select.appendChild(opt);
+    }
+  });
+  if (current && select.querySelector(`option[value="${CSS.escape(current)}"]`)) select.value = current;
+  renderOfflineCard();
+}
+
+async function syncAllOfflineScans() {
+  if (!navigator.onLine) return;
+  const statusEl = document.getElementById('offlineStatus');
+  for (const id of savedOfflineEventIds()) {
+    const r = await syncOfflineScans(id);
+    if (r.synced || r.conflicts) {
+      showToast('SYNCED', `${r.synced} offline scan${r.synced === 1 ? '' : 's'} sent.${r.conflicts ? ` ${r.conflicts} need a look.` : ''}`, r.conflicts ? '⚠️' : '✅');
+    }
+  }
+  renderOfflineCard();
+  if (statusEl && !navigator.onLine) statusEl.textContent = "You're offline.";
+}
+
+function handleOfflineScan(code, resultBox) {
+  const eventId = document.getElementById('offlineEvent')?.value || '';
+  if (!eventId) {
+    resultBox.innerHTML = `<h2 class="result-status warn">⚠️ CHOOSE AN EVENT</h2><p class="result-msg">Offline, pick the event in "Offline check-in" first.</p>`;
+    return;
+  }
+  const r = offlineCheckIn(eventId, code);
+  resultBox.innerHTML = r.html;
+  showToast(r.kind === 'valid' ? 'OFFLINE CHECK-IN' : 'CHECK-IN', code, r.kind === 'valid' ? '✅' : '⚠️');
+  renderOfflineCard();
+}
+
+const offlineSaveBtn = document.getElementById('offlineSave');
+if (offlineSaveBtn) {
+  offlineSaveBtn.addEventListener('click', async () => {
+    const eventId = document.getElementById('offlineEvent')?.value || '';
+    if (!eventId) { showToast('CHOOSE AN EVENT', 'Pick an event to save its passes.', '⚠️'); return; }
+    if (!navigator.onLine) { showToast('OFFLINE', 'Save the list while you have signal.', '📴'); return; }
+    offlineSaveBtn.disabled = true;
+    offlineSaveBtn.textContent = 'Saving…';
+    try {
+      const n = await saveOfflineList(eventId);
+      showToast('PASSES SAVED', `${n} passes saved for offline check-in.`, '✅');
+    } catch (err) {
+      showToast('SAVE FAILED', err.message || 'Could not save the passes.', '⚠️');
+    } finally {
+      offlineSaveBtn.disabled = false;
+      offlineSaveBtn.textContent = 'Save passes for offline';
+      renderOfflineCard();
+    }
+  });
+}
+
+const offlineSyncBtn = document.getElementById('offlineSync');
+if (offlineSyncBtn) {
+  offlineSyncBtn.addEventListener('click', async () => {
+    offlineSyncBtn.disabled = true;
+    await syncAllOfflineScans();
+    offlineSyncBtn.disabled = false;
+  });
+}
+
+document.getElementById('offlineEvent')?.addEventListener('change', renderOfflineCard);
+document.getElementById('offlineConflicts')?.addEventListener('click', (e) => {
+  if (!e.target.matches('#offlineDismiss')) return;
+  const eventId = document.getElementById('offlineEvent')?.value || '';
+  const d = eventId ? readOffline(eventId) : null;
+  if (d) { d.conflicts = []; writeOffline(eventId, d); }
+  renderOfflineCard();
+});
+
+window.addEventListener('online', () => { syncAllOfflineScans(); loadOfflineEvents(); });
+window.addEventListener('offline', renderOfflineCard);
+
 const verifyForm = document.getElementById('verifyForm');
 if (verifyForm) {
   verifyForm.addEventListener('submit', async (e) => {
@@ -192,9 +447,23 @@ if (verifyForm) {
     const resultBox = document.getElementById('verifyResult');
 
     resultBox.style.display = 'block';
+
+    if (!navigator.onLine) {
+      handleOfflineScan(code, resultBox);
+      codeInput.value = '';
+      return;
+    }
+
     resultBox.innerHTML = '<p class="result-loading">Searching ticket database...</p>';
 
     const { ticket, error } = await findTicketByCode(code);
+
+    // Lost signal mid-lookup: use the saved list if this event has one
+    if (error && document.getElementById('offlineEvent')?.value && readOffline(document.getElementById('offlineEvent').value)) {
+      handleOfflineScan(code, resultBox);
+      codeInput.value = '';
+      return;
+    }
 
     if (error) {
       console.error('Ticket lookup error:', error);
@@ -405,6 +674,9 @@ window.goToCategory = goToCategory;
 window.logout = logout;
 
 renderSidebarNav();
+
+loadOfflineEvents();
+syncAllOfflineScans();
 
 // Show the Admin menu section to admins.
 TagLineAdminNav.attach(supabaseClient);
