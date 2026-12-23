@@ -1209,10 +1209,9 @@ async function eventDetails(id) {
   `);
 }
 
-// Share links go through the event-share function so WhatsApp and Instagram
-// read the event's title, date and poster. People are forwarded to the event.
+// Plain event link. The event-share function returned its HTML as plain text, so it is not used for sharing.
 function eventShareUrl(eventId) {
-  return `${SUPABASE_URL}/functions/v1/event-share?id=${encodeURIComponent(eventId)}`;
+  return `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(eventId)}`;
 }
 
 async function copyEventLink(eventId) {
