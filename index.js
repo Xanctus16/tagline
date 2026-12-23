@@ -1156,7 +1156,7 @@ async function eventDetails(id) {
     ${isPast
       ? `<button type="button" disabled class="modal-cta disabled-pass">⌛ Event Has Ended</button>`
       : isEventSoldOut(e)
-        ? `<button type="button" disabled class="modal-cta disabled-pass">Sold Out</button>`
+        ? `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">Join waitlist</button>`
         : `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">🎟️ Claim Ticket Pass</button>`
     }
     ${!isPast && categoryVal === 'Pageantry & Award Night' && e.voting_enabled === true
