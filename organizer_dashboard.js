@@ -181,6 +181,25 @@ async function logout() {
 // Tickets for the organizer's events, kept for the attendee export.
 let dashboardTickets = [];
 
+// Per-event numbers for the grid and the sales CSV. Filled by loadDashboard.
+var dashboardEvents = [];
+var dashboardSummaries = {};
+
+// Counts a valid or used pass as sold; refunded passes are not sold any more.
+// Capacity is known only when every tier has a numeric limit.
+function summariseEvent(e, tickets) {
+  const active = tickets.filter(t => t.status === 'valid' || t.status === 'used');
+  const checkedIn = tickets.filter(t => t.status === 'used').length;
+  const refunds = tickets.filter(t => t.status === 'refunded').length;
+  const revenue = active.reduce((sum, t) => sum + (Number(t.price) || 0), 0);
+  let capacity = null;
+  if (Array.isArray(e.tiers) && e.tiers.length) {
+    const limits = e.tiers.map(t => Number(t?.limit));
+    if (limits.every(n => Number.isFinite(n) && n > 0)) capacity = limits.reduce((a, b) => a + b, 0);
+  }
+  return { sold: active.length, checkedIn, refunds, revenue, capacity };
+}
+
 async function loadDashboard() {
   let user = null;
   try {
@@ -233,9 +252,18 @@ async function loadDashboard() {
   document.getElementById('statEvents').textContent = myEvents.length;
   document.getElementById('statTickets').textContent = myTickets.length;
   document.getElementById('statRevenue').textContent = naira(earnings.gross);
+  dashboardEvents = myEvents;
+  dashboardSummaries = {};
+  myEvents.forEach(e => {
+    dashboardSummaries[String(e.id)] = summariseEvent(e, myTickets.filter(t => String(t.event_id) === String(e.id)));
+  });
+  const allSums = Object.values(dashboardSummaries);
+  document.getElementById('statCheckedIn').textContent = allSums.reduce((n, s) => n + s.checkedIn, 0);
+  document.getElementById('statRefunds').textContent = allSums.reduce((n, s) => n + s.refunds, 0);
 
   myEvents.forEach(e => {
     const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;
+    const sum = dashboardSummaries[String(e.id)] || summariseEvent(e, []);
     const isPast = isPastEvent(e.date);
     const isCancelled = e.status === 'cancelled';
     let cancelControl = '';
@@ -259,7 +287,11 @@ async function loadDashboard() {
         <span>🏷️ Category: ${esc(e.category)}</span>
         <span>🎟️ Price: ${money(e.price)}</span>
         <span>👥 Passes Booked: <strong>${esc(ticketCount)}</strong></span>
+        <span>✅ Checked in: <strong>${esc(sum.checkedIn)}</strong>${sum.sold ? ` of ${esc(sum.sold)}` : ''}</span>
+        <span>↩️ Refunds: <strong>${esc(sum.refunds)}</strong></span>
+        <span>💰 Revenue: <strong>${esc(naira(sum.revenue))}</strong></span>
       </div>
+      ${sum.capacity ? `<div class="sold-bar" title="${esc(sum.sold)} of ${esc(sum.capacity)} sold"><i style="width:${Math.min(100, Math.round((sum.sold / sum.capacity) * 100))}%"></i></div>` : ''}
       <div class="tag ${isCancelled || isPast ? 'past-tag' : 'active-tag'}">${isCancelled ? 'CANCELLED' : e.cancel_requested_at ? 'CANCELLATION PENDING' : isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
         ${canManageContestants(e) ? `<a href="contestants.html?event=${esc(e.id)}"><button type="button" class="secondary" title="Manage awards and contestants">Contestants</button></a>` : ''}
@@ -432,6 +464,30 @@ function renderEarnings(events, tickets) {
 }
 
 // Attendee export: a CSV of one event's passes, built from tickets the organizer can already see.
+// Downloads one row per event: sold, checked in, refunds and revenue.
+function downloadSalesCsv() {
+  if (!dashboardEvents.length) {
+    showToast('NOTHING TO EXPORT', 'Create an event first.', '⚠️');
+    return;
+  }
+  const header = ['Event', 'Date', 'Campus', 'Passes sold', 'Checked in', 'Refunds', 'Revenue (NGN)'];
+  const rows = dashboardEvents.map(e => {
+    const s = dashboardSummaries[String(e.id)] || summariseEvent(e, []);
+    return [e.name || e.title || '', e.date || '', e.campus_name || e.campus || '', s.sold, s.checkedIn, s.refunds, Math.round(s.revenue)];
+  });
+  const csv = [header, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'sales-summary.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+document.getElementById('salesCsvBtn')?.addEventListener('click', downloadSalesCsv);
+
 function csvCell(value) {
   let s = value == null ? '' : String(value);
   // Stop spreadsheets from running a cell as a formula.
