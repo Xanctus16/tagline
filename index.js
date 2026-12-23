@@ -518,7 +518,48 @@ function resetFilters() {
   if (searchEl) searchEl.value = '';
   if (campusEl) campusEl.value = 'all';
   if (categoryEl) categoryEl.value = 'all';
+  const whenEl = document.getElementById('when');
+  const whenDateEl = document.getElementById('whenDate');
+  if (whenEl) whenEl.value = 'all';
+  if (whenDateEl) { whenDateEl.value = ''; whenDateEl.hidden = true; }
   renderEvents();
+}
+
+function onWhenChange() {
+  const whenEl = document.getElementById('when');
+  const whenDateEl = document.getElementById('whenDate');
+  if (whenDateEl) {
+    whenDateEl.hidden = whenEl?.value !== 'pick';
+    if (whenDateEl.hidden) whenDateEl.value = '';
+  }
+  renderEvents();
+}
+
+function matchesWhenFilter(eventDateStr, selectedWhen, pickedDate) {
+  if (!selectedWhen || selectedWhen === 'all') return true;
+  const dt = parseDateSafe(eventDateStr);
+  if (!dt) return false;
+
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (selectedWhen === 'week') {
+    const end = new Date(startToday);
+    end.setDate(end.getDate() + 7);
+    return dt >= startToday && dt < end;
+  }
+  if (selectedWhen === 'month') {
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    return dt >= startToday && dt < end;
+  }
+  if (selectedWhen === 'pick') {
+    if (!pickedDate) return true;
+    const start = new Date(`${pickedDate}T00:00:00`);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    return dt >= start && dt < end;
+  }
+  return true;
 }
 
 function matchesCampusFilter(eventCampus, selectedCampus) {
@@ -667,11 +708,14 @@ function renderEvents() {
   const q = document.getElementById('search')?.value || '';
   const c = document.getElementById('campus')?.value || 'all';
   const k = document.getElementById('category')?.value || 'all';
+  const w = document.getElementById('when')?.value || 'all';
+  const pickedDate = document.getElementById('whenDate')?.value || '';
 
   const filtered = appState.events.filter(e =>
     !isExpiredPastEvent(getEventDateValue(e)) &&
     matchesCampusFilter(getEventCampus(e), c) &&
     matchesCategoryFilter(getEventCategory(e), k) &&
+    matchesWhenFilter(getEventDateValue(e), w, pickedDate) &&
     matchesSearchQuery(e, q)
   );
 
@@ -681,7 +725,7 @@ function renderEvents() {
   grid.innerHTML = '';
 
   if (!list.length) {
-    const hasActiveFilters = Boolean(q.trim() || c !== 'all' || k !== 'all');
+    const hasActiveFilters = Boolean(q.trim() || c !== 'all' || k !== 'all' || w !== 'all');
     renderGridMessage(
       'No approved events found matching your filter.',
       hasActiveFilters
