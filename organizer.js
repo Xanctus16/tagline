@@ -48,7 +48,24 @@ const tierOptions = [
   'Table for 10'
 ];
 
-function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit = '', defaultTableSize = '') {
+// "Table for 4" means a table of 4 seats (one pass per person). Returns null for other types.
+function tableSeatsFromType(name) {
+  const m = /^Table for (\d+)$/.exec(String(name ?? '').trim());
+  return m ? Number(m[1]) : null;
+}
+
+// Table types hide the tickets count: the number of seats comes from the name.
+function syncTierRow(row) {
+  const typeEl = row.querySelector('.tier-type');
+  const qtyEl = row.querySelector('.tier-qty');
+  if (!typeEl || !qtyEl) return;
+  const isTable = tableSeatsFromType(typeEl.value) !== null;
+  qtyEl.disabled = isTable;
+  qtyEl.value = isTable ? '' : qtyEl.value;
+  qtyEl.style.display = isTable ? 'none' : '';
+}
+
+function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit = '') {
   const container = document.getElementById('tierContainer');
   if (!container) return;
 
@@ -63,10 +80,11 @@ function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit
     <select class="tier-type" required>${optionsHTML}</select>
     <input type="number" class="tier-price" placeholder="Price (₦) - 0 for Free" min="0" value="${esc(defaultPrice)}" required>
     <input type="number" class="tier-qty" placeholder="Tickets (blank = unlimited)" min="1" step="1" value="${esc(defaultLimit ?? '')}">
-    <input type="number" class="tier-table-size" placeholder="Table seats (blank = single pass)" min="2" max="10" step="1" value="${esc(defaultTableSize ?? '')}">
     <button type="button" class="remove-tier" onclick="this.parentElement.remove()" title="Remove Tier">✕</button>
   `;
   if (window.TagLinePicker) window.TagLinePicker.enhance(div.querySelector('.tier-type'));
+  div.addEventListener('change', () => syncTierRow(div));
+  syncTierRow(div);
   container.appendChild(div);
 }
 
@@ -202,34 +220,23 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
   const typeElements = document.querySelectorAll('.tier-type');
   const priceElements = document.querySelectorAll('.tier-price');
   const qtyElements = document.querySelectorAll('.tier-qty');
-  const tableElements = document.querySelectorAll('.tier-table-size');
   const tiers = [];
   let minPrice = Infinity;
-  let tierSeatError = null;
 
   typeElements.forEach((el, index) => {
     const typeName = el.value;
     const tierPrice = Number(priceElements[index].value) || 0;
     // Blank means unlimited; otherwise a whole number of tickets, at least 1.
+    // Table types have no tickets count: the seats come from the name, and the table count is unlimited.
+    const seatsN = tableSeatsFromType(typeName);
     const rawQty = String(qtyElements[index]?.value ?? '').trim();
-    const limit = rawQty === '' ? null : Math.max(1, Math.floor(Number(rawQty)) || 1);
-    // Blank means a single pass. Otherwise a table of 2 to 10 seats, each person paying an equal share.
-    const rawSeats = String(tableElements[index]?.value ?? '').trim();
-    const seatsN = rawSeats === '' ? null : Math.floor(Number(rawSeats));
-    if (seatsN !== null && (!Number.isFinite(seatsN) || seatsN < 2 || seatsN > 10)) {
-      tierSeatError = tierSeatError || 'Table seats must be between 2 and 10, or left blank.';
-      return;
-    }
+    const limit = seatsN !== null || rawQty === '' ? null : Math.max(1, Math.floor(Number(rawQty)) || 1);
     const tierObj = { name: typeName, price: tierPrice, limit };
     if (seatsN !== null) tierObj.table_size = seatsN;
     tiers.push(tierObj);
     if (tierPrice < minPrice) minPrice = tierPrice;
   });
 
-  if (tierSeatError) {
-    showToast('TIER ERROR', tierSeatError, '⚠️');
-    return;
-  }
   if (minPrice === Infinity) minPrice = 0;
 
   // Optional poster: upload first, then save its public link with the event.
