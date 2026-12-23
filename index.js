@@ -1171,7 +1171,7 @@ async function eventDetails(id) {
   const categoryVal = getEventCategory(e);
   const dateVal = getEventDateValue(e);
   const isPast = isPastEvent(dateVal);
-  const shareUrl = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
+  const shareUrl = eventShareUrl(e.id);
   const calendarOk = !!calendarTimes(e);
   const googleUrl = calendarOk ? googleCalendarUrl(e) : '';
 
@@ -1209,8 +1209,14 @@ async function eventDetails(id) {
   `);
 }
 
+// Share links go through the event-share function so WhatsApp and Instagram
+// read the event's title, date and poster. People are forwarded to the event.
+function eventShareUrl(eventId) {
+  return `${SUPABASE_URL}/functions/v1/event-share?id=${encodeURIComponent(eventId)}`;
+}
+
 async function copyEventLink(eventId) {
-  const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(eventId)}`;
+  const url = eventShareUrl(eventId);
   try {
     await navigator.clipboard.writeText(url);
     showToast('LINK COPIED', 'Share it with your group.', '🔗');
