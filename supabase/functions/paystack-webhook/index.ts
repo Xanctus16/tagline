@@ -106,6 +106,11 @@ Deno.serve(async (req) => {
 
   // Ticket id is derived from the reference, so a retried webhook cannot create a second ticket.
   const ticketId = `TKT-${reference.slice(3, 19).toUpperCase()}`;
+  let tableSeats: number | null = null;
+  if (pay.table_id) {
+    const { data: tb } = await admin.from("ticket_tables").select("seats").eq("id", pay.table_id).maybeSingle();
+    tableSeats = tb?.seats ?? null;
+  }
   const { error: tErr } = await admin.from("tickets").insert({
     id: ticketId,
     event_id: pay.event_id,
@@ -116,6 +121,7 @@ Deno.serve(async (req) => {
     status: "valid",
     table_id: pay.table_id ?? null,
     seat_no: pay.table_seat_no ?? null,
+    table_seats: tableSeats,
   });
   if (tErr && tErr.code !== "23505") {
     return new Response("Ticket error", { status: 500 });
