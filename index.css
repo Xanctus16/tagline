@@ -956,3 +956,7 @@ button:disabled {
     width: 100%;
   }
 }
+
+/* Waitlist button on sold-out tiers */
+.waitlist-btn { margin-left: auto; background: transparent; border: 1px solid var(--accent, #ff7b36); color: var(--accent, #ff7b36); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.waitlist-btn:hover { background: rgba(255, 123, 54, 0.12); }

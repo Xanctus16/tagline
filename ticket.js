@@ -186,6 +186,21 @@ async function loadUserTickets() {
     ? remoteTickets
     : userLocalTickets;
 
+  // Transfers: outgoing ones show a cancel option; incoming ones show Accept / Decline at the top.
+  const outgoing = {};
+  const incoming = [];
+  try {
+    const { data: tr } = await supabaseClient
+      .from('ticket_transfers')
+      .select('id, ticket_id, from_user, to_user, status')
+      .eq('status', 'pending');
+    (tr || []).forEach(x => {
+      if (x.from_user === user.id) outgoing[x.ticket_id] = x;
+      if (x.to_user === user.id) incoming.push(x);
+    });
+  } catch (_e) {}
+  renderIncomingTransfers(incoming);
+
   grid.innerHTML = '';
 
   if (!allTickets.length) {
@@ -231,6 +246,9 @@ async function loadUserTickets() {
         ${ended ? '' : `<button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">Download pass image</button>`}
         ${ended ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">Email me this pass</button>`}
         ${t.status === 'valid' && Number(t.price) > 0 ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (97%)</button>` : ''}
+        ${t.status === 'valid' ? (outgoing[t.id]
+          ? `<button type="button" class="download-btn" onclick="cancelTransfer('${esc(escAttr(outgoing[t.id].id))}', this)">Cancel transfer (waiting for friend)</button>`
+          : `<button type="button" class="download-btn" onclick="openTransferSheet('${esc(escAttr(t.id))}')">Transfer pass to a friend</button>`) : ''}
       </div>
     `;
     grid.appendChild(card);
@@ -336,3 +354,91 @@ loadUserTickets();
 
 // Show the Admin menu section to admins.
 TagLineAdminNav.attach(supabaseClient);
+
+// ---- Pass transfer ----
+function openTransferSheet(ticketId) {
+  closeTransferSheet();
+  const wrap = document.createElement('div');
+  wrap.id = 'transferSheet';
+  wrap.className = 'transfer-sheet';
+  wrap.innerHTML = `<div class="transfer-panel" role="dialog" aria-label="Transfer this pass">
+    <div class="transfer-grab"></div>
+    <h4>Transfer this pass</h4>
+    <p>Send this pass to a friend's Tag Line account. Your current pass stops working as soon as they accept.</p>
+    <input id="transferTo" class="transfer-input" type="text" placeholder="Friend's email or Tag Line nickname" autocomplete="off">
+    <p class="transfer-warn">They must have a Tag Line account. Transfers close 2 hours before the event starts.</p>
+    <button type="button" class="transfer-go" id="transferGo">Send transfer</button>
+    <button type="button" class="transfer-cancel" onclick="closeTransferSheet()">Cancel</button>
+  </div>`;
+  document.body.appendChild(wrap);
+  document.getElementById('transferGo').addEventListener('click', async function () {
+    const to = (document.getElementById('transferTo').value || '').trim();
+    if (!to) { showToast('ADD A RECIPIENT', "Enter your friend's email or nickname.", '⚠️'); return; }
+    this.disabled = true;
+    try {
+      const { data, error } = await supabaseClient.rpc('request_ticket_transfer', { p_ticket_id: ticketId, p_recipient: to });
+      if (error) throw error;
+      if (!data || !data.ok) throw new Error((data && data.error) || 'Could not send the transfer.');
+      closeTransferSheet();
+      showToast('TRANSFER SENT', 'Your friend has been told. Your pass works until they accept.', '✅');
+      loadUserTickets();
+    } catch (err) {
+      showToast('TRANSFER FAILED', err.message || 'Please try again.', '⚠️');
+      this.disabled = false;
+    }
+  });
+}
+
+function closeTransferSheet() {
+  const el = document.getElementById('transferSheet');
+  if (el) el.remove();
+}
+
+async function cancelTransfer(transferId, btn) {
+  if (btn) btn.disabled = true;
+  const { data, error } = await supabaseClient.rpc('resolve_ticket_transfer', { p_transfer_id: transferId, p_action: 'cancel' });
+  if (error || !data || !data.ok) {
+    showToast('COULD NOT CANCEL', (data && data.error) || 'Please try again.', '⚠️');
+    if (btn) btn.disabled = false;
+    return;
+  }
+  showToast('TRANSFER CANCELLED', 'Your pass is still yours.', '✅');
+  loadUserTickets();
+}
+
+async function respondTransfer(transferId, action, btn) {
+  if (btn) btn.disabled = true;
+  const call = action === 'accept'
+    ? supabaseClient.rpc('accept_ticket_transfer', { p_transfer_id: transferId })
+    : supabaseClient.rpc('resolve_ticket_transfer', { p_transfer_id: transferId, p_action: 'decline' });
+  const { data, error } = await call;
+  if (error || !data || !data.ok) {
+    showToast('COULD NOT UPDATE', (data && data.error) || 'Please try again.', '⚠️');
+    if (btn) btn.disabled = false;
+    return;
+  }
+  showToast(action === 'accept' ? 'PASS ADDED' : 'TRANSFER DECLINED',
+    action === 'accept' ? 'The pass is now in your tickets.' : 'The sender has been told.', '✅');
+  loadUserTickets();
+}
+
+function renderIncomingTransfers(list) {
+  const old = document.getElementById('incomingTransfers');
+  if (old) old.remove();
+  if (!list.length) return;
+  const grid = document.getElementById('ticketGrid');
+  if (!grid) return;
+  const box = document.createElement('div');
+  box.id = 'incomingTransfers';
+  box.className = 'transfer-banner';
+  box.innerHTML = list.map(x => `<div class="transfer-banner-row">
+      <p><strong>Someone wants to send you a pass.</strong> Accept it to add it to your tickets.</p>
+      <div class="transfer-banner-actions">
+        <button type="button" class="transfer-go" data-accept="${esc(escAttr(x.id))}">Accept pass</button>
+        <button type="button" class="transfer-cancel" data-decline="${esc(escAttr(x.id))}">Decline</button>
+      </div>
+    </div>`).join('');
+  box.querySelectorAll('[data-accept]').forEach(b => b.addEventListener('click', () => respondTransfer(b.getAttribute('data-accept'), 'accept', b)));
+  box.querySelectorAll('[data-decline]').forEach(b => b.addEventListener('click', () => respondTransfer(b.getAttribute('data-decline'), 'decline', b)));
+  grid.parentNode.insertBefore(box, grid);
+}

@@ -689,3 +689,20 @@ button:hover {
 .card.ticket-pass .tp-ended { min-height: 236px; display: flex; flex-direction: column; justify-content: center; }
 .card.ticket-pass .tp-actions { margin-top: 6px; gap: 8px; }
 .card.ticket-pass .tp-actions button { padding-top: 10px; padding-bottom: 10px; }
+
+/* Pass transfer sheet and incoming banner */
+.transfer-sheet { position: fixed; inset: 0; background: rgba(4, 6, 14, 0.6); z-index: 1500; display: flex; align-items: flex-end; justify-content: center; }
+.transfer-panel { width: 100%; max-width: 420px; background: var(--panel, #151b30); color: var(--text, #f4f6ff); border-radius: 22px 22px 0 0; border-top: 1px solid var(--line, #2b3454); padding: 20px 20px 26px; }
+.transfer-grab { width: 44px; height: 5px; border-radius: 9px; background: var(--line, #2b3454); margin: 0 auto 14px; }
+.transfer-panel h4 { margin: 0 0 4px; font-size: 18px; }
+.transfer-panel p { margin: 0 0 14px; color: var(--muted, #aeb8d4); font-size: 13px; line-height: 1.5; }
+.transfer-input { width: 100%; background: #0f1426; border: 1px solid var(--line, #2b3454); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 15px; color: var(--text, #f4f6ff); margin-bottom: 10px; }
+.transfer-warn { font-size: 12px !important; margin: 4px 0 14px !important; }
+.transfer-go { display: block; width: 100%; background: var(--accent, #ff7b36); color: #1b0f08; border: 0; border-radius: 999px; padding: 14px; font-weight: 800; font-size: 15px; cursor: pointer; }
+.transfer-go:disabled { opacity: 0.6; cursor: default; }
+.transfer-cancel { display: block; width: 100%; background: none; border: 0; color: var(--muted, #aeb8d4); font-size: 14px; margin-top: 12px; padding: 8px; cursor: pointer; }
+.transfer-banner { margin: 0 0 14px; display: flex; flex-direction: column; gap: 10px; }
+.transfer-banner-row { background: var(--panel, #151b30); border: 1px solid var(--accent, #ff7b36); border-radius: 16px; padding: 14px; }
+.transfer-banner-row p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
+.transfer-banner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.transfer-banner-actions .transfer-cancel { margin-top: 0; }
