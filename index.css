@@ -962,9 +962,8 @@ button:disabled {
 .waitlist-btn:hover { background: rgba(255, 123, 54, 0.12); }
 
 /* Add to calendar menu */
-.calendar-wrap { position: relative; margin-top: 8px; }
-.calendar-toggle { width: 100%; }
-.calendar-menu { margin-top: 6px; border: 1px solid var(--line, #2b3454); border-radius: 14px; background: var(--panel, #151b30); overflow: hidden; }
+.share-row .share-btn { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; font-size: 13px; }
+.calendar-menu { margin-top: 0; margin-bottom: 12px; border: 1px solid var(--line, #2b3454); border-radius: 14px; background: var(--panel, #151b30); overflow: hidden; }
 .calendar-menu[hidden] { display: none; }
 .calendar-opt { display: block; width: 100%; padding: 12px 14px; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
 .calendar-opt + .calendar-opt { border-top: 1px solid var(--line, #2b3454); }
