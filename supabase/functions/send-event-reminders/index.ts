@@ -104,5 +104,46 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ ok: true, sent, skipped });
+  // Waitlist step: email people whose waitlisted tier was released (the bell note is written when it is released).
+  // Runs on the same hourly schedule. Each waitlist row is emailed once.
+  let waitlistSent = 0;
+  const { data: waiting } = await admin
+    .from("event_waitlist")
+    .select("event_id, tier_name, profile_id")
+    .not("notified_at", "is", null)
+    .is("email_sent_at", null)
+    .limit(MAX_PER_RUN);
+  for (const w of waiting ?? []) {
+    const { data: wev } = await admin.from("events").select("name, title").eq("id", w.event_id).maybeSingle();
+    const { data: wau } = await admin.auth.admin.getUserById(w.profile_id);
+    const wto = wau?.user?.email;
+    if (!wto || wto.endsWith("@tagline.local")) {
+      await admin.from("event_waitlist").update({ email_sent_at: new Date().toISOString() })
+        .eq("event_id", w.event_id).eq("tier_name", w.tier_name).eq("profile_id", w.profile_id);
+      continue;
+    }
+    const wEventName = String(wev?.name || wev?.title || "Tag Line event");
+    const wRes = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": brevoKey, "Content-Type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: SENDER,
+        to: [{ email: wto }],
+        subject: `A ${w.tier_name} pass is available for ${wEventName}`,
+        htmlContent: `
+          <h2>A ${escapeHtml(w.tier_name)} pass is available</h2>
+          <p>A pass for <strong>${escapeHtml(wEventName)}</strong> was released, and you were on the waitlist.</p>
+          <p>Passes go quickly, so claim yours on the event page: <a href="${SITE_URL}/index.html">${SITE_URL}/index.html</a>.</p>`,
+      }),
+    });
+    if (!wRes.ok) {
+      console.error("waitlist email failed", wRes.status, await wRes.text());
+      continue;
+    }
+    await admin.from("event_waitlist").update({ email_sent_at: new Date().toISOString() })
+      .eq("event_id", w.event_id).eq("tier_name", w.tier_name).eq("profile_id", w.profile_id);
+    waitlistSent++;
+  }
+
+  return json({ ok: true, sent, skipped, waitlist_sent: waitlistSent });
 });
