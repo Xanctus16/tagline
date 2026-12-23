@@ -1013,7 +1013,9 @@ function getNormalizedTiers(e) {
     const cleanName = String(t?.name ?? '').trim() || `Tier ${idx + 1}`;
     const rawLimit = t?.limit == null ? null : Number(t.limit);
     const limit = Number.isFinite(rawLimit) && rawLimit >= 0 ? rawLimit : null;
-    return { name: cleanName, price: validPrice, limit };
+    const rawSize = Number(t?.table_size);
+    const tableSize = Number.isInteger(rawSize) && rawSize >= 2 ? rawSize : null;
+    return { name: cleanName, price: validPrice, limit, table_size: tableSize };
   });
 }
 
@@ -1266,7 +1268,7 @@ async function showTierSelection(eventId) {
         <strong>${esc(t.name)}</strong>${soldOut ? ' <em class="sold-out-note">Sold out</em>' : ''}
         ${soldOut ? `<button type="button" class="waitlist-btn" onclick="joinWaitlist('${esc(escAttr(e.id))}', ${idx})">Join waitlist</button>` : ''}
       </div>
-      <span class="tier-price">${money(t.price)}</span>
+      <span class="tier-price">${money(t.price)}${t.table_size ? `<br><small>Table of ${t.table_size} · ${money(Math.floor(t.price / t.table_size))} each</small>` : ''}</span>
     </label>`;
   }).join('');
 
@@ -1282,6 +1284,68 @@ async function showTierSelection(eventId) {
       <p class="modal-sub legal-notice">By getting a pass you agree to our <a href="./terms.html">Terms</a> and <a href="./privacy.html">Privacy Policy</a>.</p>
     </form>
   `);
+}
+
+// Table booking form: the leader enters the other names. The leader is added automatically.
+function openTableBookingForm(eventId, tierName) {
+  const cleanId = String(eventId ?? '').trim();
+  const e = appState.events.find(x => String(x?.id) === cleanId);
+  const tier = e ? getNormalizedTiers(e).find(t => t.name === tierName) : null;
+  if (!tier || !tier.table_size) {
+    showToast('TABLE ERROR', 'This table is no longer available.', '⚠️');
+    return;
+  }
+  const seats = tier.table_size;
+  const share = Math.floor(tier.price / seats);
+  const leaderShare = tier.price - share * (seats - 1);
+  const rows = Array.from({ length: seats - 1 }, (_v, i) => `
+      <label class="table-name-row">
+        <span>Person ${i + 2}</span>
+        <input type="text" name="member" required autocomplete="off" placeholder="Tag Line email or nickname">
+      </label>`).join('');
+  const leaderNote = leaderShare === share
+    ? `Each person pays <strong>${money(share)}</strong>.`
+    : `Each person pays <strong>${money(share)}</strong>. You cover <strong>${money(leaderShare)}</strong>, which includes the remainder.`;
+
+  openModalWithContent(`
+    <h2 id="modalTitle">Book ${esc(tier.name)}</h2>
+    <p class="modal-sub">You are person 1 and you pay your share too. Enter the other ${seats - 1} people. Each must have a Tag Line account.</p>
+    <p class="modal-sub">${leaderNote} Seats are held for 24 hours until each person pays.</p>
+    <form onsubmit="submitTableBooking(event, '${esc(escAttr(cleanId))}', '${esc(escAttr(tier.name))}')">
+      <div class="table-name-list">${rows}</div>
+      <button type="submit" class="modal-cta">Reserve table</button>
+    </form>
+  `);
+}
+
+async function submitTableBooking(evt, eventId, tierName) {
+  evt.preventDefault();
+  const btn = evt.target?.querySelector('button[type="submit"]');
+  const authedUser = await requireAuthenticatedUser();
+  if (!authedUser) return;
+  const names = Array.from(evt.target.querySelectorAll('input[name="member"]'))
+    .map(i => i.value.trim())
+    .filter(Boolean);
+  const myEmail = String(authedUser.email || '').trim();
+  if (!myEmail) {
+    showToast('TABLE ERROR', 'Your account has no email address.', '⚠️');
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Reserving table…'; }
+
+  const { data, error } = await supabaseClient.rpc('create_ticket_table', {
+    p_event: eventId,
+    p_tier: tierName,
+    p_identifiers: [myEmail, ...names],
+  });
+  if (error) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Reserve table'; }
+    showToast('TABLE ERROR', error.message || 'Could not reserve this table.', '⚠️');
+    return;
+  }
+  closeModal();
+  showToast('TABLE RESERVED', `Seats are held for 24 hours. Each person pays their share ₦${Number(data?.share_naira ?? 0).toLocaleString('en-NG')} from their tickets page.`, '✅');
+  setTimeout(() => { window.location.href = 'ticket.html'; }, 1800);
 }
 
 async function confirmTierTicket(eventObj, eventId) {
@@ -1336,6 +1400,16 @@ async function confirmTierTicket(eventObj, eventId) {
   const rawIdx = Number(document.querySelector('input[name="selectedTier"]:checked')?.value);
   const safeIdx = Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < tiers.length ? rawIdx : 0;
   const chosenTier = tiers[safeIdx];
+
+  if (chosenTier.table_size) {
+    // Table tiers: the leader names the table first. Each named person then pays their own share.
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Confirm & Claim Pass';
+    }
+    openTableBookingForm(cleanEventId, chosenTier.name);
+    return;
+  }
 
   if (chosenTier.price > 0) {
     // Paid tiers: the server prices the ticket and starts Paystack checkout. The ticket is created by the webhook after payment.
@@ -1445,6 +1519,8 @@ window.resetFilters = resetFilters;
 window.toggleFollow = toggleFollow;
 window.eventDetails = eventDetails;
 window.showTierSelection = showTierSelection;
+window.openTableBookingForm = openTableBookingForm;
+window.submitTableBooking = submitTableBooking;
 window.confirmTierTicket = confirmTierTicket;
 window.closeModal = closeModal;
 
