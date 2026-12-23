@@ -1146,14 +1146,12 @@ async function eventDetails(id) {
     <div class="share-row">
       <a class="share-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${titleVal} ${shareUrl}`)}">Share on WhatsApp</a>
       <button type="button" class="share-btn" onclick="copyEventLink('${esc(escAttr(e.id))}')">Copy link</button>
+      ${calendarOk ? `<button type="button" class="share-btn calendar-toggle" onclick="toggleCalendarMenu()" aria-expanded="false" aria-controls="calendarMenu">Add to calendar</button>` : ''}
     </div>
     ${calendarOk ? `
-    <div class="calendar-wrap">
-      <button type="button" class="share-btn calendar-toggle" onclick="toggleCalendarMenu()" aria-expanded="false" aria-controls="calendarMenu">Add to calendar</button>
-      <div class="calendar-menu" id="calendarMenu" hidden>
-        <a class="calendar-opt" target="_blank" rel="noopener" href="${esc(googleUrl)}">Google Calendar</a>
-        <button type="button" class="calendar-opt" onclick="downloadEventIcs('${esc(escAttr(e.id))}')">Apple / Outlook (.ics file)</button>
-      </div>
+    <div class="calendar-menu" id="calendarMenu" hidden>
+      <a class="calendar-opt" target="_blank" rel="noopener" href="${esc(googleUrl)}">Google Calendar</a>
+      <button type="button" class="calendar-opt" onclick="downloadEventIcs('${esc(escAttr(e.id))}')">Apple / Outlook (.ics file)</button>
     </div>` : ''}
     ${isPast
       ? `<button type="button" disabled class="modal-cta disabled-pass">⌛ Event Has Ended</button>`
