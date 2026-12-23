@@ -75,7 +75,12 @@ Deno.serve(async (req) => {
       .eq("event_id", eventId)
       .eq("tier_name", tierName)
       .eq("status", "pending");
-    if ((soldCount ?? 0) + (pendingCount ?? 0) >= limit) {
+    // Seats held for waitlisted people with a live offer, other than this buyer's own.
+    const { data: held, error: heldErr } = await admin.rpc("held_seats", {
+      p_event: eventId, p_tier: tierName, p_except: user.id,
+    });
+    if (heldErr) return json({ error: "Could not check tickets. Try again." }, 500);
+    if ((soldCount ?? 0) + (pendingCount ?? 0) + Number(held ?? 0) >= limit) {
       return json({ error: "Sorry, this ticket type is sold out." }, 409);
     }
   }
