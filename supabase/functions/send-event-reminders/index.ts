@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   if (token !== SERVICE_KEY) return json({ error: "Not allowed." }, 403);
 
   // Waitlist offers that ran out, and organizer alerts. A failure here does not stop the reminders.
-  for (const fn of ["expire_waitlist_offers", "run_organizer_alerts"]) {
+  for (const fn of ["expire_waitlist_offers", "expire_ticket_tables", "run_organizer_alerts"]) {
     const { error: jobErr } = await admin.rpc(fn);
     if (jobErr) console.error(`${fn} failed`, jobErr.message);
   }
