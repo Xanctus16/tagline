@@ -50,7 +50,39 @@ Deno.serve(async (req) => {
     : [{ name: "Regular Pass", price: ev.ticket_price_ngn }];
   const tier = tiers.find((t: any) => String(t?.name || "").trim() === tierName);
   if (!tier) return json({ error: "Ticket type not found." }, 404);
-  const naira = Math.round(Number(tier.price) || 0);
+  // Table tiers are paid by each named member for their own share, through a table link.
+  // Ordinary tiers are paid in full, one pass per purchase.
+  const tableId = body?.table_id ? String(body.table_id).trim() : "";
+  let naira = Math.round(Number(tier.price) || 0);
+  let tableSeat: { table_id: string; seat_no: number } | null = null;
+  if (tier.table_size && !tableId) {
+    return json({ error: "Table tickets are paid by each named member through their table link." }, 400);
+  }
+  if (!tier.table_size && tableId) {
+    return json({ error: "This ticket type is not a table." }, 400);
+  }
+  if (tableId) {
+    const { data: table } = await admin
+      .from("ticket_tables")
+      .select("id, event_id, tier_name, status, expires_at")
+      .eq("id", tableId)
+      .maybeSingle();
+    if (
+      !table || table.event_id !== eventId || table.tier_name !== tierName ||
+      table.status !== "open" || new Date(table.expires_at).getTime() <= Date.now()
+    ) {
+      return json({ error: "This table booking is no longer available." }, 409);
+    }
+    const { data: seat } = await admin
+      .from("ticket_table_members")
+      .select("seat_no, share_kobo, paid_at")
+      .eq("table_id", tableId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    if (!seat || seat.paid_at) return json({ error: "Your seat at this table is not available to pay." }, 409);
+    naira = Math.round(Number(seat.share_kobo) / 100);
+    tableSeat = { table_id: tableId, seat_no: seat.seat_no };
+  }
   if (naira <= 0) return json({ free: true });
 
   const ownerId = ev.organizer_id || ev.submitted_by;
@@ -94,6 +126,8 @@ Deno.serve(async (req) => {
     amount_kobo: naira * 100,
     status: "pending",
     paystack_subaccount: payout.subaccount_code,
+    table_id: tableSeat?.table_id ?? null,
+    table_seat_no: tableSeat?.seat_no ?? null,
   });
   if (insErr) return json({ error: "Could not start payment. Try again." }, 500);
 

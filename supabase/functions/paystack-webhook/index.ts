@@ -114,9 +114,22 @@ Deno.serve(async (req) => {
     tier_name: pay.tier_name,
     price: pay.amount_kobo / 100,
     status: "valid",
+    table_id: pay.table_id ?? null,
+    seat_no: pay.table_seat_no ?? null,
   });
   if (tErr && tErr.code !== "23505") {
     return new Response("Ticket error", { status: 500 });
+  }
+
+  // A table seat is now paid. The seat stops being held and records its pass.
+  if (pay.table_id && pay.table_seat_no) {
+    const { error: mErr } = await admin
+      .from("ticket_table_members")
+      .update({ paid_at: new Date().toISOString(), ticket_id: ticketId })
+      .eq("table_id", pay.table_id)
+      .eq("seat_no", pay.table_seat_no)
+      .is("paid_at", null);
+    if (mErr) console.error("table seat update failed", JSON.stringify({ reference, error: mErr.message }));
   }
 
   await admin
