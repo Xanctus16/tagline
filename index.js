@@ -997,6 +997,25 @@ function isEventSoldOut(eventObj) {
   return tiers.length > 0 && tiers.every(t => isTierSoldOut(eventObj, t));
 }
 
+// Join the waitlist for a sold-out tier. The server checks the tier really is sold out.
+async function joinWaitlist(eventId, idx) {
+  const authedUser = await requireAuthenticatedUser();
+  if (!authedUser) return;
+  const e = appState.events.find(x => String(x?.id) === String(eventId));
+  const tier = e ? getNormalizedTiers(e)[idx] : null;
+  if (!tier) return;
+  try {
+    const { data, error } = await supabaseClient.rpc('join_waitlist', { p_event_id: eventId, p_tier_name: tier.name });
+    if (error || !data || !data.ok) {
+      showToast('WAITLIST', (data && data.error) || 'Could not join the waitlist. Please try again.', '⚠️');
+      return;
+    }
+    showToast('ON THE WAITLIST', `We will tell you in your bell if a ${tier.name} pass is released.`, '✅');
+  } catch (_err) {
+    showToast('WAITLIST', 'Could not join the waitlist. Please try again.', '⚠️');
+  }
+}
+
 async function eventDetails(id) {
   const authedUser = await requireAuthenticatedUser();
   if (!authedUser) return;
@@ -1075,9 +1094,15 @@ async function showTierSelection(eventId) {
   const firstAvailable = tiers.findIndex(t => !isTierSoldOut(e, t));
 
   if (firstAvailable === -1) {
+    const soldRows = tiers.map((tier, idx) => `
+      <div class="tier-option is-sold-out">
+        <div><strong>${esc(tier.name)}</strong> <em class="sold-out-note">Sold out</em></div>
+        <button type="button" class="waitlist-btn" onclick="joinWaitlist('${esc(escAttr(e.id))}', ${idx})">Join waitlist</button>
+      </div>`).join('');
     openModalWithContent(`
       <h2 id="modalTitle">Sold Out</h2>
-      <p class="modal-sub">All passes for <strong>${esc(titleVal)}</strong> have been claimed.</p>
+      <p class="modal-sub">All passes for <strong>${esc(titleVal)}</strong> have been claimed. Join a waitlist and we will let you know if one is released.</p>
+      <div class="tier-list">${soldRows}</div>
     `);
     return;
   }
@@ -1089,6 +1114,7 @@ async function showTierSelection(eventId) {
       <div>
         <input type="radio" name="selectedTier" value="${esc(idx)}" ${idx === firstAvailable ? 'checked' : ''} ${soldOut ? 'disabled' : ''}>
         <strong>${esc(t.name)}</strong>${soldOut ? ' <em class="sold-out-note">Sold out</em>' : ''}
+        ${soldOut ? `<button type="button" class="waitlist-btn" onclick="joinWaitlist('${esc(escAttr(e.id))}', ${idx})">Join waitlist</button>` : ''}
       </div>
       <span class="tier-price">${money(t.price)}</span>
     </label>`;
