@@ -205,6 +205,7 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
   const tableElements = document.querySelectorAll('.tier-table-size');
   const tiers = [];
   let minPrice = Infinity;
+  let tierSeatError = null;
 
   typeElements.forEach((el, index) => {
     const typeName = el.value;
@@ -216,7 +217,8 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
     const rawSeats = String(tableElements[index]?.value ?? '').trim();
     const seatsN = rawSeats === '' ? null : Math.floor(Number(rawSeats));
     if (seatsN !== null && (!Number.isFinite(seatsN) || seatsN < 2 || seatsN > 10)) {
-      throw new Error('Table seats must be between 2 and 10, or left blank.');
+      tierSeatError = tierSeatError || 'Table seats must be between 2 and 10, or left blank.';
+      return;
     }
     const tierObj = { name: typeName, price: tierPrice, limit };
     if (seatsN !== null) tierObj.table_size = seatsN;
@@ -224,6 +226,10 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
     if (tierPrice < minPrice) minPrice = tierPrice;
   });
 
+  if (tierSeatError) {
+    showToast('TIER ERROR', tierSeatError, '⚠️');
+    return;
+  }
   if (minPrice === Infinity) minPrice = 0;
 
   // Optional poster: upload first, then save its public link with the event.

@@ -303,7 +303,7 @@ async function loadUserTickets() {
         <span class="tp-status">${statusLabel}</span>
         <div class="tp-id">PASS ID ${esc(t.id)}</div>
         <h3>${esc(eventName)}</h3>
-        ${t.table_id ? `<p class="tp-table">${esc(t.tier_name || 'Table')} · Seat ${esc(t.seat_no ?? '')}</p>` : ''}
+        ${t.table_id ? `<p class="tp-table">${esc(t.tier_name || 'Table')} · Seat ${esc(t.seat_no ?? '')}${t.table_seats ? ` of ${esc(t.table_seats)}` : ''}</p>` : ''}
       </div>
       <dl class="pass-facts tp-facts">
         <div><dt>Date</dt><dd>${esc(t.events?.date || t.date || 'Date not specified')}</dd></div>

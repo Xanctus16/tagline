@@ -64,7 +64,7 @@ const H = 520;
 
 // Draws the pass in the same layout as the pass card on the ticket page.
 async function buildPassPdf(opts: {
-  passId: string; eventName: string; date: string; venue: string; campus: string;
+  passId: string; eventName: string; date: string; venue: string; campus: string; tableLabel?: string;
 }): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([W, H]);
@@ -93,6 +93,7 @@ async function buildPassPdf(opts: {
   // Date, venue and campus.
   y -= 6;
   const details: [string, string][] = [["Date", opts.date], ["Venue", opts.venue], ["Campus", opts.campus]];
+  if (opts.tableLabel) details.push(["Table", opts.tableLabel]);
   for (const [label, value] of details) {
     page.drawText(plain(label + ": " + (value || "-")), { x: 24, y, size: 10.5, font: regular, color: INK });
     y -= 16;
@@ -176,7 +177,7 @@ async function getResvg(): Promise<any> {
 }
 
 async function buildPassPng(opts: {
-  passId: string; eventName: string; date: string; venue: string; campus: string;
+  passId: string; eventName: string; date: string; venue: string; campus: string; tableLabel?: string;
 }): Promise<Uint8Array> {
   const { Resvg } = await getResvg();
   const fontBuffers = await loadFonts();
@@ -220,7 +221,9 @@ async function buildPassPng(opts: {
     y += 22;
   }
   y += 6;
-  for (const [label, value] of [["Venue", opts.venue], ["Campus", opts.campus]] as [string, string][]) {
+  const detailRows: [string, string][] = [["Venue", opts.venue], ["Campus", opts.campus]];
+  if (opts.tableLabel) detailRows.push(["Table", opts.tableLabel]);
+  for (const [label, value] of detailRows) {
     parts.push(`<text x="262" y="${y}" font-family="DejaVu Sans" font-size="13" fill="${INK_HEX}">${xmlEscape(plain(label + ": " + (value || "-")))}</text>`);
     y += 18;
   }
@@ -258,7 +261,7 @@ Deno.serve(async (req) => {
 
   const { data: ticket } = await admin
     .from("tickets")
-    .select("id, event_id, user_id, user_name, tier_name, price, status, email_sent_at")
+    .select("id, event_id, user_id, user_name, tier_name, price, status, email_sent_at, table_id, seat_no, table_seats")
     .eq("id", ticketId)
     .maybeSingle();
   if (!ticket) return json({ error: "Ticket not found." }, 404);
@@ -302,6 +305,9 @@ Deno.serve(async (req) => {
     date: niceDate(ev?.date ?? null),
     venue: String(ev?.venue || "To be confirmed"),
     campus,
+    tableLabel: ticket.table_id
+      ? `${tier} · Seat ${ticket.seat_no ?? ""}${ticket.table_seats ? " of " + ticket.table_seats : ""}`
+      : undefined,
   };
   let passBytes: Uint8Array;
   let fileName: string;
