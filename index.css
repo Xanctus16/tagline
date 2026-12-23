@@ -590,12 +590,13 @@ button:disabled {
   font-style: normal;
   font-size: 11px;
   font-weight: 800;
-  color: #ffb3b3;
+  color: var(--red, #b3261e);
   margin-left: 6px;
 }
 
-.tier-option.is-sold-out {
-  opacity: 0.55;
+/* Sold-out tiers stay readable: only the price is dimmed, the name and Join waitlist button stay full strength. */
+.tier-option.is-sold-out .tier-price {
+  opacity: 0.5;
 }
 
 .actions {
@@ -958,8 +959,8 @@ button:disabled {
 }
 
 /* Waitlist button on sold-out tiers */
-.waitlist-btn { margin-left: auto; background: transparent; border: 1px solid var(--accent, #ff7b36); color: var(--accent, #ff7b36); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.waitlist-btn:hover { background: rgba(255, 123, 54, 0.12); }
+.waitlist-btn { margin-left: auto; background: var(--accent, #ff7b36); border: 1px solid var(--accent, #ff7b36); color: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.waitlist-btn:hover { filter: brightness(0.92); }
 
 /* Add to calendar menu */
 .share-row .share-btn { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; font-size: 13px; }
