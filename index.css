@@ -960,3 +960,12 @@ button:disabled {
 /* Waitlist button on sold-out tiers */
 .waitlist-btn { margin-left: auto; background: transparent; border: 1px solid var(--accent, #ff7b36); color: var(--accent, #ff7b36); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .waitlist-btn:hover { background: rgba(255, 123, 54, 0.12); }
+
+/* Add to calendar menu */
+.calendar-wrap { position: relative; margin-top: 8px; }
+.calendar-toggle { width: 100%; }
+.calendar-menu { margin-top: 6px; border: 1px solid var(--line, #2b3454); border-radius: 14px; background: var(--panel, #151b30); overflow: hidden; }
+.calendar-menu[hidden] { display: none; }
+.calendar-opt { display: block; width: 100%; padding: 12px 14px; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+.calendar-opt + .calendar-opt { border-top: 1px solid var(--line, #2b3454); }
+.calendar-opt:hover { background: rgba(255, 255, 255, 0.06); }

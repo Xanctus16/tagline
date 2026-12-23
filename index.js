@@ -1016,6 +1016,99 @@ async function joinWaitlist(eventId, idx) {
   }
 }
 
+// ---- Add to calendar ----
+// Returns the start and end in calendar format, or null if the event has no usable date.
+// Events with only a date are treated as all-day. Events with a time get a 3-hour default length.
+function calendarTimes(e) {
+  const raw = String(getEventDateValue(e) || '').trim();
+  if (!raw) return null;
+  if (isDateOnlyString(raw)) {
+    const ymd = raw.replace(/-/g, '');
+    const next = new Date(Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8)) + 1));
+    return { allDay: true, start: ymd, end: next.toISOString().slice(0, 10).replace(/-/g, '') };
+  }
+  const start = parseDateSafe(raw);
+  if (!start) return null;
+  const end = new Date(start.getTime() + 3 * 3600e3);
+  const fmt = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  return { allDay: false, start: fmt(start), end: fmt(end) };
+}
+
+function calendarDetails(e) {
+  const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
+  return `${getEventDescription(e)}\n${url}`;
+}
+
+function googleCalendarUrl(e) {
+  const t = calendarTimes(e);
+  if (!t) return '';
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: getEventTitle(e),
+    dates: `${t.start}/${t.end}`,
+    details: calendarDetails(e),
+    location: [e.venue, getEventCampus(e)].filter(Boolean).join(', '),
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function icsEscape(value) {
+  return String(value || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+
+function buildEventIcs(e) {
+  const t = calendarTimes(e);
+  if (!t) return null;
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Tag Line//Events//EN',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${e.id}@taglinee.netlify.app`,
+    `DTSTAMP:${stamp}`,
+    t.allDay ? `DTSTART;VALUE=DATE:${t.start}` : `DTSTART:${t.start}`,
+    t.allDay ? `DTEND;VALUE=DATE:${t.end}` : `DTEND:${t.end}`,
+    `SUMMARY:${icsEscape(getEventTitle(e))}`,
+    `LOCATION:${icsEscape([e.venue, getEventCampus(e)].filter(Boolean).join(', '))}`,
+    `DESCRIPTION:${icsEscape(calendarDetails(e))}`,
+    `URL:${url}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  // Calendar format: lines longer than 75 characters continue on the next line, starting with a space.
+  const fold = (line) => { const parts = []; let rest = line; while (rest.length > 75) { parts.push(rest.slice(0, 75)); rest = ' ' + rest.slice(75); } parts.push(rest); return parts.join('\r\n'); };
+  return lines.map(fold).join('\r\n');
+}
+
+function toggleCalendarMenu() {
+  const menu = document.getElementById('calendarMenu');
+  const btn = document.querySelector('.calendar-toggle');
+  if (!menu) return;
+  menu.hidden = !menu.hidden;
+  if (btn) btn.setAttribute('aria-expanded', String(!menu.hidden));
+}
+
+function downloadEventIcs(eventId) {
+  const e = appState.events.find(x => String(x?.id) === String(eventId));
+  const ics = e ? buildEventIcs(e) : null;
+  if (!ics) {
+    showToast('CALENDAR', 'This event does not have a date to add.', '⚠️');
+    return;
+  }
+  const safeName = (getEventTitle(e).replace(/[^A-Za-z0-9 _-]+/g, '').trim() || 'event').slice(0, 60);
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `${safeName}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 async function eventDetails(id) {
   const authedUser = await requireAuthenticatedUser();
   if (!authedUser) return;
@@ -1035,6 +1128,8 @@ async function eventDetails(id) {
   const dateVal = getEventDateValue(e);
   const isPast = isPastEvent(dateVal);
   const shareUrl = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
+  const calendarOk = !!calendarTimes(e);
+  const googleUrl = calendarOk ? googleCalendarUrl(e) : '';
 
   openModalWithContent(`
     <div class="eyebrow">${esc(categoryVal)} • ${isPast ? 'PAST EVENT' : 'UPCOMING'}</div>
@@ -1052,6 +1147,14 @@ async function eventDetails(id) {
       <a class="share-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${titleVal} ${shareUrl}`)}">Share on WhatsApp</a>
       <button type="button" class="share-btn" onclick="copyEventLink('${esc(escAttr(e.id))}')">Copy link</button>
     </div>
+    ${calendarOk ? `
+    <div class="calendar-wrap">
+      <button type="button" class="share-btn calendar-toggle" onclick="toggleCalendarMenu()" aria-expanded="false" aria-controls="calendarMenu">Add to calendar</button>
+      <div class="calendar-menu" id="calendarMenu" hidden>
+        <a class="calendar-opt" target="_blank" rel="noopener" href="${esc(googleUrl)}">Google Calendar</a>
+        <button type="button" class="calendar-opt" onclick="downloadEventIcs('${esc(escAttr(e.id))}')">Apple / Outlook (.ics file)</button>
+      </div>
+    </div>` : ''}
     ${isPast
       ? `<button type="button" disabled class="modal-cta disabled-pass">⌛ Event Has Ended</button>`
       : isEventSoldOut(e)
