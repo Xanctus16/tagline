@@ -109,9 +109,9 @@
   toolbar.innerHTML =
     '<div class="tl-wrap-rel">' +
       '<button type="button" class="tl-tool" id="tlBellBtn" aria-label="Notifications" aria-expanded="false" aria-controls="tlBellPop">' + svg('bell') + '<span class="tl-dot" hidden></span></button>' +
-      '<div class="tl-pop" id="tlBellPop" role="dialog" aria-label="Notifications" hidden>' +
-        '<div class="tl-pop-title">Notifications</div>' +
-        '<p>You are all caught up. Event alerts will show here once they are turned on.</p>' +
+      '<div class="tl-pop tl-bell-pop" id="tlBellPop" role="dialog" aria-label="Notifications" hidden>' +
+        '<div class="tl-bell-head"><span class="tl-pop-title">Notifications</span><button type="button" class="tl-bell-all" id="tlBellAll" hidden>Mark all read</button></div>' +
+        '<div class="tl-bell-list" id="tlBellList"><p class="tl-bell-empty">Sign in to see your notifications.</p></div>' +
       '</div>' +
     '</div>' +
     '<button type="button" class="tl-tool" id="tlThemeBtn" aria-label="Change theme" aria-haspopup="dialog" aria-expanded="false">' + svg('palette') + '</button>' +
@@ -128,9 +128,111 @@
     var open = pop.hidden;
     pop.hidden = !open;
     bell.setAttribute('aria-expanded', String(open));
+    if (open) loadBell();
   });
+  pop.addEventListener('click', function (e) { e.stopPropagation(); });
   document.addEventListener('click', function () { pop.hidden = true; bell.setAttribute('aria-expanded', 'false'); });
+  document.getElementById('tlBellAll').addEventListener('click', markAllBellRead);
   document.getElementById('tlAvatarBtn').addEventListener('click', function () { window.location.href = 'profile.html'; });
+
+  // ---- Notifications bell: reads the signed-in user's rows (RLS keeps them to their own) ----
+  var BELL_SAFE_LINK = /^\/?[A-Za-z0-9_\-.\/]+(\?[A-Za-z0-9_\-.=&%]*)?(#[A-Za-z0-9_\-]*)?$/;
+  var bellUid = null;
+
+  function bellTimeAgo(iso) {
+    var mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins + ' min ago';
+    var hrs = Math.round(mins / 60);
+    if (hrs < 24) return hrs + ' h ago';
+    return Math.round(hrs / 24) + ' d ago';
+  }
+
+  function bellItem(n) {
+    var a = document.createElement('button');
+    a.type = 'button';
+    a.className = 'tl-bell-item' + (n.read_at ? '' : ' unread');
+    var t = document.createElement('strong');
+    t.textContent = n.title;
+    a.appendChild(t);
+    if (n.body) {
+      var b = document.createElement('span');
+      b.textContent = n.body;
+      a.appendChild(b);
+    }
+    var w = document.createElement('small');
+    w.textContent = bellTimeAgo(n.created_at);
+    a.appendChild(w);
+    a.addEventListener('click', function () { openBellItem(n); });
+    return a;
+  }
+
+  function bellGroup(label, rows) {
+    var wrap = document.createDocumentFragment();
+    if (!rows.length) return wrap;
+    var h = document.createElement('div');
+    h.className = 'tl-bell-group';
+    h.textContent = label;
+    wrap.appendChild(h);
+    rows.forEach(function (n) { wrap.appendChild(bellItem(n)); });
+    return wrap;
+  }
+
+  function renderBell(rows) {
+    var list = document.getElementById('tlBellList');
+    var all = document.getElementById('tlBellAll');
+    var dot = bell.querySelector('.tl-dot');
+    list.innerHTML = '';
+    if (!rows.length) {
+      list.innerHTML = '<p class="tl-bell-empty">You are all caught up.</p>';
+    } else {
+      list.appendChild(bellGroup('New', rows.filter(function (n) { return !n.read_at; })));
+      list.appendChild(bellGroup('Earlier', rows.filter(function (n) { return !!n.read_at; })));
+    }
+    var unread = rows.some(function (n) { return !n.read_at; });
+    all.hidden = !unread;
+    if (dot) dot.hidden = !unread;
+  }
+
+  async function loadBell() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    try {
+      var s = await supabaseClient.auth.getSession();
+      var uid = s && s.data && s.data.session && s.data.session.user && s.data.session.user.id;
+      if (!uid) return;
+      bellUid = uid;
+      var r = await supabaseClient.from('notifications')
+        .select('id,title,body,link,read_at,created_at')
+        .eq('profile_id', uid)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (!r.error) renderBell(r.data || []);
+    } catch (_e) {}
+  }
+
+  async function markAllBellRead() {
+    if (!bellUid || !supabaseClient) return;
+    try {
+      await supabaseClient.from('notifications')
+        .update({ read_at: new Date().toISOString() })
+        .eq('profile_id', bellUid)
+        .is('read_at', null);
+    } catch (_e) {}
+    loadBell();
+  }
+
+  async function openBellItem(n) {
+    if (!n.read_at && bellUid && supabaseClient) {
+      try {
+        await supabaseClient.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
+      } catch (_e) {}
+    }
+    if (n.link && BELL_SAFE_LINK.test(n.link)) { window.location.href = n.link; return; }
+    loadBell();
+  }
+
+  loadBell();
+
 
   // Dark/light button: moon in light mode (tap for dark), sun in dark mode (tap for light).
   var modeBtn = document.getElementById('tlModeBtn');

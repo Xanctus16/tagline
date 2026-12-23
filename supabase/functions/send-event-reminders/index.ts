@@ -91,6 +91,15 @@ Deno.serve(async (req) => {
         continue;
       }
       await admin.from("tickets").update({ reminder_sent_at: new Date().toISOString() }).eq("id", t.id);
+      // Also show the reminder in the in-app bell. A failure here must not stop the run.
+      const { error: noteErr } = await admin.from("notifications").insert({
+        profile_id: t.user_id,
+        kind: "event_reminder",
+        title: `${eventName} starts in about 3 hours`,
+        body: `Have your pass ready. ${when}.`,
+        link: "ticket.html",
+      });
+      if (noteErr) console.error("reminder bell note failed", noteErr.message);
       sent++;
     }
   }

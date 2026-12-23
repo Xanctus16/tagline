@@ -346,3 +346,18 @@ button, input, select, textarea { font-family: inherit; }
 
 /* Shell bars always use the site body font, even on pages whose body has no font set */
 .tl-bottom, .tl-toolbar, .tl-tab, .tl-pop { font-family: var(--font-body, 'DM Sans', system-ui, sans-serif); }
+
+/* Notifications bell panel */
+.tl-bell-pop { position: fixed; top: 64px; left: 50%; right: auto; transform: translateX(-50%); width: min(340px, calc(100vw - 32px)); max-height: 70vh; overflow: hidden; display: flex; flex-direction: column; }
+.tl-bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tl-bell-all { background: none; border: 0; color: var(--accent, #ff7b36); font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 0; }
+.tl-bell-all[hidden] { display: none; }
+.tl-bell-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.tl-bell-group { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted, #aeb8d4); margin: 8px 0 2px; }
+.tl-bell-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; background: transparent; border: 0; border-radius: 10px; padding: 10px; color: inherit; cursor: pointer; font: inherit; }
+.tl-bell-item:hover, .tl-bell-item:focus-visible { background: rgba(255,255,255,0.06); }
+.tl-bell-item strong { font-size: 13px; font-weight: 700; }
+.tl-bell-item span { font-size: 12px; line-height: 1.4; color: var(--muted, #aeb8d4); }
+.tl-bell-item small { font-size: 11px; color: var(--muted, #aeb8d4); }
+.tl-bell-item.unread strong::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent, #ff7b36); margin-right: 6px; vertical-align: middle; }
+.tl-bell-empty { margin: 0; font-size: 13px; color: var(--muted, #aeb8d4); }
