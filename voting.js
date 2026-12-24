@@ -92,10 +92,10 @@ function renderPanel() {
     return;
   }
 
+  $('vtCountWrap').hidden = isFree;
   if (!isFree) {
-    $('vtNote').textContent = 'Paid voting opens once payments are live. Votes are non-refundable.';
-    btn.textContent = 'Paid voting not open yet';
-    btn.disabled = true;
+    $('vtNote').textContent = `Each vote costs ${naira(award.price_ngn)}. Paid votes are non-refundable.`;
+    updatePaidButton(award);
   } else if (myFreeContestantId) {
     const usedOn = contestants.find(x => x.id === myFreeContestantId);
     $('vtNote').textContent = `You have used your free vote${usedOn ? ' on ' + usedOn.name : ''}. Each account gets one free vote for this event.`;
@@ -106,6 +106,81 @@ function renderPanel() {
     btn.textContent = 'Vote for free';
     btn.disabled = false;
   }
+}
+
+// Number of votes in the box: a whole number from 1 to 100.
+function chosenVoteCount() {
+  const v = Math.floor(Number($('vtCount').value));
+  return Number.isInteger(v) && v >= 1 ? Math.min(v, 100) : 1;
+}
+
+function updatePaidButton(award) {
+  const n = chosenVoteCount();
+  const btn = $('vtPay');
+  btn.textContent = `Pay ${naira(award.price_ngn * n)} for ${n} vote${n === 1 ? '' : 's'}`;
+  btn.disabled = false;
+}
+
+document.addEventListener('input', e => {
+  if (e.target.id !== 'vtCount') return;
+  const c = contestants.find(x => x.id === selectedId);
+  const award = c && awards.find(a => a.id === c.award_id);
+  if (award && award.price_ngn != null) updatePaidButton(award);
+});
+
+// Starts a paid vote. The server sets the price and counts the votes after Paystack confirms payment.
+async function castPaidVote() {
+  const c = contestants.find(x => x.id === selectedId);
+  const award = c && awards.find(a => a.id === c.award_id);
+  if (!c || !award || award.price_ngn == null) return;
+  const btn = $('vtPay');
+  const statusEl = $('vtPanelStatus');
+  const n = chosenVoteCount();
+  btn.disabled = true;
+  statusEl.classList.remove('err');
+  statusEl.textContent = 'Starting payment…';
+  try {
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) throw new Error('Please sign in to vote.');
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/vote-initialize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${accessToken}` },
+      body: JSON.stringify({ contestant_id: c.id, votes_count: n }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.authorization_url) throw new Error(data.error || 'Could not start payment.');
+    window.location.href = data.authorization_url;
+  } catch (err) {
+    statusEl.textContent = err.message || 'Could not start payment.';
+    statusEl.classList.add('err');
+    btn.disabled = false;
+  }
+}
+
+// After Paystack returns to this page, wait for the webhook to count the votes.
+async function checkPaidReturn() {
+  const ref = new URLSearchParams(location.search).get('paid');
+  if (!ref) return;
+  const panel = $('vtPanel');
+  const statusEl = $('vtPanelStatus');
+  panel.hidden = false;
+  statusEl.classList.remove('err');
+  statusEl.textContent = 'Checking your payment…';
+  for (let i = 0; i < 10; i++) {
+    const { data } = await supabaseClient.rpc('vote_payment_status', { p_reference: ref });
+    if (data === 'paid') {
+      statusEl.textContent = 'Payment received. Your votes are counted. Thank you.';
+      return;
+    }
+    if (data === 'failed' || data === 'needs_review') {
+      statusEl.textContent = `This payment did not go through. If money was taken, contact us with reference ${ref}.`;
+      statusEl.classList.add('err');
+      return;
+    }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  statusEl.textContent = 'Your payment is still being confirmed. Refresh this page in a minute.';
 }
 
 async function castFreeVote() {
@@ -211,8 +286,11 @@ document.addEventListener('click', e => {
     return;
   }
   if (e.target.closest('#vtPay') && !e.target.closest('#vtPay').disabled) {
-    castFreeVote();
+    const c = contestants.find(x => x.id === selectedId);
+    const award = c && awards.find(a => a.id === c.award_id);
+    if (award && award.price_ngn != null) castPaidVote(); else castFreeVote();
   }
 });
 
 init();
+checkPaidReturn();

@@ -57,6 +57,48 @@ async function handleListingFee(data: any, reference: string): Promise<Response>
   return new Response("OK", { status: 200 });
 }
 
+// A paid vote. The vote is added once, and only if the amount matches what we stored.
+async function handleVotePayment(data: any, reference: string): Promise<Response> {
+  const { data: vp } = await admin.from("vote_payments").select("*").eq("reference", reference).maybeSingle();
+  if (!vp) return new Response("Unknown reference", { status: 200 });
+  if (vp.status === "paid") return new Response("Already processed", { status: 200 });
+
+  if (data.status !== "success") {
+    await admin.from("vote_payments").update({ status: "failed" }).eq("reference", reference);
+    return new Response("Charge not successful", { status: 200 });
+  }
+  if (Number(data.amount) !== vp.amount_kobo) {
+    await admin.from("vote_payments").update({ status: "needs_review" }).eq("reference", reference);
+    console.error("vote amount mismatch", JSON.stringify({ reference, charged_kobo: data.amount, expected_kobo: vp.amount_kobo }));
+    return new Response("Amount mismatch", { status: 200 });
+  }
+
+  // Claim the payment first, so a retried webhook cannot add the votes twice.
+  const { data: claimed } = await admin
+    .from("vote_payments")
+    .update({ status: "paid", paid_at: new Date().toISOString() })
+    .eq("reference", reference)
+    .eq("status", "pending")
+    .select("reference");
+  if (!claimed || claimed.length === 0) return new Response("Already processed", { status: 200 });
+
+  const { error: vErr } = await admin.from("votes").insert({
+    contestant_id: vp.contestant_id,
+    award_id: vp.award_id,
+    event_id: vp.event_id,
+    voter_id: vp.voter_id,
+    votes_count: vp.votes_count,
+    amount_ngn: vp.amount_kobo / 100,
+    status: "paid",
+  });
+  if (vErr) {
+    await admin.from("vote_payments").update({ status: "needs_review" }).eq("reference", reference);
+    console.error("vote insert failed", JSON.stringify({ reference, error: vErr.message }));
+    return new Response("Vote error", { status: 500 });
+  }
+  return new Response("OK", { status: 200 });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
@@ -80,6 +122,7 @@ Deno.serve(async (req) => {
   const data = evt.data || {};
   const reference = String(data.reference || "");
   if (reference.startsWith("LST-")) return await handleListingFee(data, reference);
+  if (reference.startsWith("VT-")) return await handleVotePayment(data, reference);
   const { data: pay } = await admin.from("payments").select("*").eq("reference", reference).maybeSingle();
   if (!pay) return new Response("Unknown reference", { status: 200 });
   if (pay.status === "paid") return new Response("Already processed", { status: 200 });
