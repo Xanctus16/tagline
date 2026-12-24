@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="576" viewBox="0 0 576 576">
+  <rect x="0" y="0" width="576" height="576" fill="#ff6b5b"/>
+  <!-- T -->
+  <rect x="98" y="135" width="184" height="69" fill="#132039"/>
+  <rect x="155" y="204" width="70" height="127" fill="#132039"/>
+  <!-- L -->
+  <rect x="317" y="135" width="69" height="305" fill="#132039"/>
+  <rect x="317" y="371" width="161" height="69" fill="#132039"/>
+  <!-- Line under the T -->
+  <rect x="98" y="372" width="196" height="68" fill="#f5ece0"/>
+</svg>
