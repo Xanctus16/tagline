@@ -12,13 +12,13 @@
   --vb-on-accent: var(--on-accent, #0c1020);
   --vb-ok: #34d399;
 
-  max-width: 620px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 28px 16px 140px;
   color: var(--vb-text);
   font-family: var(--font-body, 'DM Sans', system-ui, -apple-system, sans-serif);
 }
-.vb-topbar { max-width: 620px; margin: 0 auto; padding: 14px 16px 0; display: flex; justify-content: flex-end; }
+.vb-topbar { max-width: 1280px; margin: 0 auto; padding: 14px 16px 0; display: flex; justify-content: flex-end; }
 .vb[hidden] { display: none; }
 .vb .hidden, [hidden] { display: none !important; }
 

@@ -7,7 +7,7 @@ body.profile-page {
 body.profile-page { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 
 body.profile-page .wrap {
-  max-width: 640px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 16px 16px 0;
 }
