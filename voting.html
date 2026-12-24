@@ -39,6 +39,8 @@
   .vt-chips button.on{background:var(--accent,#FF7B36);color:var(--on-accent,#14213D);border-color:var(--accent,#FF7B36)}
   .vt-sum{display:flex;justify-content:space-between;font-size:15px;margin:6px 0 10px}
   .vt-note{font-size:12px;color:var(--muted,#9aa4c7);margin-bottom:10px;line-height:1.5}
+  .vt-count{display:grid;gap:6px;font-size:13px;margin-bottom:10px}
+  .vt-count input{padding:10px;border-radius:10px;border:1px solid var(--border,#ccc);font:inherit}
   .vt-pay{width:100%;padding:12px;border:0;border-radius:12px;background:var(--accent,#FF7B36);color:var(--on-accent,#14213D);font-weight:700;font-size:15px}
   .vt-pay[disabled]{opacity:.5;cursor:not-allowed}
   .vt-card.mine{outline:2px solid var(--accent,#FF7B36)}
@@ -64,6 +66,7 @@
     <h2 id="vtPickTitle">Choose a contestant</h2>
     <div class="vt-sum"><span id="vtPriceLabel"></span><strong id="vtPriceValue"></strong></div>
     <div class="vt-note" id="vtNote"></div>
+    <label class="vt-count" id="vtCountWrap" hidden>Number of votes <input type="number" id="vtCount" min="1" max="100" step="1" value="1" inputmode="numeric"></label>
     <button type="button" class="vt-pay" id="vtPay" disabled>Vote</button>
     <div class="vt-status" id="vtPanelStatus" role="status"></div>
   </section>
