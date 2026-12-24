@@ -54,15 +54,13 @@ function tableSeatsFromType(name) {
   return m ? Number(m[1]) : null;
 }
 
-// Table types hide the tickets count: the number of seats comes from the name.
+// For table types the count box means tables to sell. Seats per table come from the name.
 function syncTierRow(row) {
   const typeEl = row.querySelector('.tier-type');
   const qtyEl = row.querySelector('.tier-qty');
   if (!typeEl || !qtyEl) return;
   const isTable = tableSeatsFromType(typeEl.value) !== null;
-  qtyEl.disabled = isTable;
-  qtyEl.value = isTable ? '' : qtyEl.value;
-  qtyEl.style.display = isTable ? 'none' : '';
+  qtyEl.placeholder = isTable ? 'Tables to sell (blank = unlimited)' : 'Tickets (blank = unlimited)';
 }
 
 function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit = '') {
@@ -226,11 +224,12 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
   typeElements.forEach((el, index) => {
     const typeName = el.value;
     const tierPrice = Number(priceElements[index].value) || 0;
-    // Blank means unlimited; otherwise a whole number of tickets, at least 1.
-    // Table types have no tickets count: the seats come from the name, and the table count is unlimited.
+    // Blank means unlimited. Otherwise a whole number, at least 1. For table types the number is
+    // tables to sell, and the stored limit is in seats (tables × seats per table).
     const seatsN = tableSeatsFromType(typeName);
     const rawQty = String(qtyElements[index]?.value ?? '').trim();
-    const limit = seatsN !== null || rawQty === '' ? null : Math.max(1, Math.floor(Number(rawQty)) || 1);
+    const count = rawQty === '' ? null : Math.max(1, Math.floor(Number(rawQty)) || 1);
+    const limit = count === null ? null : (seatsN !== null ? count * seatsN : count);
     const tierObj = { name: typeName, price: tierPrice, limit };
     if (seatsN !== null) tierObj.table_size = seatsN;
     tiers.push(tierObj);
