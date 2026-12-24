@@ -59,7 +59,7 @@ button:hover,
 }
 
 .wrap {
-  max-width: 1180px;
+  max-width: 1280px;
   margin: auto;
   padding: 20px;
   width: 100%;
@@ -407,7 +407,7 @@ button:hover,
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  max-width: 1060px;
+  max-width: 1280px;
   margin: 12px auto 24px;
   padding: 0;
 }
