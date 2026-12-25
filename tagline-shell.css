@@ -380,3 +380,8 @@ button, input, select, textarea { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .tl-hold.tl-holding::after { animation: none; transform: scaleX(1); opacity: 0.35; }
 }
+
+/* Button press: buttons shrink slightly while pressed and spring back on release. */
+button:not(:disabled) { transition: background .15s, color .15s, transform 160ms cubic-bezier(.2, .8, .2, 1); }
+button:not(:disabled):active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) { button:not(:disabled):active { transform: none; } }

@@ -73,5 +73,25 @@
     return html;
   }
 
-  window.TLMotion = { holdToConfirm: holdToConfirm, skeletonCards: skeletonCards };
+  // Counts a number up or down to its new value. A new value during a count starts from
+  // the number on screen, so the animation never jumps back.
+  function countTo(el, to, format) {
+    var fmt = format || function (n) { return String(Math.round(n)); };
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var from = typeof el._shown === 'number' ? el._shown : NaN;
+    if (el._countRaf) { cancelAnimationFrame(el._countRaf); el._countRaf = null; }
+    if (reduce || isNaN(from) || from === to) { el._shown = to; el.textContent = fmt(to); return; }
+    var start = performance.now(), dur = 600;
+    var begin = from;
+    function step(now) {
+      var t = Math.min(1, (now - start) / dur);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el._shown = begin + (to - begin) * eased;
+      el.textContent = fmt(el._shown);
+      el._countRaf = t < 1 ? requestAnimationFrame(step) : null;
+    }
+    el._countRaf = requestAnimationFrame(step);
+  }
+
+  window.TLMotion = { holdToConfirm: holdToConfirm, skeletonCards: skeletonCards, countTo: countTo };
 })();

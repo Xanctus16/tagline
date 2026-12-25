@@ -258,15 +258,15 @@ async function loadDashboard() {
   const earnings = renderEarnings(myEvents, myTickets);
 
   document.getElementById('statEvents').textContent = myEvents.length;
-  document.getElementById('statTickets').textContent = myTickets.length;
-  document.getElementById('statRevenue').textContent = naira(earnings.gross);
+  setStat('statTickets', myTickets.length);
+  setStat('statRevenue', earnings.gross, n => naira(Math.round(n)));
   dashboardEvents = myEvents;
   dashboardSummaries = {};
   myEvents.forEach(e => {
     dashboardSummaries[String(e.id)] = summariseEvent(e, myTickets.filter(t => String(t.event_id) === String(e.id)));
   });
   const allSums = Object.values(dashboardSummaries);
-  document.getElementById('statCheckedIn').textContent = allSums.reduce((n, s) => n + s.checkedIn, 0);
+  setStat('statCheckedIn', allSums.reduce((n, s) => n + s.checkedIn, 0));
 
   myEvents.forEach(e => {
     const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;
@@ -420,6 +420,14 @@ async function requestCancellation(eventId, btn) {
 // Pending payments are left out. Paystack may also charge its own fee, so "To you" is an estimate.
 const TAG_LINE_FEE = 0.03;
 const PAID_STATUSES = ['valid', 'used'];
+
+// Dashboard numbers count to their new value. Falls back to a plain value if the helper is missing.
+function setStat(id, value, format) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (window.TLMotion) { TLMotion.countTo(el, Number(value) || 0, format); return; }
+  el.textContent = format ? format(value) : value;
+}
 
 function naira(n) {
   return '₦' + Math.round(Number(n) || 0).toLocaleString('en-NG');
