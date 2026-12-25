@@ -5,8 +5,6 @@ const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const PAST_EVENT_RETENTION_MS = 24 * 60 * 60 * 1000;
-
 const appState = {
   events: [],
   isLoadingEvents: true,
@@ -145,12 +143,6 @@ function isPastEvent(eventDateStr) {
   const refEndMs = getEventReferenceEndMs(eventDateStr);
   if (refEndMs === null) return false;
   return Date.now() > refEndMs;
-}
-
-function isExpiredPastEvent(eventDateStr) {
-  const refEndMs = getEventReferenceEndMs(eventDateStr);
-  if (refEndMs === null) return false;
-  return Date.now() > refEndMs + PAST_EVENT_RETENTION_MS;
 }
 
 function sortEventsByDateAsc(list) {
@@ -648,7 +640,7 @@ async function fetchEventsFromSupabase() {
     }
 
     const safeRows = Array.isArray(data)
-      ? data.filter(row => row && typeof row === 'object' && !isExpiredPastEvent(getEventDateValue(row)))
+      ? data.filter(row => row && typeof row === 'object' && !isPastEvent(getEventDateValue(row)))
       : [];
     await loadSoldCounts();
     appState.events = sortEventsByDateAsc(safeRows);
@@ -714,7 +706,7 @@ function renderEvents() {
   const w = document.getElementById('when')?.value || 'all';
 
   const filtered = appState.events.filter(e =>
-    !isExpiredPastEvent(getEventDateValue(e)) &&
+    !isPastEvent(getEventDateValue(e)) &&
     matchesCampusFilter(getEventCampus(e), c) &&
     matchesCategoryFilter(getEventCategory(e), k) &&
     matchesWhenFilter(getEventDateValue(e), w) &&
