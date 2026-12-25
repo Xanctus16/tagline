@@ -277,7 +277,7 @@ async function loadDashboard() {
     if (e.cancel_requested_at && !isCancelled) {
       cancelControl = '<span class="meta">Cancellation waiting for admin approval</span>';
     } else if (e.status === 'approved' && !isPast) {
-      cancelControl = `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}" title="Ask an admin to cancel this event">Cancel</button>`;
+      cancelControl = `<button type="button" class="secondary tl-hold" data-request-cancel="${esc(e.id)}" title="Ask an admin to cancel this event">Cancel</button>`;
     }
     if (cancelControl === '' && e.status === 'pending' && !isPast && !isCancelled) {
       cancelControl = `<button type="button" class="secondary tl-hold" data-withdraw-event="${esc(e.id)}" title="Withdraw this pending listing">Cancel</button>`;
@@ -533,6 +533,7 @@ function exportAttendees(eventId, eventName) {
 }
 
 if (window.TLMotion) TLMotion.holdToConfirm('button.tl-hold[data-withdraw-event]', function (el) { withdrawEvent(el.dataset.withdrawEvent, el); });
+if (window.TLMotion) TLMotion.holdToConfirm('button.tl-hold[data-request-cancel]', function (el) { requestCancellation(el.dataset.requestCancel, el); });
 document.getElementById('myEventsGrid').addEventListener('click', (event) => {
   const withdrawButton = event.target.closest('button[data-withdraw-event]');
   if (withdrawButton) {
