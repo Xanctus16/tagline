@@ -267,7 +267,6 @@ async function loadDashboard() {
   });
   const allSums = Object.values(dashboardSummaries);
   document.getElementById('statCheckedIn').textContent = allSums.reduce((n, s) => n + s.checkedIn, 0);
-  document.getElementById('statRefunds').textContent = allSums.reduce((n, s) => n + s.refunds, 0);
 
   myEvents.forEach(e => {
     const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;
