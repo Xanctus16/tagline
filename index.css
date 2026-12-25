@@ -381,13 +381,46 @@ button:disabled {
   min-width: 0;
 }
 
-.filters .tg-picker {
+/* Campus, Category and Date are tap buttons: each tap moves to the next option. */
+.filter-chip {
   flex: 1 1 0;
   min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(107, 127, 174, 0.55);
+  background: var(--panel2, #14213D);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
 }
-
-.filters .tg-picker-label {
+.filter-chip.on,
+.filter-chip.on:hover {
+  border-color: var(--accent);
+  background: rgba(255, 138, 61, 0.14);
+  color: var(--text);
+}
+.filter-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.filter-chip-value {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.filter-chip-caret {
+  color: var(--muted);
+  font-size: 12px;
+  flex: none;
 }
 
 .filters input,
@@ -913,7 +946,7 @@ button:disabled {
   .filters {
     gap: 8px;
   }
-  .filters .tg-picker-trigger {
+  .filter-chip {
     padding: 12px 10px;
     font-size: 14px;
     gap: 6px;

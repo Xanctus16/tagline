@@ -81,7 +81,7 @@
           <input id="search" type="search" placeholder="Search events, Organizers, Campus, DJs…" oninput="renderEvents()">
 
           <label for="campus" class="sr-only">Filter by campus</label>
-          <select id="campus" onchange="renderEvents()" data-picker>
+          <select id="campus" hidden onchange="renderEvents()">
             <option value="all">Campus</option>
             <option value="SDU, Ozoro">SDU, Ozoro</option>
             <option value="SDU, Orerokpe">SDU, Orerokpe</option>
@@ -92,9 +92,10 @@
             <option value="UNIDEL, Agbor">UNIDEL, Agbor</option>
             <option value="Other / off-campus">Other / off-campus</option>
           </select>
+          <button type="button" class="filter-chip" id="campusChip" onclick="cycleFilter('campus')"><span class="filter-chip-value"></span><span class="filter-chip-caret" aria-hidden="true">▾</span></button>
 
           <label for="category" class="sr-only">Filter by category</label>
-          <select id="category" onchange="renderEvents()" data-picker>
+          <select id="category" hidden onchange="renderEvents()">
             <option value="all">Category</option>
             <option value="Music & Nightlife">Music &amp; Nightlife</option>
             <option value="Comedy">Comedy</option>
@@ -111,13 +112,15 @@
             <option value="Faculty Events">Faculty Events</option>
             <option value="Career/Seminar">Career/Seminar</option>
           </select>
+          <button type="button" class="filter-chip" id="categoryChip" onclick="cycleFilter('category')"><span class="filter-chip-value"></span><span class="filter-chip-caret" aria-hidden="true">▾</span></button>
 
           <label for="when" class="sr-only">Filter by date</label>
-          <select id="when" onchange="renderEvents()" data-picker>
+          <select id="when" hidden onchange="renderEvents()">
             <option value="all">Any date</option>
             <option value="week">This week</option>
             <option value="month">This month</option>
           </select>
+          <button type="button" class="filter-chip" id="whenChip" onclick="cycleFilter('when')"><span class="filter-chip-value"></span><span class="filter-chip-caret" aria-hidden="true">▾</span></button>
         </div>
 
         <div class="sectionhead">

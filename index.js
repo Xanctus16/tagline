@@ -471,6 +471,26 @@ async function logout() {
 /* ==========================================================================
    5. SEARCH & FILTERING
    ========================================================================== */
+// Tap handler for the Campus, Category and Date buttons: moves to the next option and wraps.
+function cycleFilter(id) {
+  const sel = document.getElementById(id);
+  if (!sel || !sel.options.length) return;
+  sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
+  renderEvents();
+}
+
+// Shows each filter's current option on its button. Called whenever the list re-renders.
+function syncFilterButtons() {
+  ['campus', 'category', 'when'].forEach(id => {
+    const sel = document.getElementById(id);
+    const btn = document.getElementById(id + 'Chip');
+    if (!sel || !btn) return;
+    const label = sel.options[sel.selectedIndex]?.textContent || '';
+    btn.querySelector('.filter-chip-value').textContent = label;
+    btn.classList.toggle('on', sel.value !== 'all');
+  });
+}
+
 function applyUrlCategoryFilter() {
   const urlCategory = new URLSearchParams(window.location.search).get('category');
   const catSelect = document.getElementById('category');
@@ -490,6 +510,7 @@ function applyUrlCategoryFilter() {
 
   if (matchedOption) {
     catSelect.value = matchedOption.value;
+    syncFilterButtons();
   }
 }
 
@@ -665,6 +686,7 @@ function renderPosterHtml(e) {
 }
 
 function renderEvents() {
+  syncFilterButtons();
   const countEl = document.getElementById('count');
   const grid = document.getElementById('eventGrid');
   if (!grid) return;
