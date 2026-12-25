@@ -427,7 +427,7 @@ button:hover,
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -880,4 +880,104 @@ button:hover,
   margin: 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* Event cards: same grid and background as the Tickets page. */
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.event-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 330px;
+  border: none;
+  border-radius: 22px;
+  padding: 18px;
+  color: #fff;
+  background: linear-gradient(160deg, #4b2bd6 0%, #ff7b36 110%);
+}
+.event-card::before {
+  content: "";
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -70px;
+  top: -70px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  filter: blur(10px);
+  pointer-events: none;
+}
+.event-card > * {
+  position: relative;
+  z-index: 1;
+}
+.event-card h3 {
+  color: #fff;
+  margin-bottom: 2px;
+}
+
+.event-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+.event-facts span,
+.event-stats span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+.event-facts b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.event-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.event-stats > div {
+  text-align: center;
+}
+.event-stats b {
+  display: block;
+  margin-top: 2px;
+  font-size: 17px;
+  color: #fff;
+}
+
+.event-card .tag.active-tag,
+.event-card .tag.past-tag {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.event-card .card-actions button {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+}
+.event-card .card-actions button.event-scan {
+  background: #fbf6ee;
+  color: #14213d;
+  border-color: #fbf6ee;
 }

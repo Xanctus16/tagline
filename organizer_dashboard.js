@@ -284,26 +284,26 @@ async function loadDashboard() {
       cancelControl = `<button type="button" class="secondary" data-withdraw-event="${esc(e.id)}" title="Withdraw this pending listing">Cancel</button>`;
     }
     const card = document.createElement('div');
-    card.className = 'card';
+    card.className = 'card event-card';
 
     card.innerHTML = `
       <h3>${esc(e.name)}</h3>
-      <div class="meta">
-        <span>📍 Venue: ${esc(e.venue)}</span>
-        <span>🎓 Campus: ${esc(e.campus)}</span>
-        <span>📅 Date: ${esc(e.date)}</span>
-        <span>🏷️ Category: ${esc(e.category)}</span>
-        <span>🎟️ Price: ${money(e.price)}</span>
-        <span>👥 Passes Booked: <strong>${esc(ticketCount)}</strong></span>
-        <span>✅ Checked in: <strong>${esc(sum.checkedIn)}</strong>${sum.sold ? ` of ${esc(sum.sold)}` : ''}</span>
-        <span>↩️ Refunds: <strong>${esc(sum.refunds)}</strong></span>
-        <span>💰 Revenue: <strong>${esc(naira(sum.revenue))}</strong></span>
+      <div class="event-facts">
+        <div><span>Venue</span><b>${esc(e.venue)}</b></div>
+        <div><span>Campus</span><b>${esc(e.campus)}</b></div>
+        <div><span>Date</span><b>${esc(e.date)}</b></div>
+        <div><span>Price</span><b>${money(e.price)}</b></div>
+      </div>
+      <div class="event-stats">
+        <div><span>Booked</span><b>${esc(ticketCount)}</b></div>
+        <div><span>Checked in</span><b>${esc(sum.checkedIn)}</b></div>
+        <div><span>Revenue</span><b>${esc(naira(sum.revenue))}</b></div>
       </div>
       ${sum.capacity ? `<div class="sold-bar" title="${esc(sum.sold)} of ${esc(sum.capacity)} sold"><i style="width:${Math.min(100, Math.round((sum.sold / sum.capacity) * 100))}%"></i></div>` : ''}
       <div class="tag ${isCancelled || isPast ? 'past-tag' : 'active-tag'}">${isCancelled ? 'CANCELLED' : e.cancel_requested_at ? 'CANCELLATION PENDING' : isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
         ${canManageContestants(e) ? `<a href="contestants.html?event=${esc(e.id)}"><button type="button" class="secondary" title="Manage awards and contestants">Contestants</button></a>` : ''}
-        <a href="verify.html"><button type="button" title="${isPast ? 'Check past passes' : 'Scan pass codes'}">${isPast ? 'Check' : 'Scan'}</button></a>
+        <a href="verify.html"><button type="button" class="event-scan" title="${isPast ? 'Check past passes' : 'Scan pass codes'}">${isPast ? 'Check' : 'Scan'}</button></a>
         <button type="button" class="secondary" title="Export attendees" data-export-event="${esc(e.id)}" data-event-name="${esc(e.name)}">⬇ Export</button>
         ${cancelControl}
       </div>
