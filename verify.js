@@ -210,9 +210,10 @@ function savedOfflineEventIds() {
 }
 
 async function saveOfflineList(eventId, meta = {}) {
+  const fetchedAt = new Date().toISOString();
   const { data, error } = await supabaseClient
     .from('tickets')
-    .select('id, status, tier_name, user_name, price')
+    .select('id, status, tier_name, user_name, price, updated_at')
     .eq('event_id', eventId);
   if (error) throw error;
 
@@ -224,8 +225,11 @@ async function saveOfflineList(eventId, meta = {}) {
   // Keep scans that have not synced yet: those passes stay used on the new list too.
   (existing?.scans || []).forEach(s => { if (passes[s.id]) passes[s.id].status = 'used'; });
 
+  const cursor = (data || []).reduce((max, t) => (t.updated_at && t.updated_at > max ? t.updated_at : max), '') || fetchedAt;
+
   const saved = writeOffline(eventId, {
     savedAt: Date.now(),
+    cursor,
     title: meta.title || existing?.title || 'Event',
     date: meta.date || existing?.date || '',
     passes,
@@ -234,6 +238,52 @@ async function saveOfflineList(eventId, meta = {}) {
   });
   if (!saved) throw new Error('This device has no room to save the list. Free some storage and try again.');
   return Object.keys(passes).length;
+}
+
+// Applies tickets that changed since the last refresh. A pass scanned on this device and not yet synced stays used.
+function mergeTicketRows(d, rows) {
+  let cursor = d.cursor || '';
+  (rows || []).forEach(t => {
+    const scannedHere = (d.scans || []).some(s => s.id === t.id);
+    d.passes[t.id] = { status: scannedHere ? 'used' : t.status, tier_name: t.tier_name, user_name: t.user_name, price: t.price };
+    if (t.updated_at && t.updated_at > cursor) cursor = t.updated_at;
+  });
+  d.cursor = cursor;
+  return d;
+}
+
+async function refreshOfflineEvent(eventId) {
+  const before = readOffline(eventId);
+  if (!before) return false;
+  const { data, error } = await supabaseClient
+    .from('tickets')
+    .select('id, status, tier_name, user_name, price, updated_at')
+    .eq('event_id', eventId)
+    .gte('updated_at', before.cursor || '1970-01-01T00:00:00Z');
+  if (error || !data || !data.length) return false;
+  const d = readOffline(eventId);           // re-read: a full save may have finished while we waited
+  if (!d) return false;
+  const changed = data.some(t => t.updated_at > (d.cursor || ''));
+  mergeTicketRows(d, data);
+  writeOffline(eventId, d);
+  return changed;
+}
+
+let refreshingOffline = false;
+async function refreshOfflineEvents() {
+  if (!navigator.onLine || refreshingOffline) return;
+  refreshingOffline = true;
+  let changed = false;
+  try {
+    for (const id of savedOfflineEventIds()) {
+      const d = readOffline(id);
+      if (!d || isEventPast(d.date)) continue;
+      try { if (await refreshOfflineEvent(id)) changed = true; } catch (_e) { /* try again next time */ }
+    }
+  } finally {
+    refreshingOffline = false;
+  }
+  if (changed) renderOfflineCard();
 }
 
 function offlineCheckIn(eventId, code) {
@@ -354,12 +404,20 @@ function pickOfflineEvent() {
   return { id: '', ambiguous: true, saved };
 }
 
+// "Today", "2 Jan" style label for an event's date.
+function eventDayLabel(dateStr) {
+  if (!dateStr) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+  const dt = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(dateStr);
+  if (isNaN(dt)) return '';
+  return isEventToday(dateStr) ? 'Today' : dt.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
 function renderOfflineCard() {
   const statusEl = document.getElementById('offlineStatus');
   const syncBtn = document.getElementById('offlineSync');
   const conflictEl = document.getElementById('offlineConflicts');
-  const eventBtn = document.getElementById('offlineEventBtn');
-  const eventTitleEl = document.getElementById('offlineEventTitle');
+  const listEl = document.getElementById('offlineEventList');
   if (!statusEl) return;
 
   const offlineNow = !navigator.onLine;
@@ -368,17 +426,23 @@ function renderOfflineCard() {
   const pending = saved.reduce((n, x) => n + x.d.scans.length, 0);
   const shown = picked.id ? saved.find(x => x.id === picked.id) : null;
 
-  if (eventTitleEl) {
-    eventTitleEl.textContent = shown ? shown.d.title : (saved.length ? 'Choose an event' : 'No event saved yet');
+  if (listEl) {
+    listEl.innerHTML = saved.length
+      ? saved.map(({ id, d }) => {
+          const on = shown && shown.id === id;
+          return `<button type="button" class="offline-ev${on ? ' on' : ''}" data-event="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}">` +
+            `<span class="offline-ev-name">${esc(d.title)}</span>` +
+            `<span class="offline-ev-meta">${esc(eventDayLabel(d.date))} · ${Object.keys(d.passes).length} passes</span></button>`;
+        }).join('')
+      : '<p class="offline-status">No upcoming events to scan yet.</p>';
   }
-  if (eventBtn) eventBtn.disabled = saved.length < 2;
 
   if (!saved.length) {
     statusEl.textContent = offlineNow
       ? "You're offline. Passes are saved here automatically when you are online."
       : 'Passes for your events are saved here automatically while you are online.';
   } else if (!shown) {
-    statusEl.textContent = 'Several events are saved on this device. Tap the event to choose one.';
+    statusEl.textContent = 'Choose the event you are checking people into.';
   } else {
     const count = Object.keys(shown.d.passes).length;
     const when = new Date(shown.d.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -474,12 +538,10 @@ if (offlineSyncBtn) {
   });
 }
 
-document.getElementById('offlineEventBtn')?.addEventListener('click', () => {
-  const picked = pickOfflineEvent();
-  if (picked.saved.length < 2) return;
-  const current = picked.id || picked.saved[0];
-  const next = picked.saved[(picked.saved.indexOf(current) + 1) % picked.saved.length];
-  writeChosenOffline(next);
+document.getElementById('offlineEventList')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('.offline-ev');
+  if (!btn) return;
+  writeChosenOffline(btn.dataset.event);
   renderOfflineCard();
 });
 document.getElementById('offlineConflicts')?.addEventListener('click', (e) => {
@@ -491,7 +553,8 @@ document.getElementById('offlineConflicts')?.addEventListener('click', (e) => {
 });
 
 window.addEventListener('online', () => { syncAllOfflineScans(); loadOfflineEvents(); });
-setInterval(() => { if (navigator.onLine) loadOfflineEvents(); }, 5 * 60 * 1000);
+setInterval(refreshOfflineEvents, 20 * 1000);
+setInterval(() => { if (navigator.onLine) loadOfflineEvents(); }, 10 * 60 * 1000);
 window.addEventListener('offline', renderOfflineCard);
 
 const verifyForm = document.getElementById('verifyForm');
