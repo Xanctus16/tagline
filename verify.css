@@ -578,38 +578,29 @@ button:hover,
   font-size: 14px;
   color: var(--muted, #6b5646);
 }
-.offline-ev-list {
-  display: grid;
-  gap: 8px;
-  margin: 4px 0 10px;
+.offline-ev-label {
+  display: block;
+  margin: 4px 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted, #6b5646);
 }
-.offline-ev {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+.offline-select {
+  display: block;
   width: 100%;
-  padding: 12px 14px;
-  border: 1.5px solid var(--line);
+  min-height: 46px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
   border-radius: 12px;
+  border: 1px solid var(--line);
   background: var(--panel);
   color: var(--text);
   font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.offline-ev.on {
-  background: #132039;
-  border-color: #132039;
-  color: #f5ece0;
-}
-.offline-ev-name {
   font-size: 15px;
   font-weight: 700;
 }
-.offline-ev-meta {
-  font-size: 12px;
-  opacity: 0.8;
+.offline-select:disabled {
+  opacity: 0.7;
 }
 .offline-conflicts .offline-conflict {
   font-size: 13px;

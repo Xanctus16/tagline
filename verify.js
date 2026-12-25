@@ -417,7 +417,7 @@ function renderOfflineCard() {
   const statusEl = document.getElementById('offlineStatus');
   const syncBtn = document.getElementById('offlineSync');
   const conflictEl = document.getElementById('offlineConflicts');
-  const listEl = document.getElementById('offlineEventList');
+  const selectEl = document.getElementById('offlineEvent');
   if (!statusEl) return;
 
   const offlineNow = !navigator.onLine;
@@ -426,28 +426,13 @@ function renderOfflineCard() {
   const pending = saved.reduce((n, x) => n + x.d.scans.length, 0);
   const shown = picked.id ? saved.find(x => x.id === picked.id) : null;
 
-  if (listEl) {
-    listEl.innerHTML = saved.length
-      ? saved.map(({ id, d }) => {
-          const on = shown && shown.id === id;
-          return `<button type="button" class="offline-ev${on ? ' on' : ''}" data-event="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}">` +
-            `<span class="offline-ev-name">${esc(d.title)}</span>` +
-            `<span class="offline-ev-meta">${esc(eventDayLabel(d.date))} · ${Object.keys(d.passes).length} passes</span></button>`;
-        }).join('')
-      : '<p class="offline-status">No upcoming events to scan yet.</p>';
-  }
-
-  if (!saved.length) {
-    statusEl.textContent = offlineNow
-      ? "You're offline. Passes are saved here automatically when you are online."
-      : 'Passes for your events are saved here automatically while you are online.';
-  } else if (!shown) {
-    statusEl.textContent = 'Choose the event you are checking people into.';
-  } else {
-    const count = Object.keys(shown.d.passes).length;
-    const when = new Date(shown.d.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const scanText = pending ? `${pending} scan${pending === 1 ? '' : 's'} waiting to sync.` : 'No scans waiting to sync.';
-    statusEl.textContent = `Ready offline · ${count} passes · updated ${when}. ${scanText}${offlineNow ? " You're offline now." : ''}`;
+  if (selectEl) {
+    const placeholder = saved.length ? '<option value="">Choose an event</option>' : '';
+    const options = saved.map(({ id, d }) =>
+      `<option value="${esc(id)}"${shown && shown.id === id ? ' selected' : ''}>${esc(d.title)} · ${esc(eventDayLabel(d.date))} · ${Object.keys(d.passes).length} passes</option>`
+    ).join('');
+    selectEl.innerHTML = saved.length ? placeholder + options : '<option value="">No upcoming events yet</option>';
+    selectEl.disabled = !saved.length;
   }
 
   if (syncBtn) syncBtn.hidden = !pending || offlineNow;
@@ -538,10 +523,9 @@ if (offlineSyncBtn) {
   });
 }
 
-document.getElementById('offlineEventList')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('.offline-ev');
-  if (!btn) return;
-  writeChosenOffline(btn.dataset.event);
+document.getElementById('offlineEvent')?.addEventListener('change', (e) => {
+  if (!e.target.value) return;
+  writeChosenOffline(e.target.value);
   renderOfflineCard();
 });
 document.getElementById('offlineConflicts')?.addEventListener('click', (e) => {

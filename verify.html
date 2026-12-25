@@ -70,7 +70,8 @@
         <section class="offline-card" aria-labelledby="offlineTitle">
           <h2 id="offlineTitle">📴 Offline check-in</h2>
           <p class="offline-sub">Passes for your events are kept on this device while you have signal. Scans made with no signal are checked against them and sent when you are back online.</p>
-          <div id="offlineEventList" class="offline-ev-list" role="group" aria-label="Events to scan"></div>
+          <label for="offlineEvent" class="offline-ev-label">Event</label>
+          <select id="offlineEvent" class="offline-select" aria-describedby="offlineStatus"></select>
           <p id="offlineStatus" class="offline-status" role="status" aria-live="polite"></p>
           <button type="button" id="offlineSync" class="secondary" hidden>Sync scans now</button>
           <div id="offlineConflicts" class="offline-conflicts"></div>
