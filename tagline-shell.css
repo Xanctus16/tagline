@@ -226,6 +226,7 @@ html.tl-on .tl-toolbar { gap: 6px; }
   .mobile-brand { display: inline-flex; }
 }
 .topbar .brand { font-size: 20px; }
+.brand .brand-lockup { height: 36px; width: auto; display: block; color: var(--text, #f4f6ff); }
 
 /* Glow: the tapped (or current) side tab's icon and label glow orange */
 .tl-tab.pilled.on,
