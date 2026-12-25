@@ -12,23 +12,23 @@ const PAYSTACK = "https://api.paystack.co";
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
-// Words of 2+ letters, upper-cased, punctuation removed.
-const nameWords = (s: string) =>
-  s.toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter((t) => t.length > 1);
+// Upper-case, punctuation removed, single spaces. "LTD" and "LIMITED" count as the same word.
+const strictName = (s: string) =>
+  s.toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, " ")
+    .split(/\s+/)
+    .filter((t) => t.length > 0)
+    .map((t) => (t === "LTD" ? "LIMITED" : t))
+    .join(" ");
 
-// The shorter name's words must all appear in the longer one, so "CHRISANCTUS OBERIKO" matches
-// "Chrisanctus Oberiko Oghenefejiro" and "ABC LOGISTICS LTD" matches "ABC Logistics".
-// A one-word name must match the account name exactly, so a common first name cannot match
-// any account that happens to contain it.
+// Strict: the bank account name must be the same as the CAC (or personal) name, word for word,
+// ignoring capitals, punctuation and spacing. Partial matches are not accepted.
 function namesMatch(accountName: string, references: string[]) {
-  const acc = nameWords(accountName);
-  if (!acc.length) return false;
+  const acc = strictName(accountName);
+  if (!acc) return false;
   return references.some((ref) => {
-    const r = nameWords(ref);
-    if (!r.length) return false;
-    const [short, long] = acc.length <= r.length ? [acc, r] : [r, acc];
-    if (short.length < 2) return short.length === long.length && short.every((t) => long.includes(t));
-    return short.every((t) => long.includes(t));
+    const r = strictName(ref);
+    return r.length > 0 && r === acc;
   });
 }
 

@@ -81,7 +81,7 @@ async function init() {
 
   const status = profile?.organizer_status || 'none';
   if (status === 'approved' || profile?.role === 'organizer') {
-    showStatus('<strong>Your account is verified.</strong><p><a href="organizer_dashboard.html">Go to your dashboard</a></p>');
+    showStatus('<strong>You are approved. You can now host events.</strong><p>To receive money from paid tickets, add your payout account. The account name must match your CAC name exactly.</p><p><a href="organizer_dashboard.html#payoutCard">Add your payout account</a></p>');
   } else if (status === 'pending') {
     showStatus('<strong>Your application is under review.</strong><p>We will email you once a decision is made.</p>');
   } else if (status === 'rejected') {
