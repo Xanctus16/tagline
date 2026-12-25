@@ -57,10 +57,11 @@ function renderCards() {
     const award = awards.find(a => a.id === c.award_id);
     const isFree = award && award.price_ngn == null;
     const { data: img } = supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(c.photo_path);
+    const { data: thumb } = supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(c.photo_path, { transform: { width: 400, height: 400, resize: 'cover', quality: 70 } });
     const mine = myFreeVotes.get(c.award_id) === c.id;
     return `
       <button type="button" class="vt-card ${selectedId === c.id ? 'on' : ''} ${mine ? 'mine' : ''}" data-id="${esc(c.id)}">
-        <img src="${esc(img.publicUrl)}" alt="${esc(c.name)}" loading="lazy">
+        <img src="${esc(thumb.publicUrl)}" data-orig="${esc(img.publicUrl)}" width="400" height="400" alt="${esc(c.name)}" loading="lazy" onload="this.classList.add('is-loaded')" onerror="TLMotion.imgFallback(this)">
         <div class="vt-body">
           <div class="vt-name">${esc(c.name)}</div>
           <div class="vt-meta">${esc(award?.name || '')}${award?.campus ? ' · ' + esc(award.campus) : ''}</div>
@@ -143,9 +144,9 @@ async function castPaidVote() {
   const btn = $('vtPay');
   const statusEl = $('vtPanelStatus');
   const n = chosenVoteCount();
-  btn.disabled = true;
   statusEl.classList.remove('err');
   statusEl.textContent = 'Starting payment…';
+  const busy = TLMotion.busy(btn, 'Starting payment…');
   try {
     const { data: sessionData } = await supabaseClient.auth.getSession();
     const accessToken = sessionData?.session?.access_token;
@@ -161,7 +162,7 @@ async function castPaidVote() {
   } catch (err) {
     statusEl.textContent = err.message || 'Could not start payment.';
     statusEl.classList.add('err');
-    btn.disabled = false;
+    busy.fail();
   }
 }
 
@@ -195,10 +196,19 @@ async function castFreeVote() {
   if (!c) return;
   const btn = $('vtPay');
   const statusEl = $('vtPanelStatus');
-  btn.disabled = true;
   statusEl.textContent = 'Recording your vote…';
-  const { error } = await supabaseClient.rpc('cast_free_vote', { p_contestant: c.id });
-  if (error) {
+  const busy = TLMotion.busy(btn, 'Saving…');
+  let error = null;
+  let timedOut = false;
+  try {
+    ({ error } = await TLMotion.timeout(
+      supabaseClient.rpc('cast_free_vote', { p_contestant: c.id }), 8000, 'The server took too long to answer.'));
+  } catch (err) {
+    timedOut = true;
+    error = err;
+  }
+  busy.fail();
+  if (error && !timedOut) {
     statusEl.textContent = error.message;
     statusEl.classList.add('err');
     await refreshMyVote();
@@ -206,9 +216,15 @@ async function castFreeVote() {
     renderPanel();
     return;
   }
-  statusEl.textContent = `Thanks. Your free vote for ${c.name} is recorded.`;
-  statusEl.classList.remove('err');
+  // A timed-out request may still have been saved, so read the vote back before judging it.
   await refreshMyVote();
+  if (timedOut && myFreeVotes.get(c.award_id) !== c.id) {
+    statusEl.textContent = 'We could not confirm your vote. Check your connection and try again.';
+    statusEl.classList.add('err');
+  } else {
+    statusEl.textContent = `Thanks. Your free vote for ${c.name} is recorded.`;
+    statusEl.classList.remove('err');
+  }
   renderCards();
   renderPanel();
 }
@@ -219,7 +235,19 @@ async function refreshMyVote() {
   myFreeVotes = new Map((data || []).map(r => [r.award_id, r.contestant_id]));
 }
 
+// Shows skeleton cards while the page loads; a slow load gets an error with Retry.
 async function init() {
+  setStatus('');
+  const stop = TLMotion.loadingGuard($('vtGrid'), TLMotion.skeletonCards(4), () => location.reload());
+  try {
+    await loadVotingPage();
+  } finally {
+    stop();
+    if ($('vtGrid').querySelector('.tl-skel-card')) $('vtGrid').innerHTML = '';
+  }
+}
+
+async function loadVotingPage() {
   if (!eventId) {
     setStatus('No event selected.', true);
     return;

@@ -617,8 +617,27 @@ function renderGridMessage(title, subtitle, actionHtml = '') {
   `;
 }
 
+const DISCOVER_CACHE_KEY = 'tl_discover_events';
+
+// Shows the last list from this browser tab at once; the fresh list replaces it when it arrives.
+function restoreDiscoverCache() {
+  try {
+    const rows = JSON.parse(sessionStorage.getItem(DISCOVER_CACHE_KEY) || 'null');
+    if (!Array.isArray(rows) || rows.length === 0) return false;
+    appState.events = rows;
+    appState.isLoadingEvents = false;
+    return true;
+  } catch (_err) {
+    return false;
+  }
+}
+
+function saveDiscoverCache() {
+  try { sessionStorage.setItem(DISCOVER_CACHE_KEY, JSON.stringify(appState.events)); } catch (_err) { /* storage full or blocked */ }
+}
+
 async function fetchEventsFromSupabase() {
-  appState.isLoadingEvents = true;
+  if (!appState.events.length) appState.isLoadingEvents = true;
   appState.fetchErrorMessage = '';
   renderEvents();
 
@@ -644,6 +663,7 @@ async function fetchEventsFromSupabase() {
       : [];
     await loadSoldCounts();
     appState.events = sortEventsByDateAsc(safeRows);
+    saveDiscoverCache();
     renderEvents();
   } catch (_err) {
     appState.isLoadingEvents = false;
@@ -667,10 +687,12 @@ function renderPosterHtml(e) {
     <div class="poster has-image">
       <img
         class="poster-img"
-        src="${safeUrl}"
+        src="${esc(window.TLMotion ? TLMotion.resizedUrl(imageUrl, 640) : imageUrl)}"
+        data-orig="${safeUrl}"
         alt="${esc(title)} event poster"
         loading="lazy"
-        onerror="this.remove(); this.parentElement.classList.remove('has-image');"
+        onload="this.classList.add('is-loaded')"
+        onerror="TLMotion.imgFallback(this, function () { this.parentElement.classList.remove('has-image'); })"
       >
       <span>${esc(title)}</span>
     </div>
@@ -908,6 +930,19 @@ function updateFollowButtonsInDom() {
   }
 }
 
+// Reads whether this account follows the organizer on the server. Returns null if it cannot tell.
+async function readFollowRow(uid, organizerId) {
+  try {
+    const { data, error } = await TLMotion.timeout(
+      supabaseClient.from('follows').select(appState.followsTargetCol)
+        .eq(appState.followsUserCol, uid).eq(appState.followsTargetCol, organizerId).maybeSingle(),
+      8000, 'The server took too long to answer.');
+    return error ? null : !!data;
+  } catch (_err) {
+    return null;
+  }
+}
+
 async function toggleFollow(eventId) {
   const authedUser = await requireAuthenticatedUser();
   if (!authedUser) return;
@@ -922,44 +957,71 @@ async function toggleFollow(eventId) {
 
   if (organizerId && appState.followsDbEnabled) {
     const targetLower = organizerId.toLowerCase();
-    const currentlyFollowing = appState.followedTargetIds.has(targetLower);
-
-    if (currentlyFollowing) {
-      const { error } = await supabaseClient
-        .from('follows')
-        .delete()
-        .eq(appState.followsUserCol, uid)
-        .eq(appState.followsTargetCol, organizerId);
-
-      if (error) {
-        console.error('Error unfollowing organizer:', error);
-        showToast('FOLLOW ERROR', error.message || 'Could not unfollow organizer.', '⚠️');
-        return;
+    const wasFollowing = appState.followedTargetIds.has(targetLower);
+    const setLocal = (on) => {
+      if (on) {
+        appState.followedTargetIds.add(targetLower);
+        if (fallbackKey) appState.followedFallbackKeys.add(fallbackKey);
+      } else {
+        appState.followedTargetIds.delete(targetLower);
+        if (fallbackKey) appState.followedFallbackKeys.delete(fallbackKey);
       }
-
-      appState.followedTargetIds.delete(targetLower);
-      if (fallbackKey) appState.followedFallbackKeys.delete(fallbackKey);
       writeFollowsCache();
       updateFollowButtonsInDom();
-      showToast('ORGANIZER UNFOLLOWED', `You unfollowed ${organizerName}`, '👥');
+    };
+
+    // Optimistic: the button changes at once. Errors are corrected from the server's row.
+    // On a timeout the write may still land, so the button is corrected again when it answers.
+    const desired = !wasFollowing;
+    setLocal(desired);
+    const write = wasFollowing
+      ? supabaseClient.from('follows').delete()
+          .eq(appState.followsUserCol, uid).eq(appState.followsTargetCol, organizerId)
+      : supabaseClient.from('follows').insert([{ [appState.followsUserCol]: uid, [appState.followsTargetCol]: organizerId }]);
+    const pending = Promise.resolve(write);
+    const successToast = () => showToast(
+      desired ? 'ORGANIZER FOLLOWED' : 'ORGANIZER UNFOLLOWED',
+      desired ? `You are now following ${organizerName}` : `You unfollowed ${organizerName}`,
+      desired ? '⭐' : '👥'
+    );
+
+    let result = null;
+    try {
+      result = await TLMotion.timeout(pending, 8000, 'The server took too long to answer.');
+    } catch (_timeout) {
+      result = null;
+    }
+
+    if (result && !result.error) {
+      successToast();
       return;
     }
 
-    const { error } = await supabaseClient
-      .from('follows')
-      .insert([{ [appState.followsUserCol]: uid, [appState.followsTargetCol]: organizerId }]);
-
-    if (error) {
-      console.error('Error following organizer:', error);
-      showToast('FOLLOW ERROR', error.message || 'Could not follow organizer.', '⚠️');
+    if (result && result.error) {
+      console.error('Follow change failed:', result.error);
+      const truth = await readFollowRow(uid, organizerId);
+      setLocal(truth === null ? wasFollowing : truth);
+      if ((truth === null ? wasFollowing : truth) === desired) {
+        successToast(); // the change went through after all
+      } else {
+        showToast('FOLLOW ERROR', result.error.message || 'Could not update follow. Please try again.', '⚠️');
+      }
       return;
     }
 
-    appState.followedTargetIds.add(targetLower);
-    if (fallbackKey) appState.followedFallbackKeys.add(fallbackKey);
-    writeFollowsCache();
-    updateFollowButtonsInDom();
-    showToast('ORGANIZER FOLLOWED', `You are now following ${organizerName}`, '⭐');
+    // Timed out: show what the server has so far, then correct the button when the write answers.
+    const truthNow = await readFollowRow(uid, organizerId);
+    setLocal(truthNow === null ? wasFollowing : truthNow);
+    showToast('FOLLOW PENDING', 'The connection is slow. We are still checking.', '⏳');
+    pending.then((res) => {
+      if (res && res.error) {
+        setLocal(wasFollowing);
+        showToast('FOLLOW ERROR', 'Could not update follow. Please try again.', '⚠️');
+      } else {
+        setLocal(desired);
+        successToast();
+      }
+    }).catch(() => {});
     return;
   }
 
@@ -1525,6 +1587,7 @@ window.closeModal = closeModal;
   await refreshAuthSession();
   await loadFollowsFromDatabase();
   renderSidebarNav();
+  if (restoreDiscoverCache()) renderEvents();
   await fetchEventsFromSupabase();
   // Opens an event shared as a link, e.g. ?event=ID.
   const sharedEventId = new URLSearchParams(window.location.search).get('event');

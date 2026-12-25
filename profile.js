@@ -46,7 +46,10 @@ function groupByEvent(tickets) {
 }
 
 function artFor(ev) {
-  if (ev.image_url) return `<img class="pf-art-img" src="${esc(ev.image_url)}" alt="${esc(ev.name || 'Event')} poster" loading="lazy">`;
+  if (ev.image_url) {
+    const small = window.TLMotion ? TLMotion.resizedUrl(ev.image_url, 480) : ev.image_url;
+    return `<img class="pf-art-img" src="${esc(small)}" data-orig="${esc(ev.image_url)}" alt="${esc(ev.name || 'Event')} poster" loading="lazy" onload="this.classList.add('is-loaded')" onerror="TLMotion.imgFallback(this)">`;
+  }
   const letter = esc((ev.name || 'T').trim().charAt(0).toUpperCase());
   return `<div class="pf-art-fallback" aria-hidden="true"><span>${letter}</span></div>`;
 }
@@ -217,6 +220,15 @@ async function loadProfile() {
   renderProfile(app, profileRes.data, groupByEvent(tickets));
 }
 
-loadProfile().catch(() => {
-  document.getElementById('profileApp').innerHTML = `<div class="pf-empty"><h3>Something went wrong</h3><p>Please refresh the page.</p></div>`;
-});
+// Skeleton rows while the profile loads; a slow load gets an error with Retry.
+function startProfile() {
+  const app = document.getElementById('profileApp');
+  const stop = TLMotion.loadingGuard(app, TLMotion.skeletonRows(3), startProfile);
+  loadProfile()
+    .catch(() => {
+      app.innerHTML = `<div class="pf-empty"><h3>Something went wrong</h3><p>Please refresh the page.</p></div>`;
+    })
+    .finally(stop);
+}
+
+startProfile();

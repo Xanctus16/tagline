@@ -27,7 +27,11 @@
     </header>
 
     <main id="profileApp" aria-live="polite">
-      <div class="pf-loading">Loading your profile…</div>
+      <div class="pf-loading" aria-hidden="true">
+        <div class="tl-skel-row"><div class="tl-skel-dot"></div><div class="tl-skel-stack"><div class="tl-skel-line"></div><div class="tl-skel-line short"></div></div></div>
+        <div class="tl-skel-row"><div class="tl-skel-dot"></div><div class="tl-skel-stack"><div class="tl-skel-line"></div><div class="tl-skel-line short"></div></div></div>
+        <div class="tl-skel-row"><div class="tl-skel-dot"></div><div class="tl-skel-stack"><div class="tl-skel-line"></div><div class="tl-skel-line short"></div></div></div>
+      </div>
     </main>
   </div>
 
@@ -45,6 +49,7 @@
     </div>
   </div>
 
+  <script src="./tagline-motion.js"></script>
   <script src="./profile.js"></script>
   <script src="./tagline-shell.js"></script>
 </body>

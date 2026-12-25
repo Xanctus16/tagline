@@ -368,7 +368,7 @@ function canManageContestants(e) {
 
 // A pending event has not been approved, so nothing is live. The organizer can withdraw it straight away.
 async function withdrawEvent(eventId, btn) {
-  btn.disabled = true;
+  const busy = TLMotion.busy(btn, 'Withdrawing…');
   const { data: authData } = await supabaseClient.auth.getUser();
   const uid = authData?.user?.id || null;
   const { error } = await supabaseClient
@@ -378,7 +378,7 @@ async function withdrawEvent(eventId, btn) {
     .eq('status', 'pending');
   if (error) {
     showToast('CANCEL FAILED', error.message, '⚠️');
-    btn.disabled = false;
+    busy.fail();
     return;
   }
   showToast('LISTING CANCELLED', 'Your pending event was withdrawn.', '✅');
@@ -394,7 +394,7 @@ async function requestCancellation(eventId, btn) {
     showToast('CANCELLATION', 'Write a short reason (at least 5 characters).', '⚠️');
     return;
   }
-  btn.disabled = true;
+  const busy = TLMotion.busy(btn, 'Requesting…');
   try {
     const { data: sessionData } = await supabaseClient.auth.getSession();
     const resp = await fetch(`${SUPABASE_URL}/functions/v1/request-event-cancellation`, {
@@ -412,7 +412,7 @@ async function requestCancellation(eventId, btn) {
     loadDashboard();
   } catch (err) {
     showToast('CANCELLATION ERROR', err.message, '⚠️');
-    btn.disabled = false;
+    busy.fail();
   }
 }
 
@@ -676,8 +676,7 @@ async function loadPayoutSettings() {
       showToast('PAYOUT ERROR', 'Account number must be 10 digits.', '⚠️');
       return;
     }
-    checkBtn.disabled = true;
-    checkBtn.textContent = 'Checking...';
+    const checkBusy = TLMotion.busy(checkBtn, 'Checking…');
     try {
       const data = await callPayout({ ...payloadFromForm(), check_only: true });
       checkedKey = currentKey();
@@ -691,8 +690,7 @@ async function loadPayoutSettings() {
       saveBtn.disabled = true;
       showCheck(false, 'Account not checked', [err.message]);
     } finally {
-      checkBtn.disabled = false;
-      checkBtn.textContent = 'Check account';
+      checkBusy.fail();
     }
   });
 
@@ -707,10 +705,12 @@ async function loadPayoutSettings() {
       return;
     }
     const payload = payloadFromForm();
-    saveBtn.disabled = true;
-    saveBtn.textContent = 'Saving...';
+    // The label goes back to normal, and the button stays off until the account is checked again.
+    const saveBusy = TLMotion.busy(saveBtn, 'Saving…', () => checkedKey === '');
+    let saved = false;
     try {
       const data = await callPayout(payload);
+      saved = true;
       status.textContent = `Paid into ${data.account_name} · ${payload.bank_name} ····${payload.account_number.slice(-4)}`;
       accountInput.value = '';
       resetCheck();
@@ -718,7 +718,7 @@ async function loadPayoutSettings() {
     } catch (err) {
       showToast('PAYOUT ERROR', err.message, '⚠️');
     } finally {
-      saveBtn.textContent = 'Save payout account';
+      if (saved) saveBusy.success('✓ Saved'); else saveBusy.fail();
       saveBtn.disabled = checkedKey === '';
     }
   });
