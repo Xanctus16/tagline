@@ -184,9 +184,10 @@ async function findTicketByCode(code) {
 }
 
 // ---- Offline check-in ----
-// Organizers save an event's passes to this device while online. Scans made with no signal
-// are checked against that saved list, kept on the device, and sent to the server when
-// signal returns. A pass scanned offline can still be used at another door until it syncs.
+// Passes for every event this person checks in are kept on this device automatically while
+// online. Scans made with no signal are checked against that saved list, kept on the device,
+// and sent to the server when signal returns. A pass scanned offline can still be used at
+// another door until it syncs.
 const OFFLINE_PREFIX = 'tl_offline_';
 
 function readOffline(eventId) {
@@ -208,7 +209,7 @@ function savedOfflineEventIds() {
   return ids;
 }
 
-async function saveOfflineList(eventId) {
+async function saveOfflineList(eventId, meta = {}) {
   const { data, error } = await supabaseClient
     .from('tickets')
     .select('id, status, tier_name, user_name, price')
@@ -225,6 +226,8 @@ async function saveOfflineList(eventId) {
 
   const saved = writeOffline(eventId, {
     savedAt: Date.now(),
+    title: meta.title || existing?.title || 'Event',
+    date: meta.date || existing?.date || '',
     passes,
     scans: existing?.scans || [],
     conflicts: existing?.conflicts || []
@@ -304,70 +307,105 @@ async function syncOfflineScans(eventId) {
   return { synced, conflicts };
 }
 
+// True when a stored event date (YYYY-MM-DD or ISO) falls on today's local date.
+function isEventToday(dateStr) {
+  if (!dateStr) return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  const dt = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(dateStr);
+  if (isNaN(dt)) return false;
+  const now = new Date();
+  return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
+}
+
+// Which saved event an offline scan belongs to. Today's event wins; with only one saved event
+// that is used. When several events are saved and none is today, the organizer must choose.
+function pickOfflineEvent() {
+  const saved = savedOfflineEventIds().filter(id => readOffline(id));
+  if (saved.length === 0) return { id: '', ambiguous: false, saved };
+  if (saved.length === 1) return { id: saved[0], ambiguous: false, saved };
+  const today = saved.filter(id => isEventToday(readOffline(id).date));
+  if (today.length === 1) return { id: today[0], ambiguous: false, saved };
+  return { id: '', ambiguous: true, saved: today.length ? today : saved };
+}
+
 function renderOfflineCard() {
-  const select = document.getElementById('offlineEvent');
   const statusEl = document.getElementById('offlineStatus');
   const syncBtn = document.getElementById('offlineSync');
   const conflictEl = document.getElementById('offlineConflicts');
-  if (!select || !statusEl) return;
+  const select = document.getElementById('offlineEvent');
+  if (!statusEl) return;
 
-  const eventId = select.value;
-  const d = eventId ? readOffline(eventId) : null;
   const offlineNow = !navigator.onLine;
+  const picked = pickOfflineEvent();
+  const saved = picked.saved.map(id => ({ id, d: readOffline(id) })).filter(x => x.d);
+  const pending = saved.reduce((n, x) => n + x.d.scans.length, 0);
 
-  if (!eventId) {
-    statusEl.textContent = offlineNow ? "You're offline. Choose an event that has a saved list." : 'Choose an event, then save its passes for offline use.';
-  } else if (!d) {
-    statusEl.textContent = offlineNow ? "You're offline. Save this event's passes while online first." : 'No passes saved on this device for this event yet.';
+  if (!saved.length) {
+    statusEl.textContent = offlineNow
+      ? "You're offline. Your passes are saved here automatically when you are online."
+      : 'Your events are saved here automatically while you are online. Nothing saved yet.';
+  } else if (picked.ambiguous) {
+    statusEl.textContent = 'Several events are saved on this device. Choose the event you are checking people into.';
   } else {
-    const count = Object.keys(d.passes).length;
-    const when = new Date(d.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    statusEl.textContent = `${count} passes saved on ${when}. ${d.scans.length} scan${d.scans.length === 1 ? '' : 's'} waiting to sync.${offlineNow ? " You're offline now." : ''}`;
+    const x = saved.find(s => s.id === picked.id) || saved[0];
+    const count = Object.keys(x.d.passes).length;
+    const when = new Date(x.d.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    statusEl.textContent = `Ready offline · ${x.d.title} · ${count} passes · updated ${when}. ${pending} scan${pending === 1 ? '' : 's'} waiting to sync.${offlineNow ? " You're offline now." : ''}`;
   }
 
-  if (syncBtn) syncBtn.hidden = !(d && d.scans.length) || offlineNow;
+  // Choose-an-event dropdown only appears when the device cannot tell which event is in use.
+  if (select) {
+    select.hidden = !picked.ambiguous;
+    select.innerHTML = '<option value="">Choose an event</option>' +
+      picked.saved.map(id => { const d = readOffline(id); return d ? `<option value="${esc(id)}">${esc(d.title)}</option>` : ''; }).join('');
+  }
+
+  if (syncBtn) syncBtn.hidden = !pending || offlineNow;
 
   if (conflictEl) {
-    const list = d?.conflicts || [];
-    conflictEl.innerHTML = list.length
-      ? `<p class="offline-warn"><strong>${list.length} scan${list.length === 1 ? '' : 's'} need${list.length === 1 ? 's' : ''} a look:</strong></p>` +
+    const withConflicts = saved.filter(x => (x.d.conflicts || []).length);
+    conflictEl.innerHTML = withConflicts.map(({ id, d }) => {
+      const list = d.conflicts;
+      return `<p class="offline-warn"><strong>${esc(d.title)}: ${list.length} scan${list.length === 1 ? '' : 's'} need${list.length === 1 ? 's' : ''} a look:</strong></p>` +
         list.map(c => `<div class="offline-conflict">${esc(c.id)} · ${esc(c.reason)} · ${esc(new Date(c.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</div>`).join('') +
-        `<button type="button" class="offline-dismiss" id="offlineDismiss">Mark as reviewed</button>`
-      : '';
+        `<button type="button" class="offline-dismiss" data-event="${esc(id)}">Mark as reviewed</button>`;
+    }).join('');
   }
 }
 
+// Keeps the passes of every event this person checks in saved on this device. Runs on load,
+// when signal returns, and every few minutes while the page is open.
 async function loadOfflineEvents() {
-  const select = document.getElementById('offlineEvent');
-  if (!select) return;
+  if (!navigator.onLine) { renderOfflineCard(); return; }
   let user = null;
   try { user = JSON.parse(localStorage.getItem('cv_user') || 'null'); } catch (_e) { user = null; }
   const uid = user?.id;
+  if (!uid) { renderOfflineCard(); return; }
 
-  const current = select.value;
-  select.innerHTML = '<option value="">Choose an event</option>';
-  if (uid && navigator.onLine) {
-    const { data } = await supabaseClient
-      .from('events')
-      .select('id, title, name, date')
-      .or(`submitted_by.eq.${uid},organizer_id.eq.${uid}`);
-    (data || []).forEach(ev => {
-      const opt = document.createElement('option');
-      opt.value = ev.id;
-      opt.textContent = ev.title || ev.name || 'Event';
-      select.appendChild(opt);
-    });
+  const { data, error } = await supabaseClient
+    .from('events')
+    .select('id, title, name, date')
+    .or(`submitted_by.eq.${uid},organizer_id.eq.${uid}`);
+  if (error) { renderOfflineCard(); return; }
+
+  const events = data || [];
+  const assigned = new Set(events.map(ev => ev.id));
+  for (const ev of events) {
+    try {
+      await saveOfflineList(ev.id, { title: ev.title || ev.name || 'Event', date: ev.date || '' });
+    } catch (err) {
+      console.warn('Could not save passes for offline use:', err);
+    }
   }
-  // Keep saved events selectable even when offline
+
+  // Forget events this person no longer checks in, once their scans have synced.
   savedOfflineEventIds().forEach(id => {
-    if (!select.querySelector(`option[value="${CSS.escape(id)}"]`)) {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = 'Saved event (offline)';
-      select.appendChild(opt);
+    if (assigned.has(id)) return;
+    const d = readOffline(id);
+    if (d && !d.scans.length && !(d.conflicts || []).length) {
+      try { localStorage.removeItem(OFFLINE_PREFIX + id); } catch (_e) { /* storage unavailable */ }
     }
   });
-  if (current && select.querySelector(`option[value="${CSS.escape(current)}"]`)) select.value = current;
   renderOfflineCard();
 }
 
@@ -385,36 +423,20 @@ async function syncAllOfflineScans() {
 }
 
 function handleOfflineScan(code, resultBox) {
-  const eventId = document.getElementById('offlineEvent')?.value || '';
-  if (!eventId) {
-    resultBox.innerHTML = `<h2 class="result-status warn">⚠️ CHOOSE AN EVENT</h2><p class="result-msg">Offline, pick the event in "Offline check-in" first.</p>`;
+  const picked = pickOfflineEvent();
+  if (picked.ambiguous) {
+    resultBox.innerHTML = `<h2 class="result-status warn">⚠️ CHOOSE AN EVENT</h2><p class="result-msg">Several events are saved on this device. Choose the event in "Offline check-in" first.</p>`;
+    renderOfflineCard();
     return;
   }
-  const r = offlineCheckIn(eventId, code);
+  if (!picked.id) {
+    resultBox.innerHTML = `<h2 class="result-status warn">⚠️ NO OFFLINE LIST</h2><p class="result-msg">Passes are saved automatically while online. Connect once to save this event's passes.</p>`;
+    return;
+  }
+  const r = offlineCheckIn(picked.id, code);
   resultBox.innerHTML = r.html;
   showToast(r.kind === 'valid' ? 'OFFLINE CHECK-IN' : 'CHECK-IN', code, r.kind === 'valid' ? '✅' : '⚠️');
   renderOfflineCard();
-}
-
-const offlineSaveBtn = document.getElementById('offlineSave');
-if (offlineSaveBtn) {
-  offlineSaveBtn.addEventListener('click', async () => {
-    const eventId = document.getElementById('offlineEvent')?.value || '';
-    if (!eventId) { showToast('CHOOSE AN EVENT', 'Pick an event to save its passes.', '⚠️'); return; }
-    if (!navigator.onLine) { showToast('OFFLINE', 'Save the list while you have signal.', '📴'); return; }
-    offlineSaveBtn.disabled = true;
-    offlineSaveBtn.textContent = 'Saving…';
-    try {
-      const n = await saveOfflineList(eventId);
-      showToast('PASSES SAVED', `${n} passes saved for offline check-in.`, '✅');
-    } catch (err) {
-      showToast('SAVE FAILED', err.message || 'Could not save the passes.', '⚠️');
-    } finally {
-      offlineSaveBtn.disabled = false;
-      offlineSaveBtn.textContent = 'Save passes for offline';
-      renderOfflineCard();
-    }
-  });
 }
 
 const offlineSyncBtn = document.getElementById('offlineSync');
@@ -428,14 +450,15 @@ if (offlineSyncBtn) {
 
 document.getElementById('offlineEvent')?.addEventListener('change', renderOfflineCard);
 document.getElementById('offlineConflicts')?.addEventListener('click', (e) => {
-  if (!e.target.matches('#offlineDismiss')) return;
-  const eventId = document.getElementById('offlineEvent')?.value || '';
-  const d = eventId ? readOffline(eventId) : null;
-  if (d) { d.conflicts = []; writeOffline(eventId, d); }
+  const btn = e.target.closest('.offline-dismiss');
+  if (!btn) return;
+  const d = readOffline(btn.dataset.event);
+  if (d) { d.conflicts = []; writeOffline(btn.dataset.event, d); }
   renderOfflineCard();
 });
 
 window.addEventListener('online', () => { syncAllOfflineScans(); loadOfflineEvents(); });
+setInterval(() => { if (navigator.onLine) loadOfflineEvents(); }, 5 * 60 * 1000);
 window.addEventListener('offline', renderOfflineCard);
 
 const verifyForm = document.getElementById('verifyForm');
@@ -459,7 +482,7 @@ if (verifyForm) {
     const { ticket, error } = await findTicketByCode(code);
 
     // Lost signal mid-lookup: use the saved list if this event has one
-    if (error && document.getElementById('offlineEvent')?.value && readOffline(document.getElementById('offlineEvent').value)) {
+    if (error && pickOfflineEvent().id) {
       handleOfflineScan(code, resultBox);
       codeInput.value = '';
       return;

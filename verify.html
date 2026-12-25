@@ -69,11 +69,10 @@
 
         <section class="offline-card" aria-labelledby="offlineTitle">
           <h2 id="offlineTitle">📴 Offline check-in</h2>
-          <p class="offline-sub">Save an event's passes while you have signal. Scans made with no signal are checked against that list and sent when you are back online.</p>
+          <p class="offline-sub">Your events' passes are kept on this device automatically while you have signal. Scans made with no signal are checked against them and sent when you are back online.</p>
           <div class="offline-row">
             <label for="offlineEvent" class="sr-only">Event</label>
-            <select id="offlineEvent"></select>
-            <button type="button" id="offlineSave" class="secondary">Save passes for offline</button>
+            <select id="offlineEvent" hidden></select>
           </div>
           <p id="offlineStatus" class="offline-status" role="status" aria-live="polite"></p>
           <button type="button" id="offlineSync" class="secondary" hidden>Sync scans now</button>
