@@ -210,7 +210,7 @@ async function loadDashboard() {
   if (!user || !isOrganizer) return;
 
   const grid = document.getElementById('myEventsGrid');
-  grid.innerHTML = '<div class="empty">Loading your managed events...</div>';
+  grid.innerHTML = window.TLMotion ? TLMotion.skeletonCards(3) : '<div class="empty">Loading your managed events...</div>';
 
   // Only events this account owns. Matching on the organizer name let other accounts see
   // events that share a name, so ownership is checked by user ID instead.
@@ -280,7 +280,7 @@ async function loadDashboard() {
       cancelControl = `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}" title="Ask an admin to cancel this event">Cancel</button>`;
     }
     if (cancelControl === '' && e.status === 'pending' && !isPast && !isCancelled) {
-      cancelControl = `<button type="button" class="secondary" data-withdraw-event="${esc(e.id)}" title="Withdraw this pending listing">Cancel</button>`;
+      cancelControl = `<button type="button" class="secondary tl-hold" data-withdraw-event="${esc(e.id)}" title="Withdraw this pending listing">Cancel</button>`;
     }
     const card = document.createElement('div');
     card.className = 'card event-card';
@@ -368,7 +368,6 @@ function canManageContestants(e) {
 
 // A pending event has not been approved, so nothing is live. The organizer can withdraw it straight away.
 async function withdrawEvent(eventId, btn) {
-  if (!window.confirm('Cancel this listing? It has not been approved, so nothing is live yet. If a listing fee was paid, the admin refunds it.')) return;
   btn.disabled = true;
   const { data: authData } = await supabaseClient.auth.getUser();
   const uid = authData?.user?.id || null;
@@ -533,6 +532,7 @@ function exportAttendees(eventId, eventName) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+if (window.TLMotion) TLMotion.holdToConfirm('button.tl-hold[data-withdraw-event]', function (el) { withdrawEvent(el.dataset.withdrawEvent, el); });
 document.getElementById('myEventsGrid').addEventListener('click', (event) => {
   const withdrawButton = event.target.closest('button[data-withdraw-event]');
   if (withdrawButton) {
@@ -598,6 +598,16 @@ async function loadPayoutSettings() {
   const checkBox = document.getElementById('payoutCheck');
   const saveBtn = document.getElementById('payoutSubmit');
   const accountInput = document.getElementById('payoutAccount');
+  const accountHint = document.getElementById('payoutHint');
+  const updateAccountHint = () => {
+    const v = accountInput.value.trim();
+    const isTen = /^\d{10}$/.test(v);
+    if (!accountHint) return;
+    accountHint.classList.toggle('ok', isTen);
+    accountHint.classList.toggle('bad', v.length > 0 && !isTen);
+    accountHint.textContent = isTen ? '✓ 10 digits' : (v.length ? `${v.replace(/\D/g, '').length} of 10 digits` : 'Enter your 10-digit account number');
+  };
+  accountInput.addEventListener('input', updateAccountHint);
   let checkedKey = '';
 
   const currentKey = () => `${bankSelect.value}|${accountInput.value.trim()}`;

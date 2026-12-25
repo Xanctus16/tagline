@@ -235,7 +235,7 @@ async function loadUserTickets() {
 
   const grid = document.getElementById('ticketGrid');
   if (!grid) return;
-  grid.innerHTML = '<div class="empty">Loading your tickets...</div>';
+  grid.innerHTML = window.TLMotion ? TLMotion.skeletonCards(3) : '<div class="empty">Loading your tickets...</div>';
   loadTableSection(user).catch(() => {});
 
   // Query Supabase tickets strictly for current user ID

@@ -167,6 +167,13 @@ authCard.addEventListener('input', (e) => {
   if (!authCard.querySelector('input[aria-invalid]')) authStatus.innerHTML = '';
 });
 
+// Feedback when leaving a field, so the user sees the problem before submitting.
+authCard.addEventListener('focusout', (e) => {
+  const input = e.target;
+  if (!input.matches || !input.matches('input[required]') || input.type === 'checkbox' || !input.value.trim()) return;
+  setFieldError(input, fieldProblem(input));
+});
+
 // Slide the panel across, swapping the forms while it covers the card
 function switchForm(type) {
   if (switching || authCard.dataset.mode === type) return;
