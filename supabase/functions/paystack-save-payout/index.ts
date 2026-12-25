@@ -91,6 +91,9 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Check only: the name has been confirmed above, so return it without saving anything.
+  if (body?.check_only === true) return json({ ok: true, check_only: true, account_name: accountName });
+
   const businessName = (profile.name || profile.nickname || "Tag Line Organizer").slice(0, 100);
   const { data: existing } = await admin
     .from("organizer_payouts")

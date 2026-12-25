@@ -594,42 +594,113 @@ async function loadPayoutSettings() {
     ? `Paid into ${payout.account_name} · ${payout.bank_name} ····${String(payout.account_number).slice(-4)}`
     : 'No payout account yet. Add one before your paid events can sell tickets.';
 
+  const checkBtn = document.getElementById('payoutCheckBtn');
+  const checkBox = document.getElementById('payoutCheck');
+  const saveBtn = document.getElementById('payoutSubmit');
+  const accountInput = document.getElementById('payoutAccount');
+  let checkedKey = '';
+
+  const currentKey = () => `${bankSelect.value}|${accountInput.value.trim()}`;
+  const resetCheck = () => {
+    checkedKey = '';
+    saveBtn.disabled = true;
+    checkBox.hidden = true;
+    checkBox.className = 'payout-check';
+  };
+  accountInput.addEventListener('input', resetCheck);
+
+  async function callPayout(payload) {
+    const { data: fresh } = await supabaseClient.auth.getSession();
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/paystack-save-payout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${fresh?.session?.access_token || SUPABASE_ANON_KEY}`
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || 'Could not check that account.');
+    return data;
+  }
+
+  function payloadFromForm() {
+    const selected = bankSelect.options[bankSelect.selectedIndex];
+    return {
+      bank_code: bankSelect.value,
+      bank_name: selected?.dataset.name || selected?.textContent || '',
+      account_number: accountInput.value.trim()
+    };
+  }
+
+  function showCheck(ok, title, lines) {
+    checkBox.className = ok ? 'payout-check' : 'payout-check err';
+    checkBox.textContent = '';
+    const head = document.createElement('b');
+    head.textContent = title;
+    checkBox.appendChild(head);
+    lines.forEach((line) => {
+      const small = document.createElement('small');
+      small.textContent = line;
+      checkBox.appendChild(small);
+    });
+    checkBox.hidden = false;
+  }
+
+  checkBtn.addEventListener('click', async () => {
+    if (!bankSelect.value) {
+      showToast('PAYOUT ERROR', 'Choose your bank first.', '⚠️');
+      return;
+    }
+    if (!/^\d{10}$/.test(accountInput.value.trim())) {
+      showToast('PAYOUT ERROR', 'Account number must be 10 digits.', '⚠️');
+      return;
+    }
+    checkBtn.disabled = true;
+    checkBtn.textContent = 'Checking...';
+    try {
+      const data = await callPayout({ ...payloadFromForm(), check_only: true });
+      checkedKey = currentKey();
+      showCheck(true, '✓ Account name checked', [
+        `Account name at the bank: ${data.account_name}`,
+        'Matches your CAC name: yes'
+      ]);
+      saveBtn.disabled = false;
+    } catch (err) {
+      checkedKey = '';
+      saveBtn.disabled = true;
+      showCheck(false, 'Account not checked', [err.message]);
+    } finally {
+      checkBtn.disabled = false;
+      checkBtn.textContent = 'Check account';
+    }
+  });
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!bankSelect.value) {
       showToast('PAYOUT ERROR', 'Choose your bank first.', '⚠️');
       return;
     }
-    const btn = document.getElementById('payoutSubmit');
-    const selected = bankSelect.options[bankSelect.selectedIndex];
-    const payload = {
-      bank_code: bankSelect.value,
-      bank_name: selected?.dataset.name || selected?.textContent || '',
-      account_number: document.getElementById('payoutAccount').value.trim()
-    };
-    btn.disabled = true;
-    btn.textContent = 'Checking account...';
+    if (checkedKey !== currentKey()) {
+      showToast('PAYOUT ERROR', 'Check the account before saving.', '⚠️');
+      return;
+    }
+    const payload = payloadFromForm();
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
     try {
-      const { data: fresh } = await supabaseClient.auth.getSession();
-      const resp = await fetch(`${SUPABASE_URL}/functions/v1/paystack-save-payout`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${fresh?.session?.access_token || SUPABASE_ANON_KEY}`
-        },
-        body: JSON.stringify(payload)
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(data.error || 'Could not save payout account.');
+      const data = await callPayout(payload);
       status.textContent = `Paid into ${data.account_name} · ${payload.bank_name} ····${payload.account_number.slice(-4)}`;
-      document.getElementById('payoutAccount').value = '';
+      accountInput.value = '';
+      resetCheck();
       showToast('PAYOUT SAVED', `Account verified: ${data.account_name}`, '✅');
     } catch (err) {
       showToast('PAYOUT ERROR', err.message, '⚠️');
     } finally {
-      btn.disabled = false;
-      btn.textContent = 'Save payout account';
+      saveBtn.textContent = 'Save payout account';
+      saveBtn.disabled = checkedKey === '';
     }
   });
 }
