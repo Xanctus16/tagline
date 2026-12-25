@@ -693,9 +693,7 @@ async function claimEventTicket(eventId, tierIndex = 0) {
 
 async function loadOrganizersData() {
   const container = document.getElementById('organizerGrid') || document.getElementById('organizersGrid') || document.getElementById('organizerList');
-  if (container) {
-    container.innerHTML = `<div class="empty">Loading organizers...</div>`;
-  }
+  if (container && window.TLMotion) container.innerHTML = TLMotion.skeletonCards(4);
 
   const [profilesRes, eventsRes] = await Promise.all([
     supabaseClient
@@ -729,11 +727,26 @@ window.openOrganizerModal = openOrganizerModal;
 window.closeOrganizerModal = closeOrganizerModal;
 window.claimEventTicket = claimEventTicket;
 
+// Skeleton cards from the first paint. If the page is still loading after 10 seconds, show an error with Retry.
+function startOrganizers() {
+  const grid = document.getElementById('organizerGrid') || document.getElementById('organizersGrid') || document.getElementById('organizerList');
+  const stop = grid && window.TLMotion
+    ? TLMotion.loadingGuard(grid, TLMotion.skeletonCards(4), startOrganizers)
+    : () => {};
+  return (async () => {
+    try {
+      renderNavbar();
+      await syncAuthState();
+      renderNavbar();
+      await loadOrganizersData();
+    } finally {
+      stop();
+    }
+  })();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
-  renderNavbar();
-  await syncAuthState();
-  renderNavbar();
-  await loadOrganizersData();
+  await startOrganizers();
 
   const searchInput = document.getElementById('organizerSearch') || document.getElementById('searchInput');
   if (searchInput) {

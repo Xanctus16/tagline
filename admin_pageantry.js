@@ -89,9 +89,14 @@ function stampUpdated() {
 // Refresh by hand or every 30 seconds. Failed refreshes keep the last good numbers on screen.
 async function refreshNow() {
   const btn = document.getElementById('apRefresh');
-  btn.disabled = true;
-  try { await load(); } catch (err) { setStatus('Refresh failed: ' + (err?.message || err), true); }
-  btn.disabled = false;
+  const busy = TLMotion.busy(btn, 'Refreshing…');
+  try {
+    await load();
+    busy.success('✓ Updated');
+  } catch (err) {
+    busy.fail();
+    setStatus('Refresh failed: ' + (err?.message || err), true);
+  }
 }
 
 function buildFilter() {

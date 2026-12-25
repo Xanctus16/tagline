@@ -103,18 +103,19 @@ async function saveWindow() {
     return;
   }
   const btn = $('ctWinSave');
-  btn.disabled = true;
+  const busy = TLMotion.busy(btn, 'Saving…');
   setStatus(statusEl, 'Saving…');
   const { error } = await supabaseClient.rpc('set_voting_window', {
     p_event: eventId,
     p_start: start ? start.toISOString() : null,
     p_end: end ? end.toISOString() : null,
   });
-  btn.disabled = false;
   if (error) {
+    busy.fail();
     setStatus(statusEl, error.message, true);
     return;
   }
+  busy.success('✓ Saved');
   setStatus(statusEl, 'Voting window saved.');
 }
 
@@ -260,7 +261,7 @@ async function saveAward(event) {
   const price = readPrice();
   if (!price.ok) return setStatus(status, price.message, true);
 
-  btn.disabled = true;
+  const busy = TLMotion.busy(btn, 'Saving award…');
   setStatus(status, 'Saving award…');
   try {
     const { data: authData } = await supabaseClient.auth.getUser();
@@ -314,12 +315,19 @@ async function saveAward(event) {
   } catch (err) {
     setStatus(status, err.message || 'Something went wrong.', true);
   } finally {
-    btn.disabled = false;
+    busy.fail();
   }
 }
 
 (async function init() {
-  const ok = await loadEvent();
+  // Skeleton rows while the event loads; a slow load gets an error with Retry.
+  const stop = TLMotion.loadingGuard($('ctEventStatus'), TLMotion.skeletonRows(2), () => location.reload());
+  let ok = false;
+  try {
+    ok = await loadEvent();
+  } finally {
+    stop();
+  }
   if (!ok) return;
 
   $('ctAddStaged').addEventListener('click', addStaged);

@@ -93,5 +93,101 @@
     el._countRaf = requestAnimationFrame(step);
   }
 
-  window.TLMotion = { holdToConfirm: holdToConfirm, skeletonCards: skeletonCards, countTo: countTo };
+  // Instant button feedback. Disables the button and shows busyText straight away.
+  // success() shows a tick briefly, then restores the label. After 15 seconds the label is
+  // restored anyway, so a button never stays stuck on "Saving…".
+  // disabledAfter() (optional) says whether the button should stay disabled once restored.
+  function busy(btn, busyText, disabledAfter) {
+    var prev = btn.textContent;
+    var timer = setTimeout(restore, 15000);
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    btn.textContent = busyText;
+    function restore() {
+      clearTimeout(timer);
+      btn.disabled = disabledAfter ? !!disabledAfter() : false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = prev;
+    }
+    return {
+      success: function (text) {
+        clearTimeout(timer);
+        btn.textContent = text || '\u2713 Saved';
+        setTimeout(restore, 900);
+      },
+      fail: restore
+    };
+  }
+
+  // Rejects if the promise has not settled within ms. The request may still finish later,
+  // so callers re-read the data rather than assuming it failed.
+  function timeout(promise, ms, message) {
+    var t;
+    return Promise.race([
+      Promise.resolve(promise),
+      new Promise(function (_, reject) {
+        t = setTimeout(function () { reject(new Error(message || 'Timed out')); }, ms);
+      })
+    ]).then(function (v) { clearTimeout(t); return v; }, function (e) { clearTimeout(t); throw e; });
+  }
+
+  function skeletonRows(n) {
+    var html = '<span class="tl-sr">Loading</span>';
+    for (var i = 0; i < n; i++) {
+      html += '<div class="tl-skel-row" aria-hidden="true"><div class="tl-skel-dot"></div><div class="tl-skel-stack"><div class="tl-skel-line"></div><div class="tl-skel-line short"></div></div></div>';
+    }
+    return html;
+  }
+
+  function errorState(el, message, retry) {
+    el.innerHTML = '';
+    var box = document.createElement('div');
+    box.className = 'tl-error';
+    box.setAttribute('role', 'alert');
+    var p = document.createElement('p');
+    p.textContent = message;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tl-retry';
+    b.textContent = 'Retry';
+    b.addEventListener('click', function () { if (retry) retry(); });
+    box.appendChild(p);
+    box.appendChild(b);
+    el.appendChild(box);
+  }
+
+  // Shows skeleton markup in el. If the load has not finished after 10 seconds, shows an
+  // error with a Retry button. Returns stop(), which the caller runs when the load ends.
+  function loadingGuard(el, skeletonHtml, retry, message) {
+    el.innerHTML = skeletonHtml;
+    var t = setTimeout(function () {
+      errorState(el, message || 'This is taking too long. Check your connection and try again.', retry);
+    }, 10000);
+    return function stop() { clearTimeout(t); };
+  }
+
+  // Inline onerror for images: first try the full-size original, then give up quietly.
+  // Pages pass onGiveUp to tidy up, for example to drop a "has image" class.
+  function imgFallback(img, onGiveUp) {
+    if (img.dataset.orig && !img.dataset.fb) {
+      img.dataset.fb = '1';
+      img.src = img.dataset.orig;
+      return;
+    }
+    if (onGiveUp) onGiveUp.call(img);
+    img.remove();
+  }
+
+  // Asks Supabase Storage for a smaller copy of a public image. Other URLs are returned unchanged.
+  function resizedUrl(url, width) {
+    if (!url || url.indexOf('/storage/v1/object/public/') === -1) return url;
+    var sep = url.indexOf('?') === -1 ? '?' : '&';
+    return url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + sep + 'width=' + width + '&quality=70&resize=cover';
+  }
+
+  window.TLMotion = {
+    holdToConfirm: holdToConfirm, skeletonCards: skeletonCards, countTo: countTo,
+    busy: busy, timeout: timeout, skeletonRows: skeletonRows, errorState: errorState,
+    loadingGuard: loadingGuard, imgFallback: imgFallback, resizedUrl: resizedUrl
+  };
 })();

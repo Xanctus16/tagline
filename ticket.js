@@ -202,7 +202,7 @@ async function loadTableSection(user) {
 }
 
 async function payTableSeat(eventId, tierName, tableId, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = 'Starting payment…'; }
+  const busy = btn ? TLMotion.busy(btn, 'Starting payment…') : null;
   try {
     const { data: sessionData } = await supabaseClient.auth.getSession();
     const accessToken = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
@@ -215,7 +215,7 @@ async function payTableSeat(eventId, tierName, tableId, btn) {
     if (!resp.ok || !payData.authorization_url) throw new Error(payData.error || 'Could not start payment.');
     window.location.href = payData.authorization_url;
   } catch (err) {
-    if (btn) { btn.disabled = false; btn.textContent = 'Pay your share'; }
+    if (busy) busy.fail();
     showToast('PAYMENT ERROR', err.message || 'Could not start payment.', '⚠️');
   }
 }
@@ -355,9 +355,8 @@ function downloadTicketImage(ticketId) {
 window.goToCategory = goToCategory;
 window.logout = logout;
 async function resendPassEmail(ticketId, btn) {
-  const original = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'Sending...';
+  const busy = TLMotion.busy(btn, 'Sending…');
+  let sent = false;
   try {
     const { data: sessionData } = await supabaseClient.auth.getSession();
     const token = sessionData?.session?.access_token;
@@ -369,22 +368,19 @@ async function resendPassEmail(ticketId, btn) {
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(data.error || 'Could not send the email.');
-    if (data.emailed) showToast('EMAIL SENT', 'Your pass has been emailed to you.', '✉️');
+    if (data.emailed) { sent = true; showToast('EMAIL SENT', 'Your pass has been emailed to you.', '✉️'); }
     else if (data.reason === 'sent recently') showToast('ALREADY SENT', 'Please wait a few minutes before asking again.', '⚠️');
     else showToast('NOT SENT', data.reason || 'The email could not be sent.', '⚠️');
   } catch (err) {
     showToast('EMAIL ERROR', err.message, '⚠️');
   } finally {
-    btn.disabled = false;
-    btn.textContent = original;
+    if (sent) busy.success('✓ Sent'); else busy.fail();
   }
 }
 // Buyer asks for 97% back. Allowed only up to the event's refund cutoff (the server checks that).
 async function requestRefund(ticketId, btn) {
   if (!window.confirm('Request a refund of 97% of what you paid? Your pass will stop working.')) return;
-  const original = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'Requesting...';
+  const busy = TLMotion.busy(btn, 'Requesting…');
   try {
     const { data: sessionData } = await supabaseClient.auth.getSession();
     const token = sessionData?.session?.access_token;
@@ -400,8 +396,7 @@ async function requestRefund(ticketId, btn) {
     setTimeout(() => window.location.reload(), 1500);
   } catch (err) {
     showToast('REFUND ERROR', err.message, '⚠️');
-    btn.disabled = false;
-    btn.textContent = original;
+    busy.fail();
   }
 }
 window.requestRefund = requestRefund;
