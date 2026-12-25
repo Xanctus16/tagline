@@ -390,8 +390,18 @@ button:disabled {
   min-width: 0;
 }
 
-.filters input,
-.filters select {
+/* Option lists are wider than their box so names do not wrap; the last box aligns its list to the right. */
+.filters .tg-picker-panel {
+  width: 240px;
+  max-width: calc(100vw - 32px);
+}
+.filters .tg-picker:last-child .tg-picker-panel {
+  left: auto;
+  right: 0;
+}
+
+.filters > input,
+.filters > select {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -402,8 +412,8 @@ button:disabled {
 }
 
 
-.filters input:focus,
-.filters select:focus {
+.filters > input:focus,
+.filters > select:focus {
   border-color: var(--accent);
 }
 
