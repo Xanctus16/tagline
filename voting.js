@@ -1,5 +1,5 @@
 // Public voting page. Voters must be signed in (they are sent to login.html first).
-// Free awards: one free vote per account in each award (category), cast through the cast_free_vote function.
+// Free awards: one free vote per account in each award (category). Casting again in the same award moves the vote (cast_free_vote).
 // Paid awards: shown with their price; voting opens when payments are live, so the button stays disabled.
 // No vote counts are shown on this page.
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
@@ -99,9 +99,15 @@ function renderPanel() {
   } else if (myFreeVotes.has(c.award_id)) {
     const usedId = myFreeVotes.get(c.award_id);
     const usedOn = contestants.find(x => x.id === usedId);
-    $('vtNote').textContent = `You have used your free vote for ${award.name}${usedOn ? ' on ' + usedOn.name : ''}. Each account gets one free vote in each category.`;
-    btn.textContent = usedId === c.id ? 'Your vote' : 'Vote used';
-    btn.disabled = true;
+    if (usedId === c.id) {
+      $('vtNote').textContent = `This is your free vote for ${award.name}. You can switch it to someone else until voting closes.`;
+      btn.textContent = 'Your vote';
+      btn.disabled = true;
+    } else {
+      $('vtNote').textContent = `Your free vote for ${award.name} is on ${usedOn ? usedOn.name : 'someone else'}. Tap below to move it to ${c.name}. You can change it until voting closes.`;
+      btn.textContent = 'Change my vote to ' + c.name;
+      btn.disabled = false;
+    }
   } else {
     $('vtNote').textContent = `One free vote per account for ${award.name}. You can\u2019t change it after voting.`;
     btn.textContent = 'Vote for free';
