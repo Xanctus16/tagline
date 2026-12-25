@@ -375,6 +375,21 @@ button:disabled {
   margin: 24px 0;
 }
 
+/* Search on its own line; Campus, Category and Date share one row of equal boxes. */
+.filters #search {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.filters .tg-picker {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.filters .tg-picker-label {
+  min-width: 0;
+}
+
 .filters input,
 .filters select {
   background: var(--panel);
@@ -386,15 +401,6 @@ button:disabled {
   min-height: 44px;
 }
 
-.filters input {
-  flex: 1 1 220px;
-  min-width: 190px;
-}
-
-.filters select {
-  flex: 0 1 190px;
-  min-width: 145px;
-}
 
 .filters input:focus,
 .filters select:focus {
@@ -905,14 +911,12 @@ button:disabled {
 
 @media (max-width: 640px) {
   .filters {
-    flex-direction: column;
-    align-items: stretch;
+    gap: 8px;
   }
-  .filters input,
-  .filters select {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
+  .filters .tg-picker-trigger {
+    padding: 12px 10px;
+    font-size: 14px;
+    gap: 6px;
   }
   .sectionhead {
     flex-direction: column;
