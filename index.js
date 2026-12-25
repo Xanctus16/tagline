@@ -519,23 +519,11 @@ function resetFilters() {
   if (campusEl) campusEl.value = 'all';
   if (categoryEl) categoryEl.value = 'all';
   const whenEl = document.getElementById('when');
-  const whenDateEl = document.getElementById('whenDate');
   if (whenEl) whenEl.value = 'all';
-  if (whenDateEl) { whenDateEl.value = ''; whenDateEl.hidden = true; }
   renderEvents();
 }
 
-function onWhenChange() {
-  const whenEl = document.getElementById('when');
-  const whenDateEl = document.getElementById('whenDate');
-  if (whenDateEl) {
-    whenDateEl.hidden = whenEl?.value !== 'pick';
-    if (whenDateEl.hidden) whenDateEl.value = '';
-  }
-  renderEvents();
-}
-
-function matchesWhenFilter(eventDateStr, selectedWhen, pickedDate) {
+function matchesWhenFilter(eventDateStr, selectedWhen) {
   if (!selectedWhen || selectedWhen === 'all') return true;
   const dt = parseDateSafe(eventDateStr);
   if (!dt) return false;
@@ -551,13 +539,6 @@ function matchesWhenFilter(eventDateStr, selectedWhen, pickedDate) {
   if (selectedWhen === 'month') {
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     return dt >= startToday && dt < end;
-  }
-  if (selectedWhen === 'pick') {
-    if (!pickedDate) return true;
-    const start = new Date(`${pickedDate}T00:00:00`);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
-    return dt >= start && dt < end;
   }
   return true;
 }
@@ -709,13 +690,12 @@ function renderEvents() {
   const c = document.getElementById('campus')?.value || 'all';
   const k = document.getElementById('category')?.value || 'all';
   const w = document.getElementById('when')?.value || 'all';
-  const pickedDate = document.getElementById('whenDate')?.value || '';
 
   const filtered = appState.events.filter(e =>
     !isExpiredPastEvent(getEventDateValue(e)) &&
     matchesCampusFilter(getEventCampus(e), c) &&
     matchesCategoryFilter(getEventCategory(e), k) &&
-    matchesWhenFilter(getEventDateValue(e), w, pickedDate) &&
+    matchesWhenFilter(getEventDateValue(e), w) &&
     matchesSearchQuery(e, q)
   );
 

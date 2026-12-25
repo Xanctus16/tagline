@@ -82,7 +82,7 @@
 
           <label for="campus" class="sr-only">Filter by campus</label>
           <select id="campus" onchange="renderEvents()" data-picker>
-            <option value="all">All campuses</option>
+            <option value="all">Campus</option>
             <option value="SDU, Ozoro">SDU, Ozoro</option>
             <option value="SDU, Orerokpe">SDU, Orerokpe</option>
             <option value="SDU, Oleh">SDU, Oleh</option>
@@ -95,7 +95,7 @@
 
           <label for="category" class="sr-only">Filter by category</label>
           <select id="category" onchange="renderEvents()" data-picker>
-            <option value="all">All categories</option>
+            <option value="all">Category</option>
             <option value="Music & Nightlife">Music &amp; Nightlife</option>
             <option value="Comedy">Comedy</option>
             <option value="Academic Events">Academic Events</option>
@@ -113,14 +113,11 @@
           </select>
 
           <label for="when" class="sr-only">Filter by date</label>
-          <select id="when" onchange="onWhenChange()" data-picker>
+          <select id="when" onchange="renderEvents()" data-picker>
             <option value="all">Any date</option>
             <option value="week">This week</option>
             <option value="month">This month</option>
-            <option value="pick">Pick a date</option>
           </select>
-          <label for="whenDate" class="sr-only">Choose a date</label>
-          <input id="whenDate" type="date" hidden oninput="renderEvents()">
         </div>
 
         <div class="sectionhead">
