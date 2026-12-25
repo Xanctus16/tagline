@@ -578,20 +578,41 @@ button:hover,
   font-size: 14px;
   color: var(--muted, #6b5646);
 }
-.offline-row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.offline-row select {
-  flex: 1 1 200px;
-  min-width: 0;
-  padding: 10px 12px;
+.offline-event {
+  display: block;
+  width: 100%;
+  margin: 4px 0 10px;
+  padding: 12px 14px;
+  border: none;
   border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
+  background: #132039;
+  color: #f5ece0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.offline-event:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+.offline-event-label {
+  display: block;
+  font-size: 12px;
+  color: #a9b4d0;
+}
+.offline-event-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.offline-event-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .offline-conflicts .offline-conflict {
   font-size: 13px;

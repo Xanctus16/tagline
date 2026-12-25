@@ -319,45 +319,57 @@ function isEventToday(dateStr) {
 
 // Which saved event an offline scan belongs to. Today's event wins; with only one saved event
 // that is used. When several events are saved and none is today, the organizer must choose.
+const OFFLINE_CHOICE_KEY = 'tl_offline_choice';
+
+function readChosenOffline() {
+  try { return localStorage.getItem(OFFLINE_CHOICE_KEY) || ''; } catch (_e) { return ''; }
+}
+
+function writeChosenOffline(eventId) {
+  try { localStorage.setItem(OFFLINE_CHOICE_KEY, eventId); } catch (_e) { /* storage unavailable */ }
+}
+
 function pickOfflineEvent() {
   const saved = savedOfflineEventIds().filter(id => readOffline(id));
   if (saved.length === 0) return { id: '', ambiguous: false, saved };
+  const chosen = readChosenOffline();
+  if (chosen && saved.includes(chosen)) return { id: chosen, ambiguous: false, saved };
   if (saved.length === 1) return { id: saved[0], ambiguous: false, saved };
   const today = saved.filter(id => isEventToday(readOffline(id).date));
   if (today.length === 1) return { id: today[0], ambiguous: false, saved };
-  return { id: '', ambiguous: true, saved: today.length ? today : saved };
+  return { id: '', ambiguous: true, saved };
 }
 
 function renderOfflineCard() {
   const statusEl = document.getElementById('offlineStatus');
   const syncBtn = document.getElementById('offlineSync');
   const conflictEl = document.getElementById('offlineConflicts');
-  const select = document.getElementById('offlineEvent');
+  const eventBtn = document.getElementById('offlineEventBtn');
+  const eventTitleEl = document.getElementById('offlineEventTitle');
   if (!statusEl) return;
 
   const offlineNow = !navigator.onLine;
   const picked = pickOfflineEvent();
   const saved = picked.saved.map(id => ({ id, d: readOffline(id) })).filter(x => x.d);
   const pending = saved.reduce((n, x) => n + x.d.scans.length, 0);
+  const shown = picked.id ? saved.find(x => x.id === picked.id) : null;
+
+  if (eventTitleEl) {
+    eventTitleEl.textContent = shown ? shown.d.title : (saved.length ? 'Choose an event' : 'No event saved yet');
+  }
+  if (eventBtn) eventBtn.disabled = saved.length < 2;
 
   if (!saved.length) {
     statusEl.textContent = offlineNow
-      ? "You're offline. Your passes are saved here automatically when you are online."
-      : 'Your events are saved here automatically while you are online. Nothing saved yet.';
-  } else if (picked.ambiguous) {
-    statusEl.textContent = 'Several events are saved on this device. Choose the event you are checking people into.';
+      ? "You're offline. Passes are saved here automatically when you are online."
+      : 'Passes for your events are saved here automatically while you are online.';
+  } else if (!shown) {
+    statusEl.textContent = 'Several events are saved on this device. Tap the event to choose one.';
   } else {
-    const x = saved.find(s => s.id === picked.id) || saved[0];
-    const count = Object.keys(x.d.passes).length;
-    const when = new Date(x.d.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    statusEl.textContent = `Ready offline · ${x.d.title} · ${count} passes · updated ${when}. ${pending} scan${pending === 1 ? '' : 's'} waiting to sync.${offlineNow ? " You're offline now." : ''}`;
-  }
-
-  // Choose-an-event dropdown only appears when the device cannot tell which event is in use.
-  if (select) {
-    select.hidden = !picked.ambiguous;
-    select.innerHTML = '<option value="">Choose an event</option>' +
-      picked.saved.map(id => { const d = readOffline(id); return d ? `<option value="${esc(id)}">${esc(d.title)}</option>` : ''; }).join('');
+    const count = Object.keys(shown.d.passes).length;
+    const when = new Date(shown.d.savedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const scanText = pending ? `${pending} scan${pending === 1 ? '' : 's'} waiting to sync.` : 'No scans waiting to sync.';
+    statusEl.textContent = `Ready offline · ${count} passes · updated ${when}. ${scanText}${offlineNow ? " You're offline now." : ''}`;
   }
 
   if (syncBtn) syncBtn.hidden = !pending || offlineNow;
@@ -448,7 +460,14 @@ if (offlineSyncBtn) {
   });
 }
 
-document.getElementById('offlineEvent')?.addEventListener('change', renderOfflineCard);
+document.getElementById('offlineEventBtn')?.addEventListener('click', () => {
+  const picked = pickOfflineEvent();
+  if (picked.saved.length < 2) return;
+  const current = picked.id || picked.saved[0];
+  const next = picked.saved[(picked.saved.indexOf(current) + 1) % picked.saved.length];
+  writeChosenOffline(next);
+  renderOfflineCard();
+});
 document.getElementById('offlineConflicts')?.addEventListener('click', (e) => {
   const btn = e.target.closest('.offline-dismiss');
   if (!btn) return;
@@ -602,9 +621,9 @@ function loadScanLib() {
   });
 }
 
-// Pass codes look like TL-ABCD2345 (older ones are shorter). Anything else is not ours.
+// Pass codes look like TKT-… (paid) or TL-… (free). Anything else is not ours.
 function codeFromQrText(text) {
-  const m = String(text || '').toUpperCase().match(/\bTL-[A-Z0-9]{4,12}\b/);
+  const m = String(text || '').toUpperCase().match(/\b(?:TKT|TL)-[A-Z0-9]{4,24}\b/);
   return m ? m[0] : null;
 }
 
