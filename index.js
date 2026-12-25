@@ -685,7 +685,7 @@ function renderEvents() {
 
   if (appState.isLoadingEvents) {
     if (countEl) countEl.textContent = 'Loading…';
-    renderGridMessage('Loading approved events…', 'Fetching the latest campus events from Supabase.');
+    if (window.TLMotion && document.getElementById('eventGrid')) { document.getElementById('eventGrid').innerHTML = TLMotion.skeletonCards(6); } else { renderGridMessage('Loading approved events…', 'Fetching the latest campus events from Supabase.'); }
     return;
   }
 

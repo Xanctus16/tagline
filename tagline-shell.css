@@ -362,3 +362,26 @@ button, input, select, textarea { font-family: inherit; }
 .tl-bell-item small { font-size: 11px; color: var(--muted, #aeb8d4); }
 .tl-bell-item.unread strong::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent, #ff7b36); margin-right: 6px; vertical-align: middle; }
 .tl-bell-empty { margin: 0; font-size: 13px; color: var(--muted, #aeb8d4); }
+
+/* ---- Microinteractions: hold to confirm, skeletons, theme reveal, input hints ---- */
+.tl-hold { position: relative; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.tl-hold::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.28); transform: scaleX(0); transform-origin: left center; pointer-events: none; }
+.tl-hold.tl-holding::after { animation: tl-hold-fill var(--tl-hold-ms, 1200ms) linear forwards; }
+@keyframes tl-hold-fill { to { transform: scaleX(1); } }
+.tl-skel-card { min-height: 200px; border-radius: 16px; border: 1px solid rgba(127, 140, 170, 0.22); background: rgba(127, 140, 170, 0.08); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.tl-skel-img { flex: 1; min-height: 120px; border-radius: 12px; background: rgba(127, 140, 170, 0.18); }
+.tl-skel-line { height: 12px; width: 80%; border-radius: 6px; background: rgba(127, 140, 170, 0.18); }
+.tl-skel-line.short { width: 45%; }
+.tl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.payout-hint { display: block; margin-top: 6px; font-size: 12px; color: #B9BFCD; }
+.payout-hint.ok { color: #6FD1A6; }
+.payout-hint.bad { color: #FF9F4A; }
+@media (prefers-reduced-motion: reduce) {
+  .tl-hold.tl-holding::after { animation: none; transform: scaleX(1); opacity: 0.35; }
+}
+
+/* Button press: buttons shrink slightly while pressed and spring back on release. */
+button:not(:disabled) { transition: background .15s, color .15s, transform 160ms cubic-bezier(.2, .8, .2, 1); }
+button:not(:disabled):active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) { button:not(:disabled):active { transform: none; } }

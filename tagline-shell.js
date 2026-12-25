@@ -243,8 +243,20 @@
   }
   modeBtn.addEventListener('click', function () {
     if (!window.TLTheme) return;
-    window.TLTheme.setDark(window.TLTheme.isLight());
-    paintMode();
+    var toDark = window.TLTheme.isLight();
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduce) { window.TLTheme.setDark(toDark); paintMode(); return; }
+    // The new theme grows outward from the toggle, instead of flashing.
+    var r = modeBtn.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    var t = document.startViewTransition(function () { window.TLTheme.setDark(toDark); paintMode(); });
+    t.ready.then(function () {
+      document.documentElement.animate(
+        { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)'] },
+        { duration: 500, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(function () {});
   });
   paintMode();
 

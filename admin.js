@@ -135,7 +135,7 @@ function renderCards() {
     // An organizer's cancellation request waiting for an admin decision.
     const cancelBox = ev.cancel_requested_at && ev.status !== 'cancelled'
       ? `<div class="admin-meta"><strong>Cancellation requested:</strong> ${esc(ev.cancel_reason || 'No reason given')}<br>
-           <button type="button" class="danger" data-cancel-action="approve" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Approve cancellation</button>
+           <button type="button" class="danger tl-hold" data-cancel-action="approve" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Approve cancellation</button>
            <button type="button" class="secondary" data-cancel-action="reject" data-id="${esc(ev.id)}" ${busy ? 'disabled' : ''}>Keep event live</button></div>`
       : '';
 
@@ -233,7 +233,6 @@ async function refundListingFee(id, button) {
 
 async function reviewCancellation(id, action, button) {
   if (state.busyIds.has(id)) return;
-  if (action === 'approve' && !window.confirm('Cancel this event? No more passes can be sold, and every buyer is refunded 97%.')) return;
   state.busyIds.add(id);
   if (button) button.disabled = true;
   try {
@@ -397,6 +396,7 @@ function bindEvents() {
     });
   });
 
+  if (window.TLMotion) TLMotion.holdToConfirm('button.tl-hold[data-cancel-action="approve"]', function (el) { reviewCancellation(el.dataset.id, 'approve', el); });
   document.getElementById('eventList').addEventListener('click', e => {
     const cancelBtn = e.target.closest('button[data-cancel-action]');
     if (cancelBtn) {

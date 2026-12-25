@@ -210,7 +210,7 @@ async function loadDashboard() {
   if (!user || !isOrganizer) return;
 
   const grid = document.getElementById('myEventsGrid');
-  grid.innerHTML = '<div class="empty">Loading your managed events...</div>';
+  grid.innerHTML = window.TLMotion ? TLMotion.skeletonCards(3) : '<div class="empty">Loading your managed events...</div>';
 
   // Only events this account owns. Matching on the organizer name let other accounts see
   // events that share a name, so ownership is checked by user ID instead.
@@ -258,15 +258,15 @@ async function loadDashboard() {
   const earnings = renderEarnings(myEvents, myTickets);
 
   document.getElementById('statEvents').textContent = myEvents.length;
-  document.getElementById('statTickets').textContent = myTickets.length;
-  document.getElementById('statRevenue').textContent = naira(earnings.gross);
+  setStat('statTickets', myTickets.length);
+  setStat('statRevenue', earnings.gross, n => naira(Math.round(n)));
   dashboardEvents = myEvents;
   dashboardSummaries = {};
   myEvents.forEach(e => {
     dashboardSummaries[String(e.id)] = summariseEvent(e, myTickets.filter(t => String(t.event_id) === String(e.id)));
   });
   const allSums = Object.values(dashboardSummaries);
-  document.getElementById('statCheckedIn').textContent = allSums.reduce((n, s) => n + s.checkedIn, 0);
+  setStat('statCheckedIn', allSums.reduce((n, s) => n + s.checkedIn, 0));
 
   myEvents.forEach(e => {
     const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;
@@ -277,10 +277,10 @@ async function loadDashboard() {
     if (e.cancel_requested_at && !isCancelled) {
       cancelControl = '<span class="meta">Cancellation waiting for admin approval</span>';
     } else if (e.status === 'approved' && !isPast) {
-      cancelControl = `<button type="button" class="secondary" data-request-cancel="${esc(e.id)}" title="Ask an admin to cancel this event">Cancel</button>`;
+      cancelControl = `<button type="button" class="secondary tl-hold" data-request-cancel="${esc(e.id)}" title="Ask an admin to cancel this event">Cancel</button>`;
     }
     if (cancelControl === '' && e.status === 'pending' && !isPast && !isCancelled) {
-      cancelControl = `<button type="button" class="secondary" data-withdraw-event="${esc(e.id)}" title="Withdraw this pending listing">Cancel</button>`;
+      cancelControl = `<button type="button" class="secondary tl-hold" data-withdraw-event="${esc(e.id)}" title="Withdraw this pending listing">Cancel</button>`;
     }
     const card = document.createElement('div');
     card.className = 'card event-card';
@@ -368,7 +368,6 @@ function canManageContestants(e) {
 
 // A pending event has not been approved, so nothing is live. The organizer can withdraw it straight away.
 async function withdrawEvent(eventId, btn) {
-  if (!window.confirm('Cancel this listing? It has not been approved, so nothing is live yet. If a listing fee was paid, the admin refunds it.')) return;
   btn.disabled = true;
   const { data: authData } = await supabaseClient.auth.getUser();
   const uid = authData?.user?.id || null;
@@ -421,6 +420,14 @@ async function requestCancellation(eventId, btn) {
 // Pending payments are left out. Paystack may also charge its own fee, so "To you" is an estimate.
 const TAG_LINE_FEE = 0.03;
 const PAID_STATUSES = ['valid', 'used'];
+
+// Dashboard numbers count to their new value. Falls back to a plain value if the helper is missing.
+function setStat(id, value, format) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (window.TLMotion) { TLMotion.countTo(el, Number(value) || 0, format); return; }
+  el.textContent = format ? format(value) : value;
+}
 
 function naira(n) {
   return '₦' + Math.round(Number(n) || 0).toLocaleString('en-NG');
@@ -533,6 +540,8 @@ function exportAttendees(eventId, eventName) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+if (window.TLMotion) TLMotion.holdToConfirm('button.tl-hold[data-withdraw-event]', function (el) { withdrawEvent(el.dataset.withdrawEvent, el); });
+if (window.TLMotion) TLMotion.holdToConfirm('button.tl-hold[data-request-cancel]', function (el) { requestCancellation(el.dataset.requestCancel, el); });
 document.getElementById('myEventsGrid').addEventListener('click', (event) => {
   const withdrawButton = event.target.closest('button[data-withdraw-event]');
   if (withdrawButton) {
@@ -598,6 +607,16 @@ async function loadPayoutSettings() {
   const checkBox = document.getElementById('payoutCheck');
   const saveBtn = document.getElementById('payoutSubmit');
   const accountInput = document.getElementById('payoutAccount');
+  const accountHint = document.getElementById('payoutHint');
+  const updateAccountHint = () => {
+    const v = accountInput.value.trim();
+    const isTen = /^\d{10}$/.test(v);
+    if (!accountHint) return;
+    accountHint.classList.toggle('ok', isTen);
+    accountHint.classList.toggle('bad', v.length > 0 && !isTen);
+    accountHint.textContent = isTen ? '✓ 10 digits' : (v.length ? `${v.replace(/\D/g, '').length} of 10 digits` : 'Enter your 10-digit account number');
+  };
+  accountInput.addEventListener('input', updateAccountHint);
   let checkedKey = '';
 
   const currentKey = () => `${bankSelect.value}|${accountInput.value.trim()}`;
