@@ -77,6 +77,16 @@ Deno.serve(async (req) => {
       role: "organizer", verified: true, organizer_status: "approved",
     }).eq("id", app.user_id);
     if (profErr) return json({ error: "Could not update the account." }, 500);
+
+    // In-app notice for the notifications bell. A failure here must not undo the approval.
+    const { error: noteErr } = await admin.from("notifications").insert({
+      profile_id: app.user_id,
+      kind: "organizer_approved",
+      title: "You are verified",
+      body: "You can now host events. Add your payout account to receive money from paid tickets.",
+      link: "organizer_dashboard.html#payoutCard",
+    });
+    if (noteErr) console.error("approval notice failed", noteErr.message);
   } else {
     const deleteAfter = new Date(now.getTime() + REJECTED_DOCS_KEEP_DAYS * 24 * 3600 * 1000).toISOString();
     const { error: appErr } = await admin.from("organizer_applications").update({
