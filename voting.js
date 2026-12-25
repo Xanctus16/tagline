@@ -1,5 +1,5 @@
 // Public voting page. Voters must be signed in (they are sent to login.html first).
-// Free awards: one free vote per account for the whole event, cast through the cast_free_vote function.
+// Free awards: one free vote per account in each award (category), cast through the cast_free_vote function.
 // Paid awards: shown with their price; voting opens when payments are live, so the button stays disabled.
 // No vote counts are shown on this page.
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
@@ -16,7 +16,7 @@ let awards = [];          // { id, name, campus, price_ngn, contestants: [] }
 let contestants = [];     // flat list
 let activeAward = null;   // award id or null for "All"
 let selectedId = null;
-let myFreeContestantId = null;
+let myFreeVotes = new Map(); // award id -> contestant id the account used its free vote on, in that award
 let windowStart = null;   // voting_starts_at (ISO) or null = no start limit
 let windowEnd = null;     // voting_ends_at (ISO) or null = no end limit
 
@@ -57,7 +57,7 @@ function renderCards() {
     const award = awards.find(a => a.id === c.award_id);
     const isFree = award && award.price_ngn == null;
     const { data: img } = supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(c.photo_path);
-    const mine = myFreeContestantId === c.id;
+    const mine = myFreeVotes.get(c.award_id) === c.id;
     return `
       <button type="button" class="vt-card ${selectedId === c.id ? 'on' : ''} ${mine ? 'mine' : ''}" data-id="${esc(c.id)}">
         <img src="${esc(img.publicUrl)}" alt="${esc(c.name)}" loading="lazy">
@@ -96,13 +96,14 @@ function renderPanel() {
   if (!isFree) {
     $('vtNote').textContent = `Each vote costs ${naira(award.price_ngn)}. Paid votes are non-refundable.`;
     updatePaidButton(award);
-  } else if (myFreeContestantId) {
-    const usedOn = contestants.find(x => x.id === myFreeContestantId);
-    $('vtNote').textContent = `You have used your free vote${usedOn ? ' on ' + usedOn.name : ''}. Each account gets one free vote for this event.`;
-    btn.textContent = myFreeContestantId === c.id ? 'Your vote' : 'Vote used';
+  } else if (myFreeVotes.has(c.award_id)) {
+    const usedId = myFreeVotes.get(c.award_id);
+    const usedOn = contestants.find(x => x.id === usedId);
+    $('vtNote').textContent = `You have used your free vote for ${award.name}${usedOn ? ' on ' + usedOn.name : ''}. Each account gets one free vote in each category.`;
+    btn.textContent = usedId === c.id ? 'Your vote' : 'Vote used';
     btn.disabled = true;
   } else {
-    $('vtNote').textContent = 'One free vote per account for this event. You can\u2019t change it after voting.';
+    $('vtNote').textContent = `One free vote per account for ${award.name}. You can\u2019t change it after voting.`;
     btn.textContent = 'Vote for free';
     btn.disabled = false;
   }
@@ -207,8 +208,9 @@ async function castFreeVote() {
 }
 
 async function refreshMyVote() {
-  const { data, error } = await supabaseClient.rpc('my_free_vote', { p_event: eventId });
-  if (!error) myFreeContestantId = data || null;
+  const { data, error } = await supabaseClient.rpc('my_free_votes', { p_event: eventId });
+  if (error) return;
+  myFreeVotes = new Map((data || []).map(r => [r.award_id, r.contestant_id]));
 }
 
 async function init() {
