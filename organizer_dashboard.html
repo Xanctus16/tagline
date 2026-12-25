@@ -119,8 +119,10 @@
                 <label for="payoutAccount">Account number</label>
                 <input id="payoutAccount" type="text" inputmode="numeric" maxlength="10" placeholder="10 digits" required>
               </div>
+              <div class="payout-check" id="payoutCheck" hidden></div>
               <div class="payout-actions">
-                <button type="submit" id="payoutSubmit" class="payout-btn">Save payout account</button>
+                <button type="button" id="payoutCheckBtn" class="payout-btn payout-btn-check">Check account</button>
+                <button type="submit" id="payoutSubmit" class="payout-btn" disabled>Save payout account</button>
               </div>
             </form>
           </div>

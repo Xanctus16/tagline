@@ -823,6 +823,45 @@ button:hover,
   box-shadow: none;
 }
 
+.payout-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.payout-btn-check {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid rgba(107, 127, 174, 0.55);
+  color: #F4EDE0;
+}
+
+.payout-check {
+  border: 1px solid #2E7D5B;
+  background: rgba(46, 125, 91, 0.14);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+
+.payout-check b {
+  color: #6FD1A6;
+}
+
+.payout-check small {
+  display: block;
+  color: #B9BFCD;
+  margin-top: 4px;
+}
+
+.payout-check.err {
+  border-color: #C23B2C;
+  background: rgba(194, 59, 44, 0.12);
+}
+
+.payout-check.err b {
+  color: #FF9F4A;
+}
+
 @media (max-width: 520px) {
   .payout-card {
     padding: 18px;
