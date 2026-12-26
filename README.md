@@ -58,3 +58,26 @@ Tag Line is a minimalist, dark-mode Progressive Web App (PWA) for event discover
 ## 📬 Contact
 
 Interested in working together, booking a class, or collaborating on a project? Reach out via the **Contact** button on the [live portfolio](https://your-username.github.io/your-repo/).
+
+---
+
+## 🔁 Rolling Back a Bad Release
+
+**Front end (GitHub Pages)**
+1. Find the bad merge commit on `main`: `git log --oneline main`.
+2. Revert it: `git revert -m 1 <merge-commit>`, then push to `main`. Pages redeploys within a few minutes.
+3. The revert changes `sw.js`, so phones fetch the restored app shell on their next visit.
+
+**Database (Supabase)**
+- Migrations are not undone by reverting the front end. Each migration in `supabase/migrations/` needs a matching undo written before it is applied.
+- Ship database changes first, then the front end that uses them. Keep them backward compatible so an old front end still works.
+- Before a risky migration, confirm the latest backup, and test a restore on a Supabase branch.
+
+**Edge functions**
+- Redeploy the previous version from git: check out the file at the last good commit and deploy it again.
+
+---
+
+## ✅ Automated Checks
+
+- **Uptime** (`.github/workflows/uptime.yml`): every 30 minutes it checks the home page, the login page and the Supabase API. A failed run emails the repository owner. GitHub can delay scheduled runs, and it switches them off after 60 days without repository activity.

@@ -1,0 +1,38 @@
+name: Uptime check
+
+# Runs every 30 minutes. A failed run emails the repository owner.
+# GitHub may delay scheduled runs, and turns them off after 60 days without repo activity.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site and login page answer with 200
+        run: |
+          for url in \
+            "https://xanctus16.github.io/tagline/" \
+            "https://xanctus16.github.io/tagline/login.html"; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$url")
+            echo "$url -> $code"
+            if [ "$code" != "200" ]; then
+              echo "::error::$url returned $code"
+              exit 1
+            fi
+          done
+
+      - name: Supabase API answers
+        # The anon key is public by design; the front-end code already ships it.
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw" \
+            "https://ylbqwgigsvdrglgjcpyu.supabase.co/rest/v1/")
+          echo "Supabase REST -> $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase REST returned $code"
+            exit 1
+          fi
