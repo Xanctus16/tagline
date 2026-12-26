@@ -39,37 +39,6 @@ if (drawerBackdrop) {
   drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
 }
 
-function showToast(badgeText, title, icon = '✦') {
-  let container = document.getElementById('toastContainer');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'toastContainer';
-    container.className = 'cv-toast-container';
-    document.body.appendChild(container);
-  }
-
-  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const toast = document.createElement('div');
-  toast.className = 'cv-toast';
-
-  toast.innerHTML = `
-    <div class="cv-toast-icon">${esc(icon)}</div>
-    <div class="cv-toast-content">
-      <div class="cv-toast-tag">${esc(badgeText)}</div>
-      <div class="cv-toast-title">${esc(title)}</div>
-      <div class="cv-toast-time">${esc(now)}</div>
-    </div>
-    <button type="button" class="cv-toast-close" onclick="this.parentElement.remove()">×</button>
-  `;
-
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.animation = 'slideOut 0.3s forwards';
-    setTimeout(() => toast.remove(), 300);
-  }, 5000);
-}
-
 function goToCategory(categoryName) {
   setDrawerOpen(false);
   window.location.href = `index.html?category=${encodeURIComponent(categoryName)}`;
@@ -438,6 +407,9 @@ function openTransferSheet(ticketId) {
     <button type="button" class="transfer-cancel" onclick="closeTransferSheet()">Cancel</button>
   </div>`;
   document.body.appendChild(wrap);
+  if (window.TLMotion && TLMotion.trapFocus) {
+    wrap._release = TLMotion.trapFocus(wrap, closeTransferSheet);
+  }
   document.getElementById('transferGo').addEventListener('click', async function () {
     const to = (document.getElementById('transferTo').value || '').trim();
     if (!to) { showToast('ADD A RECIPIENT', "Enter your friend's email or nickname.", '⚠️'); return; }
@@ -458,7 +430,9 @@ function openTransferSheet(ticketId) {
 
 function closeTransferSheet() {
   const el = document.getElementById('transferSheet');
-  if (el) el.remove();
+  if (!el) return;
+  if (el._release) el._release();
+  el.remove();
 }
 
 async function cancelTransfer(transferId, btn) {
