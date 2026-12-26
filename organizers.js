@@ -434,6 +434,7 @@ function renderOrganizers() {
   container.innerHTML = list.map(org => {
     const isFollowing = isOrganizerFollowed(org);
     const safeKey = esc(escAttr(org.key));
+    const nickname = String(org.handle || '').replace(/^@/, '') || org.name;
 
     return `
       <article class="card ticket-pass" onclick="openOrganizerModal('${safeKey}')">
@@ -442,8 +443,7 @@ function renderOrganizers() {
           <span class="tp-pill">${org.verified ? 'VERIFIED' : 'UNVERIFIED'}</span>
         </div>
         <div class="tp-center">
-          <h3>${esc(org.name)}</h3>
-          ${org.handle ? `<p class="tp-id">${esc(org.handle)}</p>` : ''}
+          <h3>${esc(nickname)}</h3>
           <p class="desc">${esc(org.bio)}</p>
         </div>
         <dl class="pass-facts tp-facts">
