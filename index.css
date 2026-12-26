@@ -280,12 +280,14 @@ button:disabled {
 }
 
 .hero-art::before {
-  content: '✦';
+  content: '';
   position: absolute;
   top: 16px;
   right: 18px;
-  font-size: 28px;
-  color: rgba(255, 255, 255, 0.35);
+  width: 28px;
+  height: 28px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='14 11 68 68'%3E%3Crect x='18' y='15' width='60' height='60' rx='14' fill='none' stroke='%23ff7b36' stroke-width='5'/%3E%3Cpath d='M32 34 H58 M45 34 V58' stroke='%23f4f6ff' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M56 44 V58 H66' fill='none' stroke='%23ff7b36' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.6;
 }
 
 .hero-art-badge {
