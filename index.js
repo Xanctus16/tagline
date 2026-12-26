@@ -166,34 +166,8 @@ function money(n) {
 }
 
 /* ==========================================================================
-   3. UI FEEDBACK: TOASTS, DRAWER & MODAL
+   3. UI FEEDBACK: TOASTS & MODAL
    ========================================================================== */
-const menuToggle = document.getElementById('menuToggle');
-const sidebarEl = document.getElementById('sidebar');
-const drawerBackdrop = document.getElementById('drawerBackdrop');
-
-function setDrawerOpen(open) {
-  if (!sidebarEl || !drawerBackdrop) return;
-  const isOpen = Boolean(open);
-  sidebarEl.classList.toggle('active', isOpen);
-  drawerBackdrop.classList.toggle('active', isOpen);
-  document.body.classList.toggle('drawer-open', isOpen);
-  if (menuToggle) {
-    menuToggle.textContent = isOpen ? '✕' : '☰';
-    menuToggle.setAttribute('aria-expanded', String(isOpen));
-  }
-}
-
-if (menuToggle) {
-  menuToggle.addEventListener('click', () => {
-    const isOpen = sidebarEl?.classList.contains('active');
-    setDrawerOpen(!isOpen);
-  });
-}
-
-if (drawerBackdrop) {
-  drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
-}
 
 function consumeFlashToast() {
   const pendingToast = readStorageJson(sessionStorage, 'cv_flash_toast', null);
@@ -323,7 +297,6 @@ async function refreshAuthSession() {
 
 async function requireAuthenticatedUser() {
   await refreshAuthSession();
-  renderSidebarNav();
   await loadFollowsFromDatabase();
   renderEvents();
   const uid = getAuthenticatedUserId();
@@ -334,76 +307,6 @@ async function requireAuthenticatedUser() {
   return appState.authSession.user;
 }
 
-function renderSidebarNav() {
-  const nav = document.getElementById('navLinks');
-  if (!nav) return;
-
-  const displayUser = getCurrentUserForDisplay();
-  const isOrganizer = hasVerifiedOrganizerRole();
-  const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const isDiscoverActive = currentPage === '' || currentPage === 'index.html';
-
-  const categoryShortcuts = `
-    <div class="nav-group">
-      <div class="nav-label">Vibes &amp; Categories</div>
-      <button type="button" class="side-link" onclick="selectCategoryFromSidebar('Music & Nightlife')">🎵 Music &amp; Nightlife</button>
-      <button type="button" class="side-link" onclick="selectCategoryFromSidebar('Comedy')">🎤 Comedy</button>
-      <button type="button" class="side-link" onclick="selectCategoryFromSidebar('Game Fest/Tournament')">🎮 Gaming</button>
-      <button type="button" class="side-link" onclick="selectCategoryFromSidebar('Campus Carnival')">🎪 Campus Carnival</button>
-    </div>
-  `;
-
-  if (!displayUser) {
-    nav.innerHTML = `
-      <div class="nav-group">
-        <div class="nav-label">Explore</div>
-        <a href="index.html" class="${isDiscoverActive ? 'active' : ''}" ${isDiscoverActive ? 'aria-current="page"' : ''}>✦ Discover</a>
-        <a href="organizers.html" class="${currentPage === 'organizers.html' ? 'active' : ''}">⭐ Organizers</a>
-      </div>
-      ${categoryShortcuts}
-      <div class="nav-group">
-        <div class="nav-label">Account</div>
-        <a href="login.html" class="logout-btn">🔐 Login / Sign Up</a>
-      </div>
-    `;
-    return;
-  }
-
-  const isAdmin = appState.verifiedProfile?.is_admin === true;
-  const adminSection = isAdmin ? `
-    <div class="nav-group">
-      <div class="nav-label">Admin</div>
-      <a href="admin.html" class="${currentPage === 'admin.html' ? 'active' : ''}">🛡️ Event Approvals</a>
-    </div>
-  ` : '';
-
-  const hostSection = isOrganizer ? `
-    <div class="nav-group">
-      <div class="nav-label">Host Tools</div>
-      <a href="organizer_dashboard.html" class="${currentPage === 'organizer_dashboard.html' ? 'active' : ''}">📊 My Dashboard</a>
-      <a href="organizer.html" class="${currentPage === 'organizer.html' ? 'active' : ''}">+ Create Event</a>
-      <a href="verify.html" class="${currentPage === 'verify.html' ? 'active' : ''}">🔍 Scan Tickets</a>
-    </div>
-  ` : '';
-
-  const userLabel = displayUser.nickname || displayUser.name || displayUser.email || 'User';
-
-  nav.innerHTML = `
-    <div class="nav-group">
-      <div class="nav-label">Explore</div>
-      <a href="index.html" class="${isDiscoverActive ? 'active' : ''}" ${isDiscoverActive ? 'aria-current="page"' : ''}>✦ Discover</a>
-      <a href="ticket.html" class="${currentPage === 'ticket.html' ? 'active' : ''}">🎟️ My Tickets</a>
-      <a href="organizers.html" class="${currentPage === 'organizers.html' ? 'active' : ''}">⭐ Organizers</a>
-    </div>
-    ${categoryShortcuts}
-    ${hostSection}
-    ${adminSection}
-    <div class="nav-group">
-      <div class="nav-label">Account</div>
-      <button type="button" onclick="logout()" class="logout-btn">Logout (${esc(userLabel)})</button>
-    </div>
-  `;
-}
 
 async function logout() {
   try {
@@ -473,19 +376,6 @@ function applyUrlCategoryFilter() {
   }
 }
 
-function selectCategoryFromSidebar(catValue) {
-  const catSelect = document.getElementById('category');
-  if (catSelect) {
-    const targetNorm = normalizeToken(catValue);
-    const matchedOption = Array.from(catSelect.options).find(
-      opt => opt.value === catValue || normalizeToken(opt.value) === targetNorm
-    );
-    catSelect.value = matchedOption ? matchedOption.value : catValue;
-    renderEvents();
-    document.getElementById('eventGrid')?.scrollIntoView({ behavior: 'smooth' });
-  }
-  setDrawerOpen(false);
-}
 
 function scrollToEvents() {
   document.getElementById('eventGrid')?.scrollIntoView({ behavior: 'smooth' });
@@ -1514,9 +1404,6 @@ document.addEventListener('keydown', event => {
     closeModal();
     return;
   }
-  if (sidebarEl?.classList.contains('active')) {
-    setDrawerOpen(false);
-  }
 });
 
 supabaseClient.auth.onAuthStateChange(async (_event, session) => {
@@ -1529,12 +1416,10 @@ supabaseClient.auth.onAuthStateChange(async (_event, session) => {
     appState.followedTargetIds = new Set();
     appState.followedFallbackKeys = new Set();
   }
-  renderSidebarNav();
   renderEvents();
 });
 
 window.scrollToEvents = scrollToEvents;
-window.selectCategoryFromSidebar = selectCategoryFromSidebar;
 window.logout = logout;
 window.renderEvents = renderEvents;
 window.fetchEventsFromSupabase = fetchEventsFromSupabase;
@@ -1549,11 +1434,9 @@ window.closeModal = closeModal;
 
 (async function initPage() {
   consumeFlashToast();
-  renderSidebarNav();
   applyUrlCategoryFilter();
   await refreshAuthSession();
   await loadFollowsFromDatabase();
-  renderSidebarNav();
   if (restoreDiscoverCache()) renderEvents();
   await fetchEventsFromSupabase();
   // Opens an event shared as a link, e.g. ?event=ID.

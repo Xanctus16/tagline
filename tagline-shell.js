@@ -67,39 +67,33 @@
   }
 
   // ---- Launch intro: plays once per cold launch from the home-screen icon (standalone mode) ----
-  // A session flag stops it replaying when the user moves between pages in the same launch.
+  // The page's head script adds html.tl-intro-on when the intro should show, and the markup is already on the page,
+  // so it covers the first paint. The text waits for the fonts (at most 1.2 s), so it does not jump.
   function launchIntro() {
-    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    if (!standalone || page !== 'index.html') return;
-    try {
-      if (sessionStorage.getItem('tl_intro_done')) return;
-      sessionStorage.setItem('tl_intro_done', '1');
-    } catch (e) {}
+    var root = document.documentElement;
+    var overlay = document.getElementById('tlIntro');
+    if (!overlay || !root.classList.contains('tl-intro-on')) return;
+    try { sessionStorage.setItem('tl_intro_done', '1'); } catch (e) {}
 
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var overlay = document.createElement('div');
-    overlay.className = 'tl-intro';
-    overlay.setAttribute('role', 'status');
-    overlay.setAttribute('aria-label', 'Tag Line intro');
-    overlay.innerHTML =
-      '<div class="tl-intro-halo" aria-hidden="true"></div>' +
-      '<span class="tl-intro-ring" aria-hidden="true"></span><span class="tl-intro-ring r2" aria-hidden="true"></span>' +
-      '<div class="tl-intro-col">' +
-        '<div class="tl-intro-mark" aria-hidden="true">✦</div>' +
-        '<div class="tl-intro-word">TAG LINE</div>' +
-        '<div class="tl-intro-tag">Seamless Access</div>' +
-      '</div>' +
-      '<button type="button" class="tl-intro-skip">Skip</button>';
-    document.body.appendChild(overlay);
-
-    var timer = null;
-    function close() {
-      clearTimeout(timer);
-      overlay.classList.add('out');
-      setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 550);
+    var finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      overlay.classList.add('tl-intro-out');
+      setTimeout(function () {
+        root.classList.remove('tl-intro-on');
+        overlay.classList.remove('tl-intro-out');
+      }, 450);
     }
-    overlay.querySelector('.tl-intro-skip').addEventListener('click', close);
-    timer = setTimeout(close, reduce ? 900 : 2000);
+
+    var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    var cap = new Promise(function (resolve) { setTimeout(resolve, 1200); });
+    Promise.race([fontsReady, cap]).then(function () {
+      if (finished) return;
+      overlay.classList.add('tl-intro-go');
+      setTimeout(finish, reduce ? 900 : 2000);
+    });
   }
   launchIntro();
 
@@ -121,8 +115,9 @@
   var topbar = document.querySelector('.topbar') || document.querySelector('.top');
   if (topbar) topbar.appendChild(toolbar);
 
-  var bell = document.getElementById('tlBellBtn');
-  var pop = document.getElementById('tlBellPop');
+  // Look inside the toolbar, not the page: it is not on the page at all on pages without a top bar (e.g. voting).
+  var bell = toolbar.querySelector('#tlBellBtn');
+  var pop = toolbar.querySelector('#tlBellPop');
   bell.addEventListener('click', function (e) {
     e.stopPropagation();
     var open = pop.hidden;
@@ -132,8 +127,8 @@
   });
   pop.addEventListener('click', function (e) { e.stopPropagation(); });
   document.addEventListener('click', function () { pop.hidden = true; bell.setAttribute('aria-expanded', 'false'); });
-  document.getElementById('tlBellAll').addEventListener('click', markAllBellRead);
-  document.getElementById('tlAvatarBtn').addEventListener('click', function () { window.location.href = 'profile.html'; });
+  toolbar.querySelector('#tlBellAll').addEventListener('click', markAllBellRead);
+  toolbar.querySelector('#tlAvatarBtn').addEventListener('click', function () { window.location.href = 'profile.html'; });
 
   // ---- Notifications bell: reads the signed-in user's rows (RLS keeps them to their own) ----
   var BELL_SAFE_LINK = /^\/?[A-Za-z0-9_\-.\/]+(\?[A-Za-z0-9_\-.=&%]*)?(#[A-Za-z0-9_\-]*)?$/;
@@ -179,8 +174,8 @@
   }
 
   function renderBell(rows) {
-    var list = document.getElementById('tlBellList');
-    var all = document.getElementById('tlBellAll');
+    var list = toolbar.querySelector('#tlBellList');
+    var all = toolbar.querySelector('#tlBellAll');
     var dot = bell.querySelector('.tl-dot');
     list.innerHTML = '';
     if (!rows.length) {
@@ -235,7 +230,7 @@
 
 
   // Dark/light button: moon in light mode (tap for dark), sun in dark mode (tap for light).
-  var modeBtn = document.getElementById('tlModeBtn');
+  var modeBtn = toolbar.querySelector('#tlModeBtn');
   function paintMode() {
     var light = window.TLTheme ? window.TLTheme.isLight() : true;
     modeBtn.innerHTML = svg(light ? 'moon' : 'sun');
@@ -324,7 +319,7 @@
 
     var name = (profile && (profile.nickname || profile.name)) || '';
     if (!name) { try { var u = JSON.parse(localStorage.getItem('cv_user') || 'null'); name = u && (u.nickname || u.name) || ''; } catch (e) {} }
-    var avatar = document.getElementById('tlAvatarBtn');
+    var avatar = toolbar.querySelector('#tlAvatarBtn');
     if (avatar) {
       avatar.innerHTML = svg('person');
       avatar.setAttribute('aria-label', name ? 'Open profile menu for ' + name : 'Open profile menu');
