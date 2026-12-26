@@ -23,6 +23,7 @@ body {
   font-family: var(--font-body, 'DM Sans', system-ui, -apple-system, sans-serif);
   color: var(--text);
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 a {
@@ -65,6 +66,7 @@ button:hover,
 .app-shell {
   display: flex;
   min-height: 100vh;
+  min-height: 100svh;
   position: relative;
 }
 
@@ -80,6 +82,7 @@ button:hover,
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   overflow-y: auto;
   z-index: 900;
 }
@@ -727,6 +730,7 @@ button:hover,
     left: calc(var(--sidebar-w) * -1);
     top: 0;
     height: 100vh;
+    height: 100svh;
     transition: left 0.25s ease;
     z-index: 1100;
   }

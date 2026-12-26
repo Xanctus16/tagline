@@ -23,6 +23,7 @@ body {
   font-family: var(--font-body, 'DM Sans', system-ui, -apple-system, sans-serif);
   color: var(--text);
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 a {
@@ -55,6 +56,7 @@ button:hover {
 .app-shell {
   display: flex;
   min-height: 100vh;
+  min-height: 100svh;
   position: relative;
 }
 
@@ -70,6 +72,7 @@ button:hover {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   overflow-y: auto;
   z-index: 900;
 }
@@ -466,6 +469,7 @@ button:hover {
     left: calc(var(--sidebar-w) * -1);
     top: 0;
     height: 100vh;
+    height: 100svh;
     transition: left 0.25s ease;
     z-index: 1100;
   }
@@ -539,6 +543,7 @@ button:hover {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.6px;
+  font-variant-numeric: slashed-zero;
   color: var(--text);
 }
 .ticket-id span {
@@ -632,7 +637,7 @@ button:hover {
 .card.ticket-pass .tp-brand { font-family: var(--font-display, 'Bricolage Grotesque', system-ui, sans-serif); font-weight: 800; font-size: 14px; letter-spacing: 0.04em; }
 .card.ticket-pass .tp-star { color: var(--tp-accent); }
 .card.ticket-pass .tp-pill {
-  margin-left: auto; font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+  margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
   padding: 5px 9px; border-radius: 999px; background: var(--tp-glass); border: 1px solid var(--tp-line);
 }
 .card.ticket-pass .tp-center { margin: 14px 0 6px; }
@@ -640,7 +645,7 @@ button:hover {
   display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.16em;
   padding: 7px 14px; border-radius: 999px; background: var(--tp-glass); border: 1px solid var(--tp-line);
 }
-.card.ticket-pass .tp-id { margin-top: 8px; font-size: 10px; font-weight: 600; letter-spacing: 0.16em; color: var(--tp-muted); }
+.card.ticket-pass .tp-id { margin-top: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; color: var(--tp-muted); font-variant-numeric: slashed-zero; }
 .card.ticket-pass h3 {
   font-family: var(--font-display, 'Bricolage Grotesque', system-ui, sans-serif);
   font-size: 26px; font-weight: 800; margin: 4px 0 0; color: var(--tp-text);
