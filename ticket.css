@@ -261,6 +261,21 @@ button:hover {
   font-size: 13px;
 }
 
+.page-header {
+  margin: 16px 0 10px;
+}
+
+.page-header h1 {
+  margin: 0 0 6px;
+  font-size: clamp(24px, 3.5vw, 34px);
+  letter-spacing: -0.8px;
+}
+
+.page-header p {
+  color: var(--muted);
+  margin: 0;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
