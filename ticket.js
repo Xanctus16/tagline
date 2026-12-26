@@ -267,7 +267,7 @@ async function loadUserTickets() {
     card.className = `card ticket-pass${ended ? ' is-ended' : ''}`;
 
     card.innerHTML = `
-      <div class="tp-head"><span class="tp-brand"><span class="tp-star">✦</span> TAG LINE</span><span class="tp-pill">DIGITAL PASS</span></div>
+      <div class="tp-head"><svg class="tp-logo" viewBox="0 0 280 90" width="110" height="36" role="img" aria-label="Tag Line"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="98" y="55" fill="#f4f6ff" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.9">Tag Line</text></svg></div>
       <div class="tp-center">
         <span class="tp-status">${statusLabel}</span>
         <div class="tp-id">PASS ID ${esc(t.id)}</div>
