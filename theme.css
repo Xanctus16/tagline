@@ -4,6 +4,7 @@
 /* One background rule for every page, so the old purple tint can't clash with light themes. */
 html body {
   min-height: 100vh;
+  min-height: 100svh;
   background: radial-gradient(circle at 80% 0, var(--glow, #25204d) 0, transparent 35%), var(--bg, #0c1020);
   background-repeat: no-repeat;
   background-size: 100% 100%;
