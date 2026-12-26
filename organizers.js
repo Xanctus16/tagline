@@ -436,25 +436,26 @@ function renderOrganizers() {
     const safeKey = esc(escAttr(org.key));
 
     return `
-      <article class="card" onclick="openOrganizerModal('${safeKey}')">
-        <div class="cardbody">
-          <div class="meta">
-            <span>🎓 ${esc(org.campus)}</span>
-            <span>•</span>
-            <span>🎟️ ${org.events.length} ${org.events.length === 1 ? 'event' : 'events'}</span>
-            <span class="tag ${org.verified ? 'active-tag' : 'past-tag'}">${org.verified ? 'VERIFIED' : 'UNVERIFIED'}</span>
-          </div>
+      <article class="card ticket-pass" onclick="openOrganizerModal('${safeKey}')">
+        <div class="tp-head">
+          <span class="tp-brand"><span class="tp-star">✦</span> TAG LINE</span>
+          <span class="tp-pill">${org.verified ? 'VERIFIED' : 'UNVERIFIED'}</span>
+        </div>
+        <div class="tp-center">
           <h3>${esc(org.name)}</h3>
+          ${org.handle ? `<p class="tp-id">${esc(org.handle)}</p>` : ''}
           <p class="desc">${esc(org.bio)}</p>
-          <div class="card-host-row">
-            ${org.handle ? `<span class="tag">${esc(org.handle)}</span>` : ''}
-          </div>
-          <div class="cardfoot">
-            <button type="button" onclick="openOrganizerModal('${safeKey}'); event.stopPropagation();">View Profile</button>
-            <button type="button" class="secondary" onclick="toggleFollowOrganizer('${safeKey}', event)">
-              ${isFollowing ? 'Following' : '＋ Follow'}
-            </button>
-          </div>
+        </div>
+        <dl class="pass-facts tp-facts">
+          <div><dt>CAMPUS</dt><dd>${esc(org.campus)}</dd></div>
+          <div><dt>EVENTS</dt><dd>${org.events.length}</dd></div>
+        </dl>
+        <div class="tp-perf"></div>
+        <div class="tp-actions">
+          <button type="button" class="download-btn" onclick="openOrganizerModal('${safeKey}'); event.stopPropagation();">View Profile</button>
+          <button type="button" class="download-btn" onclick="toggleFollowOrganizer('${safeKey}', event)">
+            ${isFollowing ? 'Following' : '＋ Follow'}
+          </button>
         </div>
       </article>
     `;

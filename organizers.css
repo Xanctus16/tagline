@@ -755,3 +755,103 @@ button:hover,
 #organizerGrid .card{padding:18px 18px 16px;overflow:hidden}
 #organizerGrid .card .tag{white-space:nowrap;font-size:12px;padding:3px 8px;max-width:100%}
 #organizerGrid .card .ticket-id{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+
+/* Organizer cards use the ticket pass look (copied from ticket.css) */
+.card.ticket-pass {
+  --tp-grad: linear-gradient(160deg, #4b2bd6 0%, #ff7b36 110%);
+  --tp-glass: rgba(255, 255, 255, 0.14);
+  --tp-line: rgba(255, 255, 255, 0.28);
+  --tp-text: #ffffff;
+  --tp-muted: rgba(255, 255, 255, 0.78);
+  --tp-accent: #ffb36b;
+  --tp-btn: #fbf6ee;
+  --tp-btn-text: #14213d;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  background: var(--tp-grad);
+  color: var(--tp-text);
+  border-radius: 22px;
+  padding: 20px;
+}
+:root[data-theme="daylight"] .card.ticket-pass {
+  --tp-grad: linear-gradient(160deg, #8a6cf0 0%, #ffb27a 110%);
+  --tp-glass: rgba(255, 255, 255, 0.3);
+  --tp-line: rgba(255, 255, 255, 0.6);
+  --tp-text: #14213d;
+  --tp-muted: rgba(20, 33, 61, 0.72);
+  --tp-accent: #c2410c;
+  --tp-btn: #14213d;
+  --tp-btn-text: #ffffff;
+}
+.card.ticket-pass::before {
+  content: "";
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -70px;
+  top: -70px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  filter: blur(10px);
+  pointer-events: none;
+}
+.card.ticket-pass > * { position: relative; z-index: 1; }
+.card.ticket-pass .tp-head { display: flex; align-items: center; gap: 8px; }
+.card.ticket-pass .tp-brand { font-family: var(--font-display, 'Bricolage Grotesque', system-ui, sans-serif); font-weight: 800; font-size: 14px; letter-spacing: 0.04em; }
+.card.ticket-pass .tp-star { color: var(--tp-accent); }
+.card.ticket-pass .tp-pill {
+  margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+  padding: 5px 9px; border-radius: 999px; background: var(--tp-glass); border: 1px solid var(--tp-line);
+}
+.card.ticket-pass .tp-center { margin: 14px 0 6px; }
+.card.ticket-pass .tp-status {
+  display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.16em;
+  padding: 7px 14px; border-radius: 999px; background: var(--tp-glass); border: 1px solid var(--tp-line);
+}
+.card.ticket-pass .tp-id { margin-top: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; color: var(--tp-muted); font-variant-numeric: slashed-zero; }
+.card.ticket-pass h3 {
+  font-family: var(--font-display, 'Bricolage Grotesque', system-ui, sans-serif);
+  font-size: 26px; font-weight: 800; margin: 4px 0 0; color: var(--tp-text);
+}
+.card.ticket-pass .tp-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 10px 0 0; }
+.card.ticket-pass .tp-facts > div { text-align: center; }
+.card.ticket-pass .tp-facts dt { font-size: 8px; font-weight: 700; letter-spacing: 0.16em; color: var(--tp-muted); }
+.card.ticket-pass .tp-facts dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: var(--tp-text); }
+.card.ticket-pass .tp-perf { border-top: 2px dashed var(--tp-line); margin: 14px 0; }
+.card.ticket-pass .qr-wrap { display: flex; flex-direction: column; align-items: center; }
+.card.ticket-pass .qr-box {
+  background: #ffffff; padding: 10px; border-radius: 16px; box-shadow: 0 0 0 4px var(--tp-glass);
+}
+.card.ticket-pass .qr-hint { margin: 10px 0 0; font-size: 12px; color: var(--tp-muted); }
+.card.ticket-pass .tp-ended p { margin: 4px 0 0; font-size: 12px; color: var(--tp-muted); }
+.card.ticket-pass .tp-stamp {
+  display: inline-block; margin-top: 14px; transform: rotate(-6deg);
+  border: 2px solid var(--tp-text); padding: 6px 12px; border-radius: 6px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.14em; opacity: 0.85;
+}
+.card.ticket-pass.is-ended { filter: grayscale(0.85) brightness(0.8); }
+.card.ticket-pass .tp-actions { display: grid; gap: 10px; margin-top: 16px; }
+.card.ticket-pass .tp-actions .download-btn {
+  background: var(--tp-glass); color: var(--tp-text); border: 1px solid var(--tp-line); border-radius: 999px;
+}
+
+/* One-line pass facts: date left, campus centre, venue right */
+.card.ticket-pass .tp-facts { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin: 12px 0 0; }
+.card.ticket-pass .tp-facts > div { flex: 1; min-width: 0; text-align: center; }
+.card.ticket-pass .tp-facts > div:first-child { text-align: left; }
+.card.ticket-pass .tp-facts > div:last-child { text-align: right; }
+.card.ticket-pass .tp-facts > div:last-child:nth-child(odd) { grid-column: auto; }
+.card.ticket-pass .tp-facts dd { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.ticket-pass .tp-facts dt { font-size: 7.5px; }
+.card.ticket-pass .qr-wrap { margin-top: 10px; }
+.card.ticket-pass .qr-box { width: 200px; height: 200px; }
+
+/* Compact pass: smaller QR and tighter spacing; all states share one height */
+.card.ticket-pass { padding-top: 14px; padding-bottom: 14px; box-sizing: border-box; }
+.card.ticket-pass .desc { color: var(--tp-text); opacity: 0.85; margin: 8px 0 0; }
+.card.ticket-pass .tp-center { margin-bottom: 0; }
+.card.ticket-pass .tp-facts { margin-top: 8px; }
+.card.ticket-pass .tp-perf { margin: 8px 0; }
+.card.ticket-pass .qr-wrap { margin-top: 4px; }
+.card.ticket-pass .qr-box { width: 160px; height: 160px; }
