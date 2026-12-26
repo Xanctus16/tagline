@@ -144,7 +144,7 @@ function renderNavbar() {
     nav.innerHTML = `
       <div class="nav-group">
         <div class="nav-label">Explore</div>
-        <a href="index.html">✦ Discover</a>
+        <a href="index.html"><svg class="tl-nav-mark" viewBox="14 11 68 68" width="16" height="16" aria-hidden="true"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg> Discover</a>
         <a href="organizers.html" class="active">⭐ Organizers</a>
       </div>
       ${categoryShortcuts}
@@ -168,7 +168,7 @@ function renderNavbar() {
   nav.innerHTML = `
     <div class="nav-group">
       <div class="nav-label">Explore</div>
-      <a href="index.html">✦ Discover</a>
+      <a href="index.html"><svg class="tl-nav-mark" viewBox="14 11 68 68" width="16" height="16" aria-hidden="true"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg> Discover</a>
       <a href="ticket.html">🎟️ My Tickets</a>
       <a href="organizers.html" class="active">⭐ Organizers</a>
     </div>

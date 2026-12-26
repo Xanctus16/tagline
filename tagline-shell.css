@@ -298,11 +298,11 @@ html.tl-intro-on .tl-intro { display: grid; }
 .tl-intro-ring.r2 { width: 230px; height: 230px; border-color: rgba(255, 123, 54, 0.18); }
 .tl-intro-col { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .tl-intro-mark {
-  font-size: clamp(3.25rem, 12vw, 4.25rem);
-  line-height: 1;
-  color: var(--accent, #ff7b36);
+  width: min(72vw, 300px);
   filter: drop-shadow(0 0 16px rgba(255, 123, 54, 0.55));
 }
+.tl-intro-mark svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tl-nav-mark { display: inline-block; vertical-align: -3px; margin-right: 4px; }
 .tl-intro-word {
   margin-top: 28px;
   font-family: var(--font-display, 'Bricolage Grotesque', system-ui, sans-serif);
