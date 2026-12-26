@@ -197,6 +197,32 @@ async function logout() {
   window.location.href = 'login.html';
 }
 
+// Posters are shown at most about 1200px wide, so a large original only costs storage and load time.
+// Re-encode big posters as JPEG at 1600px on the longest side. Keep the original if the result is not smaller.
+const POSTER_MAX_SIDE_PX = 1600;
+const POSTER_SKIP_BYTES = 600 * 1024;
+async function compressPoster(file) {
+  if (file.size <= POSTER_SKIP_BYTES || typeof createImageBitmap !== 'function') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, POSTER_MAX_SIDE_PX / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob || blob.size >= file.size) return file;
+    const base = file.name.replace(/\.[^.]+$/, '');
+    return new File([blob], base + '.jpg', { type: 'image/jpeg' });
+  } catch (_err) {
+    return file; // Could not decode it here: upload the original as before.
+  }
+}
+
 document.getElementById('createEventForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   let user = null;
@@ -253,11 +279,12 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
       showToast('SIGN IN NEEDED', 'Sign in again to add a poster.', '⚠️');
       return;
     }
-    const safeFile = posterFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
+    const uploadFile = await compressPoster(posterFile);
+    const safeFile = uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
     const path = authId + '/' + Date.now() + '-' + safeFile;
     const { error: uploadErr } = await supabaseClient.storage
       .from('event-posters')
-      .upload(path, posterFile, { contentType: posterFile.type, upsert: false });
+      .upload(path, uploadFile, { contentType: uploadFile.type, upsert: false });
     if (uploadErr) {
       showToast('POSTER UPLOAD FAILED', uploadErr.message, '⚠️');
       return;
