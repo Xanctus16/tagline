@@ -1,0 +1,12 @@
+{
+  "name": "tagline-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser checks for Tag Line. The site itself is plain HTML, CSS and JS with no build step.",
+  "scripts": {
+    "test:browser": "node tests/browser/run.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
