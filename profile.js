@@ -158,13 +158,62 @@ function renderProfile(app, profile, groups) {
 
   app.insertAdjacentHTML('beforeend', `<button type="button" class="pf-logout" id="pfLogout">Log out</button>`);
   document.getElementById('pfLogout').addEventListener('click', logout);
+  renderDeleteSection(app, profile);
+}
+
+// Account deletion. Regular accounts get a hold-to-delete button. Organizer and admin
+// accounts are refused by the database, so they get a note instead.
+let deleteHoldRegistered = false;
+
+function renderDeleteSection(app, profile) {
+  const organizer = !!profile && (profile.is_admin || profile.role === 'organizer' || profile.organizer_status === 'approved');
+  const wrap = document.createElement('section');
+  wrap.className = 'pf-danger';
+  wrap.setAttribute('aria-label', 'Delete account');
+  if (organizer) {
+    wrap.innerHTML = '<p class="pf-danger-note">Organizer and admin accounts cannot be deleted here. Contact support to close your account.</p>';
+  } else {
+    wrap.innerHTML =
+      '<p class="pf-danger-note">Deleting your account removes your profile, follows and login. Your passes and payment records stay on file, without your name. This cannot be undone.</p>' +
+      '<button type="button" class="tl-hold pf-danger-btn" data-delete-account>Hold to delete account</button>' +
+      '<p class="pf-danger-error" id="pfDeleteError" role="alert" hidden></p>';
+  }
+  app.appendChild(wrap);
+  if (!organizer && window.TLMotion && !deleteHoldRegistered) {
+    deleteHoldRegistered = true;
+    TLMotion.holdToConfirm('button.tl-hold[data-delete-account]', deleteAccount);
+  }
+}
+
+async function deleteAccount(btn) {
+  const errorEl = document.getElementById('pfDeleteError');
+  if (errorEl) errorEl.hidden = true;
+  const busy = window.TLMotion ? TLMotion.busy(btn, 'Deleting…') : null;
+  try {
+    const { data, error } = await TLMotion.timeout(
+      supabaseClient.rpc('delete_my_account'), 15000, 'The server took too long to answer.');
+    if (error) throw error;
+    if (!data || data.ok !== true) throw new Error((data && data.error) || 'Could not delete your account. Please try again.');
+  } catch (err) {
+    if (busy) busy.fail();
+    if (errorEl) {
+      errorEl.textContent = err.message || 'Could not delete your account. Please try again.';
+      errorEl.hidden = false;
+    }
+    return;
+  }
+  await endSession('Your account has been deleted.');
 }
 
 async function logout() {
+  await endSession('Logged out successfully.');
+}
+
+async function endSession(message) {
   try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) {}
   try { await supabaseClient.auth.signOut(); } catch (e) {}
   try { localStorage.removeItem('cv_user'); } catch (e) {}
-  try { sessionStorage.setItem('cv_flash_toast', JSON.stringify({ tag: 'AUTHENTICATION', msg: 'Logged out successfully.', icon: '🔒' })); } catch (e) {}
+  try { sessionStorage.setItem('cv_flash_toast', JSON.stringify({ tag: 'AUTHENTICATION', msg: message, icon: '🔒' })); } catch (e) {}
   window.location.href = 'login.html';
 }
 
@@ -205,7 +254,7 @@ async function loadProfile() {
   if (!uid) { renderSignedOut(app); return; }
 
   const [profileRes, ticketsRes] = await Promise.all([
-    supabaseClient.from('profiles').select('name, nickname, campus, role, is_admin').eq('id', uid).maybeSingle(),
+    supabaseClient.from('profiles').select('name, nickname, campus, role, is_admin, organizer_status').eq('id', uid).maybeSingle(),
     supabaseClient.from('tickets')
       .select('id, status, event_id, events(id, name, starts_at, date, venue, campus, image_url, category, organizer_name)')
       .eq('user_id', uid)
