@@ -213,10 +213,28 @@
 
   var current = readChoice();
   apply(current);
+
+  // The new look grows outward from a point on screen (the button that was pressed), like the light/dark switch.
+  // Falls back to an instant change when the browser has no view transitions or the viewer asks for reduced motion.
+  function reveal(x, y, change) {
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reduce) { change(); return; }
+    var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    var t = document.startViewTransition(change);
+    t.ready.then(function () {
+      root.animate(
+        { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radius + "px at " + x + "px " + y + "px)"] },
+        { duration: 500, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
+      );
+    }).catch(function () {});
+  }
+
   // Lets the top bar's dark/light button switch the theme without reloading the page.
   window.TLTheme = {
     isLight: function () { return root.getAttribute("data-theme") === "daylight"; },
-    setDark: function (dark) { current = dark ? "nightfall" : "daylight"; saveChoice(current); apply(current); markPressed(); }
+    setDark: function (dark) { current = dark ? "nightfall" : "daylight"; saveChoice(current); apply(current); markPressed(); },
+    choose: function (id) { current = id; saveChoice(current); apply(current); markPressed(); },
+    reveal: reveal
   };
   if (lightQuery && lightQuery.addEventListener) {
     lightQuery.addEventListener("change", function () { if (current === "auto") apply("auto"); });
@@ -230,7 +248,7 @@
     return "<span class=\"tl-swatch\" style=\"--sw-bg:" + v.bg + ";--sw-panel:" + v.panel + ";--sw-accent:" + v.accent + "\" aria-hidden=\"true\"><i></i><i></i><i></i></span>";
   }
 
-  function buildSheet(fab, sheet) {
+  function buildSheet(fab, sheet, onPick) {
     var groups = [];
     CHOICES.forEach(function (c) {
       var g = c.group || "Basics";
@@ -248,10 +266,8 @@
     sheet.querySelector(".tl-theme-body").innerHTML = html;
     sheet.querySelectorAll(".tl-theme-opt").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        current = btn.getAttribute("data-choice");
-        saveChoice(current);
-        apply(current);
-        markPressed();
+        var r = btn.getBoundingClientRect();
+        onPick(btn.getAttribute("data-choice"), r.left + r.width / 2, r.top + r.height / 2);
       });
     });
   }
@@ -285,8 +301,6 @@
     var shellBtn = document.getElementById("tlThemeBtn");
     if (shellBtn) { fab = shellBtn; } else { document.body.appendChild(fab); }
     document.body.appendChild(sheet);
-    buildSheet(fab, sheet);
-    markPressed();
 
     function open() {
       sheet.hidden = false;
@@ -298,6 +312,13 @@
       fab.setAttribute("aria-expanded", "false");
       fab.focus();
     }
+    // Choosing a look closes the picker at once, so the page is what the viewer sees while the new look grows out.
+    function pick(choice, x, y) {
+      close();
+      reveal(x, y, function () { window.TLTheme.choose(choice); });
+    }
+    buildSheet(fab, sheet, pick);
+    markPressed();
     fab.addEventListener("click", open);
     sheet.querySelector(".tl-theme-close").addEventListener("click", close);
     sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
