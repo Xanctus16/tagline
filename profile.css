@@ -417,3 +417,9 @@ body.profile-page .brand { font-family: var(--font-display, "Bricolage Grotesque
   color: var(--muted);
 }
 body.profile-page .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Delete account */
+.pf-danger { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+.pf-danger-note { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.pf-danger-btn { display: block; width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: #ff8a7a; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.pf-danger-error { margin: 10px 0 0; font-size: 13px; color: #ff8a7a; }
