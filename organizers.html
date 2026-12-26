@@ -46,7 +46,7 @@
       </div>
 
       <div class="search-bar">
-        <input type="text" id="searchInput" placeholder="Search organizer by name or campus handle..." oninput="filterOrganizers()">
+        <input type="text" id="searchInput" aria-label="Search organizers" placeholder="Search organizer by name or campus handle..." oninput="filterOrganizers()">
       </div>
 
       <div class="grid" id="organizerGrid"></div>
@@ -57,9 +57,9 @@
 </div>
 
 <!-- ORGANIZER PROFILE & EVENT DETAILS MODAL -->
-<div id="modal" class="modal hidden" onclick="if(event.target.id==='modal')closeModal()">
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Organizer details" onclick="if(event.target.id==='modal')closeModal()">
   <div class="modalbox">
-    <button type="button" class="close" onclick="closeModal()">×</button>
+    <button type="button" class="close" aria-label="Close" onclick="closeModal()">×</button>
     <div id="modalContent"></div>
   </div>
 </div>

@@ -346,7 +346,7 @@ function showContestantPrompt(events) {
   const scrim = document.createElement('div');
   scrim.className = 'cp-scrim';
   scrim.innerHTML = `
-    <div class="cp-modal" role="dialog" aria-labelledby="cpTitle">
+    <div class="cp-modal" role="dialog" aria-modal="true" aria-labelledby="cpTitle">
       <span class="cp-tag">EVENT CREATED</span>
       <h2 id="cpTitle">Add your contestants</h2>
       <p>“${esc(ev.name)}” is set up. Add the contestants now so e-voting can start. You can also do this later from the event card.</p>

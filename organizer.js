@@ -78,7 +78,7 @@ function addTierRow(defaultType = 'Regular Pass', defaultPrice = 0, defaultLimit
     <select class="tier-type" required>${optionsHTML}</select>
     <input type="number" class="tier-price" placeholder="Price (₦) - 0 for Free" min="0" value="${esc(defaultPrice)}" required>
     <input type="number" class="tier-qty" placeholder="Tickets (blank = unlimited)" min="1" step="1" value="${esc(defaultLimit ?? '')}">
-    <button type="button" class="remove-tier" onclick="this.parentElement.remove()" title="Remove Tier">✕</button>
+    <button type="button" class="remove-tier" onclick="this.parentElement.remove()" title="Remove Tier" aria-label="Remove tier">✕</button>
   `;
   if (window.TagLinePicker) window.TagLinePicker.enhance(div.querySelector('.tier-type'));
   div.addEventListener('change', () => syncTierRow(div));
