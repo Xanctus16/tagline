@@ -20,8 +20,9 @@ if (token.length >= 20) {
 
 document.getElementById('resetForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const pw = document.getElementById('newPassword').value;
-  const confirm = document.getElementById('confirmPassword').value;
+  // Trim like sign-up and sign-in do, so the saved password matches what the person types at login
+  const pw = document.getElementById('newPassword').value.trim();
+  const confirm = document.getElementById('confirmPassword').value.trim();
 
   const pwProblem = window.TaglinePassword ? TaglinePassword.check(pw) : (pw.length < 8 ? 'Use at least 8 characters.' : '');
   if (pwProblem) {
