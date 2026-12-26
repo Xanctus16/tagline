@@ -185,9 +185,38 @@
     return url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + sep + 'width=' + width + '&quality=70&resize=cover';
   }
 
+  // Keeps Tab and Shift+Tab inside a dialog or bottom sheet, and sends focus back where it came from on close.
+  // onEscape (optional) runs when Escape is pressed. Returns a function that releases the trap.
+  function trapFocus(container, onEscape) {
+    var previous = document.activeElement;
+    var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    function items() {
+      return Array.prototype.slice.call(container.querySelectorAll(FOCUSABLE)).filter(function (el) {
+        return el.offsetParent !== null || el === document.activeElement;
+      });
+    }
+    function onKey(e) {
+      if (e.key === 'Escape' && onEscape) { e.preventDefault(); onEscape(); return; }
+      if (e.key !== 'Tab') return;
+      var list = items();
+      if (!list.length) { e.preventDefault(); return; }
+      var first = list[0], last = list[list.length - 1];
+      var inside = container.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+    }
+    document.addEventListener('keydown', onKey, true);
+    var start = items()[0];
+    if (start) start.focus();
+    return function release() {
+      document.removeEventListener('keydown', onKey, true);
+      if (previous && previous.isConnected && typeof previous.focus === 'function') previous.focus();
+    };
+  }
+
   window.TLMotion = {
     holdToConfirm: holdToConfirm, skeletonCards: skeletonCards, countTo: countTo,
     busy: busy, timeout: timeout, skeletonRows: skeletonRows, errorState: errorState,
-    loadingGuard: loadingGuard, imgFallback: imgFallback, resizedUrl: resizedUrl
+    loadingGuard: loadingGuard, imgFallback: imgFallback, resizedUrl: resizedUrl, trapFocus: trapFocus
   };
 })();

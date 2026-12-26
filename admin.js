@@ -17,25 +17,6 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
-function showToast(tag, msg, icon = '✦') {
-  let c = document.getElementById('toastContainer');
-  if (!c) {
-    c = document.createElement('div');
-    c.id = 'toastContainer';
-    c.className = 'cv-toast-container';
-    c.setAttribute('aria-live', 'polite');
-    document.body.appendChild(c);
-  }
-  const t = document.createElement('div');
-  t.className = 'cv-toast';
-  t.setAttribute('role', 'status');
-  t.innerHTML = `<div class="cv-toast-icon" aria-hidden="true">${esc(icon)}</div>
-    <div class="cv-toast-content"><div class="cv-toast-tag">${esc(tag)}</div><div class="cv-toast-title">${esc(msg)}</div></div>
-    <button type="button" class="cv-toast-close" aria-label="Dismiss notification" onclick="this.parentElement.remove()">×</button>`;
-  c.appendChild(t);
-  setTimeout(() => { t.style.animation = 'slideOut 0.3s forwards'; setTimeout(() => t.remove(), 300); }, 5000);
-}
-
 function setMessage(text, isError = false, id = 'adminMessage') {
   const el = document.getElementById(id);
   el.textContent = text;

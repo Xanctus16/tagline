@@ -39,37 +39,6 @@ function money(n) {
   return Number(n) === 0 ? 'Free' : '₦' + Number(n).toLocaleString('en-NG');
 }
 
-function showToast(badgeText, title, icon = '✦') {
-  let container = document.getElementById('toastContainer');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'toastContainer';
-    container.className = 'cv-toast-container';
-    document.body.appendChild(container);
-  }
-
-  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const toast = document.createElement('div');
-  toast.className = 'cv-toast';
-
-  toast.innerHTML = `
-    <div class="cv-toast-icon">${esc(icon)}</div>
-    <div class="cv-toast-content">
-      <div class="cv-toast-tag">${esc(badgeText)}</div>
-      <div class="cv-toast-title">${esc(title)}</div>
-      <div class="cv-toast-time">${esc(now)}</div>
-    </div>
-    <button type="button" class="cv-toast-close" onclick="this.parentElement.remove()">×</button>
-  `;
-
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.animation = 'slideOut 0.3s forwards';
-    setTimeout(() => toast.remove(), 300);
-  }, 5000);
-}
-
 const pendingToast = JSON.parse(sessionStorage.getItem('cv_flash_toast') || 'null');
 if (pendingToast) {
   showToast(pendingToast.tag, pendingToast.msg, pendingToast.icon);

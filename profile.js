@@ -237,10 +237,15 @@ function openSheet(match, entries) {
       </a>`;
   }).join('');
   sheet.hidden = false;
+  if (window.TLMotion && TLMotion.trapFocus) {
+    releasePassSheet = TLMotion.trapFocus(sheet.querySelector('.pf-sheet-card'));
+  }
   document.getElementById('passSheetClose').focus();
 }
 
+let releasePassSheet = null;
 function closeSheet() {
+  if (releasePassSheet) { releasePassSheet(); releasePassSheet = null; }
   document.getElementById('passSheet').hidden = true;
 }
 document.getElementById('passSheetClose').addEventListener('click', closeSheet);

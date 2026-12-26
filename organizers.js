@@ -64,43 +64,6 @@ if (drawerBackdrop) {
   drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
 }
 
-function showToast(badgeText, title, icon = '✦') {
-  let container = document.getElementById('toastContainer');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'toastContainer';
-    container.className = 'cv-toast-container';
-    document.body.appendChild(container);
-  }
-
-  while (container.children.length >= MAX_TOASTS) {
-    container.firstElementChild?.remove();
-  }
-
-  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const toast = document.createElement('div');
-  toast.className = 'cv-toast';
-
-  toast.innerHTML = `
-    <div class="cv-toast-icon">${esc(icon)}</div>
-    <div class="cv-toast-content">
-      <div class="cv-toast-tag">${esc(badgeText)}</div>
-      <div class="cv-toast-title">${esc(title)}</div>
-      <div class="cv-toast-time">${esc(now)}</div>
-    </div>
-    <button type="button" class="cv-toast-close" aria-label="Dismiss notification">×</button>
-  `;
-
-  toast.querySelector('.cv-toast-close')?.addEventListener('click', () => toast.remove());
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    if (!toast.isConnected) return;
-    toast.style.animation = 'slideOut 0.3s forwards';
-    setTimeout(() => toast.remove(), 300);
-  }, 4500);
-}
-
 function goToCategory(categoryName) {
   setDrawerOpen(false);
   window.location.href = `index.html?category=${encodeURIComponent(categoryName)}`;
