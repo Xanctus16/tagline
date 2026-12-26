@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin_pageantry.html
+Disallow: /organizer_dashboard.html
+Disallow: /profile.html
+Disallow: /ticket.html
+Disallow: /verify.html
+Disallow: /verify_organizer.html
+Disallow: /reset-password.html
+
+Sitemap: https://xanctus16.github.io/tagline/sitemap.xml
