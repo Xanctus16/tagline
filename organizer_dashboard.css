@@ -185,7 +185,7 @@ button:hover,
 /* Dashboard 2-Column Content Layout */
 .dashboard-layout {
   display: grid;
-  grid-template-columns: 300px 1fr;
+  grid-template-columns: 1fr;
   gap: 24px;
   margin-top: 12px;
 }
@@ -202,8 +202,7 @@ button:hover,
   text-align: center;
   gap: 14px;
   height: fit-content;
-  position: sticky;
-  top: 20px;
+  position: static;
 }
 
 .avatar {
