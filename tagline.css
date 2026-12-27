@@ -103,6 +103,8 @@ button.secondary:hover,.btn.secondary:hover{background:var(--text);color:var(--p
 .hero-art span{color:inherit}
 .hero-art .stub-main{padding:26px 26px 22px}
 .hero-art .stub-row{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.hero-art .stub-brand{display:inline-flex;align-items:center;gap:8px}
+.hero-art .stub-mark{display:block;flex:none}
 .hero-art .stub-title{margin-top:16px;font-family:var(--font-display);font-weight:800;font-size:32px;line-height:1.02;letter-spacing:-.02em}
 .hero-art .stub-sub{margin-top:10px;font-size:15px;color:#4A5066;font-weight:500}
 .hero-art .stub-tear{position:relative;margin:0 20px;border-top:2px dashed rgba(20,33,61,.4)}
