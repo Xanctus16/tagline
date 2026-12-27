@@ -2,29 +2,6 @@ const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Mobile Sidebar Drawer Toggle
-const menuToggle = document.getElementById('menuToggle');
-const sidebarEl = document.getElementById('sidebar');
-const drawerBackdrop = document.getElementById('drawerBackdrop');
-
-function setDrawerOpen(open) {
-  if (!sidebarEl || !drawerBackdrop || !menuToggle) return;
-  sidebarEl.classList.toggle('active', open);
-  drawerBackdrop.classList.toggle('active', open);
-  menuToggle.textContent = open ? '✕' : '☰';
-}
-
-if (menuToggle) {
-  menuToggle.addEventListener('click', () => {
-    const isOpen = sidebarEl?.classList.contains('active');
-    setDrawerOpen(!isOpen);
-  });
-}
-
-if (drawerBackdrop) {
-  drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
-}
-
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({
     '&': '&amp;',
@@ -95,12 +72,7 @@ if (pendingToast) {
   sessionStorage.removeItem('cv_flash_toast');
 }
 
-function goToCategory(catValue) {
-  setDrawerOpen(false);
-  window.location.href = `index.html?category=${encodeURIComponent(catValue)}#discover`;
-}
-
-function renderSidebarNav() {
+function requireOrganizerAccess() {
   let user = null;
   try {
     user = JSON.parse(localStorage.getItem('cv_user') || 'null');
@@ -118,53 +90,8 @@ function renderSidebarNav() {
     window.location.href = 'login.html';
     return;
   }
-
-  const nav = document.getElementById('navLinks');
-  if (!nav) return;
-
-  const categoryShortcuts = `
-    <div class="nav-group">
-      <div class="nav-label">Vibes &amp; Categories</div>
-      <button type="button" class="side-link" onclick="goToCategory('Music & Nightlife')">🎵 Music &amp; Nightlife</button>
-      <button type="button" class="side-link" onclick="goToCategory('Comedy')">🎤 Comedy</button>
-      <button type="button" class="side-link" onclick="goToCategory('Game Fest/Tournament')">🎮 Gaming</button>
-      <button type="button" class="side-link" onclick="goToCategory('Campus Carnival')">🎪 Campus Carnival</button>
-    </div>
-  `;
-
-  nav.innerHTML = `
-    <div class="nav-group">
-      <div class="nav-label">Explore</div>
-      <a href="index.html"><svg class="tl-nav-mark" viewBox="14 11 68 68" width="16" height="16" aria-hidden="true"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg> Discover</a>
-      <a href="ticket.html">🎟️ My Tickets</a>
-      <a href="organizers.html">⭐ Organizers</a>
-    </div>
-    ${categoryShortcuts}
-    <div class="nav-group">
-      <div class="nav-label">Host Tools</div>
-      <a href="organizer_dashboard.html">📊 My Dashboard</a>
-      <a href="organizer.html" class="active">+ Create Event</a>
-      <a href="verify.html">🔍 Scan Tickets</a>
-    </div>
-    <div class="nav-group">
-      <div class="nav-label">Account</div>
-      <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name || 'Organizer')})</a>
-    </div>
-  `;
 }
 
-async function logout() {
-  localStorage.removeItem('cv_user');
-  // Clear this device's session first, so a page reload or navigation can't leave it signed in.
-  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_e) {}
-  supabaseClient.auth.signOut().catch(() => {});
-  sessionStorage.setItem('cv_flash_toast', JSON.stringify({
-    tag: 'AUTHENTICATION',
-    msg: 'Logged out successfully.',
-    icon: '🔒'
-  }));
-  window.location.href = 'login.html';
-}
 
 // Posters are shown at most about 1200px wide, so a large original only costs storage and load time.
 // Re-encode big posters as JPEG at 1600px on the longest side. Keep the original if the result is not smaller.
@@ -334,14 +261,9 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
   window.location.href = 'organizer_dashboard.html';
 });
 
-window.goToCategory = goToCategory;
 window.addTierRow = addTierRow;
-window.logout = logout;
 
-renderSidebarNav();
-
-// Show the Admin menu section to admins.
-TagLineAdminNav.attach(supabaseClient);
+requireOrganizerAccess();
 
 // E-voting question: shown only when the category is Pageantry & Award Night.
 function isPageantry() {

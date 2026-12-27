@@ -1,6 +1,6 @@
 /* Tag Line app shell: top toolbar (notifications, theme, admin, profile) and the bottom menu.
    Button lists come from the signed-in user's role. Admins also get the organizer menu.
-   The profile and vibes buttons open the existing side drawer (#sidebar). */
+*/
 (function () {
   if (window.TLShell) return;
 
@@ -59,12 +59,6 @@
   var page = (location.pathname.split('/').pop() || 'index.html');
   var root = document.documentElement;
   root.classList.add('tl-on');
-
-  // Vibes opens the category drawer where the page has one; otherwise it goes to Discover.
-  function drawerToggle() {
-    var t = document.getElementById('menuToggle');
-    if (t) t.click(); else window.location.href = 'index.html';
-  }
 
   // ---- Launch intro: plays once per cold launch from the home-screen icon (standalone mode) ----
   // The page's head script adds html.tl-intro-on when the intro should show, and the markup is already on the page,
@@ -259,15 +253,8 @@
       var inner = item.centre
         ? '<span class="tl-fab">' + svg(item.icon) + '</span><span class="tl-label">' + item.label + '</span>'
         : svg(item.icon) + '<span class="tl-label">' + item.label + '</span>';
-      if (item.action === 'drawer') {
-        return '<button type="button" class="' + cls + '" data-drawer="1">' + inner + '</button>';
-      }
       return '<a class="' + cls + '" href="' + item.href + '"' + (isActive ? ' aria-current="page"' : '') + '>' + inner + '</a>';
     }).join('');
-    nav.querySelectorAll('[data-drawer]').forEach(function (b) {
-      b.addEventListener('click', function () { if (isGuest()) window.location.href = 'login.html'; else drawerToggle(); });
-    });
-
     // Tapped side tab: its icon and label glow orange until the next page is ready.
     nav.querySelectorAll('.tl-tab.pilled').forEach(function (tab) {
       tab.addEventListener('click', function (e) {

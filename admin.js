@@ -35,49 +35,6 @@ function money(n) {
   return v === 0 ? 'Free' : '₦' + v.toLocaleString('en-NG');
 }
 
-function renderSidebar(profile) {
-  const nav = document.getElementById('navLinks');
-  const isOrganizer = profile.role === 'organizer';
-  const cat = name => `index.html?category=${encodeURIComponent(name)}`;
-  nav.innerHTML = `
-    <div class="nav-group">
-      <div class="nav-label">Explore</div>
-      <a href="index.html"><svg class="tl-nav-mark" viewBox="14 11 68 68" width="16" height="16" aria-hidden="true"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg> Discover</a>
-      <a href="ticket.html">🎟️ My Tickets</a>
-      <a href="organizers.html">⭐ Organizers</a>
-    </div>
-    <div class="nav-group">
-      <div class="nav-label">Vibes &amp; Categories</div>
-      <a href="${cat('Music & Nightlife')}">🎵 Music &amp; Nightlife</a>
-      <a href="${cat('Comedy')}">🎤 Comedy</a>
-      <a href="${cat('Game Fest/Tournament')}">🎮 Gaming</a>
-      <a href="${cat('Campus Carnival')}">🎪 Campus Carnival</a>
-    </div>
-    ${isOrganizer ? `
-    <div class="nav-group">
-      <div class="nav-label">Host Tools</div>
-      <a href="organizer_dashboard.html">📊 My Dashboard</a>
-      <a href="organizer.html">+ Create Event</a>
-      <a href="verify.html">🔍 Scan Tickets</a>
-    </div>` : ''}
-    <div class="nav-group">
-      <div class="nav-label">Admin</div>
-      <a href="admin.html" class="active" aria-current="page">🛡️ Event Approvals</a>
-    </div>
-    <div class="nav-group">
-      <div class="nav-label">Account</div>
-      <button type="button" class="logout-btn" id="logoutBtn">Logout (${esc(profile.nickname || profile.name || 'Admin')})</button>
-    </div>`;
-  document.getElementById('logoutBtn').addEventListener('click', logout);
-}
-
-async function logout() {
-  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_e) {}
-  try { await supabaseClient.auth.signOut(); } catch (_e) {}
-  try { localStorage.removeItem('cv_user'); } catch (_e) {}
-  window.location.href = 'login.html';
-}
-
 // An event is archived 5 days after its event date (any status).
 const ARCHIVE_AFTER_MS = 5 * 24 * 60 * 60 * 1000;
 function isArchived(ev) {
@@ -394,16 +351,6 @@ function bindEvents() {
     setStatus(btn.dataset.id, btn.dataset.action, btn);
   });
 
-  const toggle = document.getElementById('menuToggle');
-  const sidebar = document.getElementById('sidebar');
-  const backdrop = document.getElementById('drawerBackdrop');
-  const setDrawer = open => {
-    sidebar.classList.toggle('active', open);
-    backdrop.classList.toggle('active', open);
-    document.body.classList.toggle('drawer-open', open);
-  };
-  toggle.addEventListener('click', () => setDrawer(!sidebar.classList.contains('active')));
-  backdrop.addEventListener('click', () => setDrawer(false));
 }
 
 (async function init() {
@@ -420,8 +367,6 @@ function bindEvents() {
     .select('id, role, nickname, name, is_admin')
     .eq('id', user.id)
     .maybeSingle();
-
-  renderSidebar(profile || { nickname: user.email });
 
   if (error || !profile || profile.is_admin !== true) {
     document.querySelectorAll('.admin-tabs').forEach(el => { el.hidden = true; });

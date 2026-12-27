@@ -18,7 +18,6 @@
         "accent-text": "#b8430a",
         "green": "#117a55",
         "glow": "#fbe3d0",
-        "sidebar": "#fffdf9",
         "accent2": "#b8430a"
       }
     },
@@ -37,7 +36,6 @@
         "accent-text": "#ff7b36",
         "green": "#61d6a4",
         "glow": "#25204d",
-        "sidebar": "#0e1830",
         "accent2": "#ff7b36"
       }
     },
@@ -56,7 +54,6 @@
         "accent-text": "#d4a84b",
         "green": "#61d6a4",
         "glow": "#1f1a0e",
-        "sidebar": "#101012",
         "accent2": "#d4a84b"
       }
     },
@@ -75,7 +72,6 @@
         "accent-text": "#ff8fb1",
         "green": "#61d6a4",
         "glow": "#2a0f20",
-        "sidebar": "#1c0d16",
         "accent2": "#ff8fb1"
       }
     },
@@ -94,7 +90,6 @@
         "accent-text": "#8fbcf2",
         "green": "#61d6a4",
         "glow": "#14204a",
-        "sidebar": "#0b1027",
         "accent2": "#7fb4ff"
       }
     },
@@ -113,7 +108,6 @@
         "accent-text": "#5ee6c6",
         "green": "#61d6a4",
         "glow": "#0c3a37",
-        "sidebar": "#082224",
         "accent2": "#5ee6c6"
       }
     },
@@ -132,7 +126,6 @@
         "accent-text": "#d8a6e6",
         "green": "#61d6a4",
         "glow": "#2a1442",
-        "sidebar": "#180e2c",
         "accent2": "#f59ad9"
       }
     },
@@ -151,7 +144,6 @@
         "accent-text": "#ffb94d",
         "green": "#61d6a4",
         "glow": "#2e1a0c",
-        "sidebar": "#1f120c",
         "accent2": "#ffb94d"
       }
     },
@@ -170,7 +162,6 @@
         "accent-text": "#ffd166",
         "green": "#1fa463",
         "glow": "#0b3a20",
-        "sidebar": "#071d10",
         "accent2": "#ffd166"
       }
     }

@@ -2,7 +2,7 @@
    Tag Line, shared design layer: "Navy Night"
    Navy #14213D · Cream #F4EDE0 · Coral #FF6B5B
    Loaded by every page AFTER its own stylesheet, so it wins ties.
-   Page CSS keeps layout (sidebar, grids, spacing); this file owns colour,
+   Page CSS keeps layout (grids, spacing); this file owns colour,
    type, buttons, forms, nav, modals and toasts.
    ========================================================================== */
 
@@ -50,14 +50,11 @@ h1,h2,h3{font-family:var(--font-display);letter-spacing:-.025em}
 .brand small{font-family:var(--font-body);color:var(--muted)}
 .logo{background:var(--accent,#FF6B5B);color:var(--on-accent,#14213D);display:grid;place-items:center}
 
-/* ---- Sidebar + nav ---------------------------------------------------- */
-.sidebar{background:var(--sidebar,#0E1830);border-right:2px solid var(--line,#2B3F6E)}
-.sidebar-footer{border-top:2px solid #2B3F6E;color:var(--muted)}
-.drawer-backdrop{background:rgba(6,10,22,.8)}
+/* ---- Nav ---- */
 .nav-label{color:#9AA8CC}
-.nav a,.nav button.side-link{color:var(--muted);font-weight:700;border:2px solid transparent;min-height:44px}
-.nav a:hover,.nav button.side-link:hover{color:var(--text);background:rgba(244,237,224,.08);border-color:transparent;filter:none}
-.nav a.active,.nav button.side-link.active{background:var(--accent,#FF6B5B);color:var(--on-accent,#14213D);border-color:transparent}
+.nav a{color:var(--muted);font-weight:700;border:2px solid transparent;min-height:44px}
+.nav a:hover{color:var(--text);background:rgba(244,237,224,.08);border-color:transparent;filter:none}
+.nav a.active{background:var(--accent,#FF6B5B);color:var(--on-accent,#14213D);border-color:transparent}
 .nav a.logout-btn,.nav button.logout-btn{color:#FF8274;background:transparent;border:2px solid rgba(255,107,91,.5)}
 .nav a.logout-btn:hover,.nav button.logout-btn:hover{background:rgba(255,107,91,.14);color:#FFB0A6}
 .menu-toggle{background:transparent;border:2px solid var(--text);color:var(--text);border-radius:12px;min-height:44px;min-width:44px}
