@@ -4,6 +4,24 @@
   var KEY = "tl_theme";
   var PRESETS = [
     {
+      "id": "tagline",
+      "name": "Tag Line",
+      "group": "Tag Line",
+      "vars": {
+        "bg": "#151210",
+        "panel": "#1f1b19",
+        "panel2": "#2a2420",
+        "text": "#f5f0eb",
+        "muted": "#a8a29e",
+        "line": "#3a322d",
+        "accent": "#f26a21",
+        "accent-text": "#ff8a4c",
+        "green": "#7bd9a5",
+        "glow": "#3a1c0c",
+        "accent2": "#ff8a4c"
+      }
+    },
+    {
       "id": "daylight",
       "name": "Daylight",
       "group": "Basics",
@@ -167,7 +185,7 @@
     }
   ];
   var CHOICES = [{ id: "auto", name: "Auto", group: "Basics", note: "Follows your device" }].concat(PRESETS);
-  var DEFAULT = "nightfall";
+  var DEFAULT = "tagline";
   var root = document.documentElement;
   var lightQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
 
@@ -240,20 +258,29 @@
   }
 
   function buildSheet(fab, sheet, onPick) {
+    var mainGroup = "Tag Line";
+    function optionsFor(list) {
+      return "<div class=\"tl-theme-grid\">" + list.map(function (c) {
+        return "<button type=\"button\" class=\"tl-theme-opt\" data-choice=\"" + c.id + "\" aria-pressed=\"false\">" +
+          swatch(c) + "<span class=\"tl-theme-name\">" + c.name + "</span></button>";
+      }).join("") + "</div>";
+    }
+    var main = CHOICES.filter(function (c) { return c.group === mainGroup; });
+    var others = CHOICES.filter(function (c) { return c.group !== mainGroup; });
     var groups = [];
-    CHOICES.forEach(function (c) {
+    others.forEach(function (c) {
       var g = c.group || "Basics";
       if (groups.indexOf(g) < 0) groups.push(g);
     });
-    var html = "";
+    var more = "";
     groups.forEach(function (g) {
-      html += "<h3 class=\"tl-theme-group\">" + g + "</h3><div class=\"tl-theme-grid\">";
-      CHOICES.filter(function (c) { return (c.group || "Basics") === g; }).forEach(function (c) {
-        html += "<button type=\"button\" class=\"tl-theme-opt\" data-choice=\"" + c.id + "\" aria-pressed=\"false\">" +
-          swatch(c) + "<span class=\"tl-theme-name\">" + c.name + "</span></button>";
-      });
-      html += "</div>";
+      more += "<h3 class=\"tl-theme-group\">" + g + "</h3>" +
+        optionsFor(others.filter(function (c) { return (c.group || "Basics") === g; }));
     });
+    // Open the "More themes" list when the viewer's current look is in it, so the selection is visible.
+    var openMore = others.some(function (c) { return c.id === current; });
+    var html = "<h3 class=\"tl-theme-group\">" + mainGroup + "</h3>" + optionsFor(main) +
+      "<details class=\"tl-theme-more\"" + (openMore ? " open" : "") + "><summary>More themes</summary>" + more + "</details>";
     sheet.querySelector(".tl-theme-body").innerHTML = html;
     sheet.querySelectorAll(".tl-theme-opt").forEach(function (btn) {
       btn.addEventListener("click", function () {
