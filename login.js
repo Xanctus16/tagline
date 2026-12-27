@@ -250,12 +250,21 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   const userId = data.user.id;
   const meta = data.user.user_metadata || {};
 
+  // Read authoritative role & organizer_status from profiles (admin approvals update profiles, not user_metadata).
+  const { data: profile } = await supabaseClient
+    .from('profiles')
+    .select('role, nickname, name, campus, verified, organizer_status, is_admin')
+    .eq('id', userId)
+    .maybeSingle();
+
   const userData = {
     id: userId,
-    name: meta.name || 'User',
-    nickname: meta.nickname || 'Member',
-    campus: meta.campus || 'SDU, Ozoro',
-    role: meta.role || 'user'
+    name: profile?.name || meta.name || 'User',
+    nickname: profile?.nickname || meta.nickname || 'Member',
+    campus: profile?.campus || meta.campus || 'SDU, Ozoro',
+    role: profile?.role || meta.role || 'user',
+    organizer_status: profile?.organizer_status || 'none',
+    is_admin: profile?.is_admin === true
   };
 
   localStorage.setItem('cv_user', JSON.stringify(userData));
@@ -267,8 +276,10 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     icon: '🔐'
   }));
 
-  if (userData.role === 'organizer') {
+  if (userData.role === 'organizer' && userData.organizer_status === 'approved') {
     window.location.href = 'organizer_dashboard.html';
+  } else if (userData.is_admin) {
+    window.location.href = 'admin.html';
   } else {
     window.location.href = 'index.html';
   }
