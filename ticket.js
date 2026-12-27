@@ -202,23 +202,50 @@ async function loadUserTickets() {
   });
 }
 
-// Star rating for a checked-in attendee. The server only accepts it for a used pass.
+// Event rating for a checked-in attendee. The server only accepts it for a used pass.
+// Pick a number 1-5, then submit. Once rated, show the result with a Change option.
 function ratePanel(t, mine) {
   const eventId = String(t.event_id || '');
   if (!eventId) return '';
   const current = mine[eventId];
-  const stars = [1, 2, 3, 4, 5].map(n =>
-    `<button type="button" class="rate-star${current && n <= current ? ' on' : ''}" aria-label="Rate ${n} star${n > 1 ? 's' : ''}" onclick="rateEvent('${esc(escAttr(eventId))}', ${n}, this)">★</button>`
-  ).join('');
-  const msg = current
-    ? `You rated this event ${current} of 5. Tap a star to change it.`
-    : 'How was the event? Tap a star to rate it.';
-  return `<div class="tp-rate"><p>${msg}</p><div class="rate-stars" role="group" aria-label="Rate this event">${stars}</div></div>`;
+  if (current) {
+    return `<div class="tp-rate tp-rate-done" data-event="${esc(escAttr(eventId))}" data-current="${current}"><p class="rate-thanks">Thanks for rating!</p><p class="rate-summary">You rated this event ${current} of 5.</p><button type="button" class="rate-change" onclick="changeRating(this)">Change rating</button></div>`;
+  }
+  return ratePicker(eventId, 0);
 }
 
-async function rateEvent(eventId, stars, btn) {
+function ratePicker(eventId, selected) {
+  const pills = [1, 2, 3, 4, 5].map(n =>
+    `<button type="button" class="rate-pill${n === selected ? ' on' : ''}" aria-pressed="${n === selected}" aria-label="Rate ${n} out of 5" onclick="pickRating(this, ${n})">${n}</button>`
+  ).join('');
+  return `<div class="tp-rate" data-event="${esc(escAttr(eventId))}" data-picked="${selected || ''}"><p class="rate-title">How was the event?</p><p>Your rating goes to the organisers.</p><div class="rate-pills" role="group" aria-label="Rate this event from 1 to 5">${pills}</div><button type="button" class="rate-submit" onclick="submitRating(this)"${selected ? '' : ' hidden'}>Submit rating</button></div>`;
+}
+
+function pickRating(btn, n) {
   const wrap = btn.closest('.tp-rate');
-  wrap?.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  if (!wrap) return;
+  wrap.dataset.picked = String(n);
+  wrap.querySelectorAll('.rate-pill').forEach((b, i) => {
+    const on = i + 1 === n;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  const submit = wrap.querySelector('.rate-submit');
+  if (submit) submit.hidden = false;
+}
+
+function changeRating(btn) {
+  const wrap = btn.closest('.tp-rate');
+  if (!wrap) return;
+  wrap.outerHTML = ratePicker(wrap.dataset.event, Number(wrap.dataset.current));
+}
+
+async function submitRating(btn) {
+  const wrap = btn.closest('.tp-rate');
+  const stars = Number(wrap?.dataset.picked);
+  const eventId = wrap?.dataset.event;
+  if (!stars || !eventId) return;
+  wrap.querySelectorAll('button').forEach(b => { b.disabled = true; });
   try {
     const { error } = await supabaseClient.rpc('rate_event', { p_event_id: eventId, p_stars: stars });
     if (error) throw error;
@@ -226,7 +253,7 @@ async function rateEvent(eventId, stars, btn) {
     await loadUserTickets();
   } catch (e) {
     showToast('RATING NOT SAVED', (e && e.message) || 'Please try again.', '⚠️');
-    wrap?.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    wrap.querySelectorAll('button').forEach(b => { b.disabled = false; });
   }
 }
 
