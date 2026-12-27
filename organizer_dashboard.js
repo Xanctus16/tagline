@@ -2,29 +2,6 @@ const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Mobile Sidebar Drawer Toggle
-const menuToggle = document.getElementById('menuToggle');
-const sidebarEl = document.getElementById('sidebar');
-const drawerBackdrop = document.getElementById('drawerBackdrop');
-
-function setDrawerOpen(open) {
-  if (!sidebarEl || !drawerBackdrop || !menuToggle) return;
-  sidebarEl.classList.toggle('active', open);
-  drawerBackdrop.classList.toggle('active', open);
-  menuToggle.textContent = open ? '✕' : '☰';
-}
-
-if (menuToggle) {
-  menuToggle.addEventListener('click', () => {
-    const isOpen = sidebarEl?.classList.contains('active');
-    setDrawerOpen(!isOpen);
-  });
-}
-
-if (drawerBackdrop) {
-  drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
-}
-
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({
     '&': '&amp;',
@@ -53,12 +30,7 @@ function isPastEvent(eventDateStr) {
   return eventDate < today;
 }
 
-function goToCategory(catValue) {
-  setDrawerOpen(false);
-  window.location.href = `index.html?category=${encodeURIComponent(catValue)}#discover`;
-}
-
-async function renderSidebarAndProfile() {
+async function loadOrganizerProfileCard() {
   let user = null;
   try {
     user = JSON.parse(localStorage.getItem('cv_user') || 'null');
@@ -75,39 +47,6 @@ async function renderSidebarAndProfile() {
     }));
     window.location.href = 'login.html';
     return;
-  }
-
-  const nav = document.getElementById('navLinks');
-  if (nav) {
-    const categoryShortcuts = `
-      <div class="nav-group">
-        <div class="nav-label">Vibes &amp; Categories</div>
-        <button type="button" class="side-link" onclick="goToCategory('Music & Nightlife')">🎵 Music &amp; Nightlife</button>
-        <button type="button" class="side-link" onclick="goToCategory('Comedy')">🎤 Comedy</button>
-        <button type="button" class="side-link" onclick="goToCategory('Game Fest/Tournament')">🎮 Gaming</button>
-        <button type="button" class="side-link" onclick="goToCategory('Campus Carnival')">🎪 Campus Carnival</button>
-      </div>
-    `;
-
-    nav.innerHTML = `
-      <div class="nav-group">
-        <div class="nav-label">Explore</div>
-        <a href="index.html"><svg class="tl-nav-mark" viewBox="14 11 68 68" width="16" height="16" aria-hidden="true"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg> Discover</a>
-        <a href="ticket.html">🎟️ My Tickets</a>
-        <a href="organizers.html">⭐ Organizers</a>
-      </div>
-      ${categoryShortcuts}
-      <div class="nav-group">
-        <div class="nav-label">Host Tools</div>
-        <a href="organizer_dashboard.html" class="active">📊 My Dashboard</a>
-        <a href="organizer.html">+ Create Event</a>
-        <a href="verify.html">🔍 Scan Tickets</a>
-      </div>
-      <div class="nav-group">
-        <div class="nav-label">Account</div>
-        <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname || user.name || 'Organizer')})</a>
-      </div>
-    `;
   }
 
   // Populate Profile Card Details
@@ -132,19 +71,6 @@ async function renderSidebarAndProfile() {
   document.getElementById('profNickname').textContent = nickname;
   document.getElementById('profEmail').textContent = dynamicEmail;
   document.getElementById('profCampusText').textContent = user.campus || 'SDU, Ozoro';
-}
-
-async function logout() {
-  localStorage.removeItem('cv_user');
-  // Clear this device's session first, so a page reload or navigation can't leave it signed in.
-  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_e) {}
-  supabaseClient.auth.signOut().catch(() => {});
-  sessionStorage.setItem('cv_flash_toast', JSON.stringify({
-    tag: 'AUTHENTICATION',
-    msg: 'Logged out successfully.',
-    icon: '🔒'
-  }));
-  window.location.href = 'login.html';
 }
 
 // Tickets for the organizer's events, kept for the attendee export.
@@ -502,8 +428,6 @@ document.getElementById('myEventsGrid').addEventListener('click', (event) => {
   exportAttendees(button.dataset.exportEvent, button.dataset.eventName);
 });
 
-window.goToCategory = goToCategory;
-window.logout = logout;
 
 // Nigerian banks with Paystack bank codes. The server verifies the account with Paystack, so a wrong code shows as an error.
 const PAYOUT_BANKS = [
@@ -668,7 +592,7 @@ async function loadPayoutSettings() {
   });
 }
 
-renderSidebarAndProfile();
+loadOrganizerProfileCard();
 loadDashboard();
 loadPayoutSettings();
 
@@ -678,5 +602,3 @@ if (new URLSearchParams(location.search).get('listing') === 'paid') {
   history.replaceState(null, '', location.pathname);
 }
 
-// Show the Admin menu section to admins.
-TagLineAdminNav.attach(supabaseClient);

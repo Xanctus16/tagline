@@ -8,7 +8,6 @@
   --accent2: #8c7bff;
   --green: #61d6a4;
   --line: #2b3454;
-  --sidebar-w: 250px;
 }
 
 *,
@@ -92,7 +91,7 @@ button:disabled {
   border: 0;
 }
 
-/* App Shell: Left Sidebar + Main Workspace */
+/* App shell: main workspace */
 .app-shell {
   display: flex;
   min-height: 100vh;
@@ -131,68 +130,13 @@ button:disabled {
   font-weight: 700;
 }
 
-.nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 
-.nav-group + .nav-group {
-  margin-top: 12px;
-}
 
-.nav-label {
-  font-size: 10.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: #7c87ab;
-  padding: 4px 10px 6px;
-}
 
-.nav a,
-.nav button.side-link {
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  color: var(--muted);
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  border: 1px solid transparent;
-}
 
-.nav a:hover,
-.nav button.side-link:hover {
-  color: var(--text);
-  background: var(--panel2);
-  border-color: var(--line);
-  filter: none;
-}
 
-.nav a.active,
-.nav button.side-link.active {
-  background: var(--accent);
-  color: #20120b;
-  font-weight: 800;
-  border-color: transparent;
-}
 
-.nav a.logout-btn,
-.nav button.logout-btn {
-  color: #ffb38b;
-  border-color: rgba(255, 123, 54, 0.25);
-  background: rgba(255, 123, 54, 0.06);
-}
 
-.nav a.logout-btn:hover,
-.nav button.logout-btn:hover {
-  background: rgba(255, 123, 54, 0.16);
-}
 
 .workspace {
   flex: 1;
@@ -220,9 +164,6 @@ button:disabled {
   gap: 10px;
 }
 
-.mobile-brand {
-  display: none;
-}
 
 .vibe-tagline {
   font-size: 13px;
@@ -868,9 +809,6 @@ button:disabled {
 }
 
 @media (max-width: 900px) {
-  .mobile-brand {
-    display: flex;
-  }
   .hero {
     grid-template-columns: 1fr;
   }

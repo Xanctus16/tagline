@@ -84,7 +84,6 @@
 .tl-pop p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted, #aeb8d4); }
 
 /* Bottom menu: on every screen. Full width on phones; a floating bar on desktop. */
-html.tl-on .menu-toggle { display: none !important; }
 html.tl-on body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 html.tl-on .tl-toolbar { gap: 6px; }
 
@@ -221,10 +220,6 @@ html.tl-on .tl-toolbar { gap: 6px; }
   flex-shrink: 0;
   font-size: 18px;
 }
-.mobile-brand { display: none; }
-@media (max-width: 900px) {
-  .mobile-brand { display: inline-flex; }
-}
 .topbar .brand { font-size: 20px; }
 .brand .brand-lockup { height: 36px; width: auto; display: block; color: var(--text, #f4f6ff); }
 
@@ -240,11 +235,6 @@ html.tl-on .tl-toolbar { gap: 6px; }
 
 /* Hidden until the role is known on a device that has never seen it before */
 .tl-bottom.tl-pending { visibility: hidden; }
-
-/* Laptops: the floating bottom bar is the menu, so the left sidebar is hidden and the page uses the full width */
-@media (min-width: 901px) {
-  html.tl-on .app-shell > .sidebar { display: none; }
-}
 
 .tl-avatar svg {
   width: 16px;

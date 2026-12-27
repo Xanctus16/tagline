@@ -1,4 +1,4 @@
-// Tag Line install prompt: shown after a pass is claimed, and as a sidebar button.
+// Tag Line install prompt: shown after a pass is claimed, and on home-page visits.
 // Android/Chrome: uses the browser's install prompt. iPhone Safari: a three-step guide.
 (function () {
   const DISMISS_KEY = 'cv_install_dismissed_until';
@@ -72,7 +72,6 @@
       const choice = await prompt.userChoice.catch(() => null);
       if (!choice || choice.outcome !== 'accepted') rememberDismiss();
       removeCard();
-      refreshSideButton();
     } else if (isIOS) {
       if (isIOSSafari) showIOSGuide(); else showNotSafariNote();
     }
@@ -92,16 +91,9 @@
     );
   }
 
-  function refreshSideButton() {
-    const btn = document.getElementById('installAppBtn');
-    if (!btn) return;
-    btn.hidden = isStandalone || !(deferredPrompt || isIOS);
-  }
-
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    refreshSideButton();
     showFirstCard();
     showBanner();
   });
@@ -110,13 +102,6 @@
     writeFlag(INSTALLED_KEY, '1');
     removeCard();
     removeBanner();
-    refreshSideButton();
-  });
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const btn = document.getElementById('installAppBtn');
-    if (btn) btn.addEventListener('click', installNow);
-    refreshSideButton();
   });
 
   // ---- Visit-based prompts on the home page ----

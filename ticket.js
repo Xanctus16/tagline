@@ -16,109 +16,6 @@ function escAttr(s) {
   return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
-// Mobile Sidebar Drawer Toggle
-const menuToggle = document.getElementById('menuToggle');
-const sidebarEl = document.getElementById('sidebar');
-const drawerBackdrop = document.getElementById('drawerBackdrop');
-
-function setDrawerOpen(open) {
-  if (!sidebarEl || !drawerBackdrop || !menuToggle) return;
-  sidebarEl.classList.toggle('active', open);
-  drawerBackdrop.classList.toggle('active', open);
-  menuToggle.textContent = open ? '✕' : '☰';
-}
-
-if (menuToggle) {
-  menuToggle.addEventListener('click', () => {
-    const isOpen = sidebarEl?.classList.contains('active');
-    setDrawerOpen(!isOpen);
-  });
-}
-
-if (drawerBackdrop) {
-  drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
-}
-
-function goToCategory(categoryName) {
-  setDrawerOpen(false);
-  window.location.href = `index.html?category=${encodeURIComponent(categoryName)}`;
-}
-
-function renderNavbar() {
-  let user = null;
-  try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
-  } catch (e) {
-    user = null;
-  }
-
-  const nav = document.getElementById('navLinks');
-  if (!nav) return;
-
-  const isOrganizer = Boolean(user && (user.role === 'organizer' || user.is_organizer === true));
-  const categoryShortcuts = `
-    <div class="nav-group">
-      <div class="nav-label">Vibes &amp; Categories</div>
-      <button type="button" class="side-link" onclick="goToCategory('Music & Nightlife')">🎵 Music &amp; Nightlife</button>
-      <button type="button" class="side-link" onclick="goToCategory('Comedy')">🎤 Comedy</button>
-      <button type="button" class="side-link" onclick="goToCategory('Game Fest/Tournament')">🎮 Gaming</button>
-      <button type="button" class="side-link" onclick="goToCategory('Campus Carnival')">🎪 Campus Carnival</button>
-    </div>
-  `;
-
-  if (!user) {
-    nav.innerHTML = `
-      <div class="nav-group">
-        <div class="nav-label">Explore</div>
-        <a href="index.html"><svg class="tl-nav-mark" viewBox="14 11 68 68" width="16" height="16" aria-hidden="true"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg> Discover</a>
-      </div>
-      ${categoryShortcuts}
-      <div class="nav-group">
-        <div class="nav-label">Account</div>
-        <a href="login.html" class="logout-btn">🔐 Login / Sign Up</a>
-      </div>
-    `;
-    return;
-  }
-
-  const hostSection = isOrganizer ? `
-    <div class="nav-group">
-      <div class="nav-label">Host Tools</div>
-      <a href="organizer_dashboard.html">📊 My Dashboard</a>
-      <a href="organizer.html">+ Create Event</a>
-      <a href="verify.html">🔍 Scan Tickets</a>
-    </div>
-  ` : '';
-
-  nav.innerHTML = `
-    <div class="nav-group">
-      <div class="nav-label">Explore</div>
-      <a href="index.html"><svg class="tl-nav-mark" viewBox="14 11 68 68" width="16" height="16" aria-hidden="true"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg> Discover</a>
-      <a href="ticket.html" class="active">🎟️ My Tickets</a>
-      <a href="organizers.html">⭐ Organizers</a>
-    </div>
-    ${categoryShortcuts}
-    ${hostSection}
-    <div class="nav-group">
-      <div class="nav-label">Account</div>
-      <a href="#" onclick="logout()" class="logout-btn">Logout (${esc(user.nickname)})</a>
-    </div>
-  `;
-}
-
-async function logout() {
-  localStorage.removeItem('cv_user');
-  // Clear this device's session first, so a page reload or navigation can't leave it signed in.
-  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_e) {}
-  supabaseClient.auth.signOut().catch(() => {});
-  sessionStorage.setItem('cv_flash_toast', JSON.stringify({
-    tag: 'AUTHENTICATION',
-    msg: 'Logged out successfully.',
-    icon: '🔒'
-  }));
-  window.location.href = 'login.html';
-}
-
 // Table bookings: seats this person still has to pay for, and tables they lead with each member's status.
 async function loadTableSection(user) {
   const box = document.getElementById('tableSection');
@@ -321,8 +218,6 @@ function downloadTicketImage(ticketId) {
   });
 }
 
-window.goToCategory = goToCategory;
-window.logout = logout;
 async function resendPassEmail(ticketId, btn) {
   const busy = TLMotion.busy(btn, 'Sending…');
   let sent = false;
@@ -372,7 +267,6 @@ window.requestRefund = requestRefund;
 window.resendPassEmail = resendPassEmail;
 window.downloadTicketImage = downloadTicketImage;
 
-renderNavbar();
 loadUserTickets();
 
 // Returning from Paystack: the webhook may take a few seconds to create the ticket, so refresh until it appears.
@@ -387,9 +281,6 @@ loadUserTickets();
     if (tries >= 10) clearInterval(timer);
   }, 3000);
 })();
-
-// Show the Admin menu section to admins.
-TagLineAdminNav.attach(supabaseClient);
 
 // ---- Pass transfer ----
 function openTransferSheet(ticketId) {
