@@ -52,10 +52,9 @@
             </div>
           </div>
           <dl class="pc-details">
-                          <div><dt>Host rating</dt><dd id="profRating">Checking...</dd></div>
-            <div><dt>Events hosted</dt><dd id="profEventCount">0</dd></div>
-            <div><dt>Next event</dt><dd id="profNextEvent">Loading...</dd></div>
-            <div><dt>Payouts</dt><dd id="profPayout">Checking...</dd></div>
+            <div><dt>Active Events</dt><dd id="profActive">0</dd></div>
+            <div><dt>Payout Method</dt><dd id="profPayout">Checking...</dd></div>
+            <div><dt>Campus Host Rating</dt><dd id="profRating">Checking...</dd></div>
           </dl>
           <a class="pc-link" href="profile.html">Edit profile →</a>
         </aside>
@@ -73,30 +72,37 @@
           <!-- Analytics Cards -->
           <div class="stats-grid" data-organizer-tool>
             <div class="stat-card">
-              <span class="lbl">Hosted Events</span>
+              <span class="stat-head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span class="lbl">Hosted Events</span></span>
               <span class="num" id="statEvents">0</span>
+              <small class="stat-note" id="statEventsNote"></small>
             </div>
             <div class="stat-card">
-              <span class="lbl">Passes Reserved</span>
-              <span class="num" id="statTickets">0</span>
+              <span class="stat-head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a3 3 0 0 0 0 6v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a3 3 0 0 0 0-6z"/></svg><span class="lbl">Passes Reserved</span></span>
+              <div class="stat-row">
+                <span class="num" id="statTickets">0</span>
+                <svg class="stat-spark" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path id="statSparkLine" d="" fill="none" stroke="#ff7b36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+              </div>
+              <small class="stat-note" id="statTicketsNote"></small>
             </div>
             <div class="stat-card">
-              <span class="lbl">Total Revenue</span>
+              <span class="stat-head"><span class="stat-glyph" aria-hidden="true">₦</span><span class="lbl">Total Revenue</span></span>
               <span class="num" id="statRevenue">₦0</span>
+              <span class="stat-pill" id="statRevenuePill"></span>
             </div>
             <div class="stat-card">
-              <span class="lbl">Checked In</span>
-              <span class="num" id="statCheckedIn">0</span>
-            </div>
-          </div>
-
-          <div class="sectionhead" data-organizer-tool>
-            <div>
-              <h3>Payout Account</h3>
-              <p>Ticket money for your events is paid into this bank account.</p>
+              <span class="stat-head"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="lbl">Checked In</span></span>
+              <div class="stat-row">
+                <span class="num"><span id="statCheckedIn">0</span><span class="num-of" id="statOfTotal"></span></span>
+              </div>
+              <span class="stat-bar"><span id="statCheckedInBar"></span></span>
+              <small class="stat-note" id="statCheckedInNote"></small>
             </div>
           </div>
           <div class="stat-card payout-card" id="payoutCard" data-organizer-tool>
+            <div class="payout-top">
+              <h3>Payout Account</h3>
+              <p>Ticket money for your events is paid into this bank account.</p>
+            </div>
             <div class="payout-head">
               <div class="payout-icon" aria-hidden="true">₦</div>
               <div>
@@ -114,13 +120,15 @@
               </div>
               <div class="payout-field">
                 <label for="payoutAccount">Account number</label>
-                <input id="payoutAccount" type="text" inputmode="numeric" maxlength="10" placeholder="10 digits" required>
+                <div class="payout-input-wrap">
+                  <input id="payoutAccount" type="text" inputmode="numeric" maxlength="10" placeholder="10 digits" required>
+                  <button type="button" id="payoutCheckBtn" class="payout-verify">Verify Account</button>
+                </div>
                 <small class="payout-hint" id="payoutHint" aria-live="polite">Enter your 10-digit account number</small>
               </div>
               <div class="payout-check" id="payoutCheck" hidden></div>
               <div class="payout-actions">
-                <button type="button" id="payoutCheckBtn" class="payout-btn payout-btn-check">Check account</button>
-                <button type="submit" id="payoutSubmit" class="payout-btn" disabled>Save payout account</button>
+                <button type="submit" id="payoutSubmit" class="payout-btn" disabled>Save Details</button>
               </div>
             </form>
           </div>

@@ -1014,3 +1014,224 @@ button:hover,
   background: var(--panel2);
   border-color: var(--line);
 }
+
+/* Payout panel on the dark surface, matching the approved mockup. Text uses tokens, not fixed cream colours. */
+.dashboard-layout .payout-card {
+  --panel: #161c33;
+  --panel2: #1d2445;
+  --text: #f4f6ff;
+  --muted: #9aa3c2;
+  --line: #242c4a;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.dashboard-layout .payout-card .payout-head { border-bottom: 1px solid var(--line); }
+.dashboard-layout .payout-card .payout-icon { background: #2563eb; color: #fff; }
+.dashboard-layout .payout-card .payout-title { color: var(--text); }
+.dashboard-layout .payout-card .payout-sub { color: var(--muted); }
+.dashboard-layout .payout-card .payout-status {
+  background: rgba(127, 214, 164, 0.08);
+  border-color: rgba(127, 214, 164, 0.3);
+  color: var(--text);
+}
+.dashboard-layout .payout-card .payout-field label { color: var(--muted); }
+.dashboard-layout .payout-card .payout-field select,
+.dashboard-layout .payout-card .payout-field input {
+  background: #0f1428;
+  color: var(--text);
+  border-color: #2a3358;
+}
+.dashboard-layout .payout-card .payout-btn-check { color: var(--text); }
+.dashboard-layout .payout-card .payout-check b { color: #7fd6a4; }
+.dashboard-layout .payout-card .payout-check small { color: var(--muted); }
+.dashboard-layout .payout-card .payout-btn:not(:disabled) {
+  background: #ff7b36;
+  color: #0c1020;
+}
+@media (min-width: 701px) {
+  .dashboard-layout .payout-card .payout-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+  .dashboard-layout .payout-card .payout-status,
+  .dashboard-layout .payout-card .payout-check,
+  .dashboard-layout .payout-card .payout-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Stat card details: passes note and check-in progress bar */
+.dashboard-layout .stat-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.dashboard-layout .stat-bar {
+  display: block;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+.dashboard-layout .stat-bar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+}
+
+/* Exact dashboard look: stat cards, payout panel and profile rows (approved image) */
+.dashboard-layout .stat-card {
+  padding: 22px;
+  min-height: 150px;
+  gap: 4px;
+  border-radius: 16px;
+}
+.dashboard-layout .stat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+.dashboard-layout .stat-head .lbl {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dashboard-layout .stat-glyph {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+}
+.dashboard-layout .stat-card .num {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.dashboard-layout .num-of {
+  margin-left: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.dashboard-layout .stat-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+.dashboard-layout .stat-spark {
+  width: 120px;
+  height: 40px;
+  flex: none;
+}
+.dashboard-layout .stat-pill {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(127, 214, 164, 0.12);
+  color: #7fd6a4;
+  font-size: 12px;
+  font-weight: 600;
+}
+.dashboard-layout .stat-note.up { color: #7fd6a4; }
+.dashboard-layout .stat-note.down { color: #ffb37f; }
+
+.dashboard-layout .payout-top {
+  padding-bottom: 16px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.dashboard-layout .payout-top h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+.dashboard-layout .payout-top p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.dashboard-layout .payout-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dashboard-layout .payout-status.is-active::after {
+  content: '✓ Active Payout Method';
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(127, 214, 164, 0.12);
+  color: #7fd6a4;
+  font-size: 12px;
+  font-weight: 600;
+}
+.dashboard-layout .payout-input-wrap {
+  position: relative;
+}
+.dashboard-layout .payout-input-wrap input {
+  padding-right: 150px;
+}
+.dashboard-layout .payout-verify {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(127, 214, 164, 0.12);
+  color: #7fd6a4;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dashboard-layout .payout-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dashboard-layout .profile-card .pc-details {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 18px 0 0;
+}
+.dashboard-layout .profile-card .pc-details > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 2px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.dashboard-layout .profile-card .pc-details dt {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dashboard-layout .profile-card .pc-details dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: right;
+}
