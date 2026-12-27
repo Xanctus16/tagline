@@ -970,3 +970,47 @@ button:hover,
 .pc-link:hover {
   text-decoration: underline;
 }
+
+/* Desktop: profile card on the left, content on the right (approved mockup) */
+@media (min-width: 901px) {
+  .dashboard-layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+  }
+  .profile-card {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* Event rating line on each event card */
+.event-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.event-rating b {
+  color: #ffb37f;
+  font-weight: 800;
+}
+
+/* Dashboard cards on the dark surface of the approved mockup (the shared card look is cream) */
+.dashboard-layout .profile-card,
+.dashboard-layout .stat-card {
+  --panel: #161c33;
+  --panel2: #1d2445;
+  --text: #f4f6ff;
+  --muted: #9aa3c2;
+  --line: #242c4a;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.dashboard-layout .profile-card .pc-details > div {
+  background: var(--panel2);
+  border-color: var(--line);
+}

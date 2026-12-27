@@ -138,6 +138,13 @@ async function loadUserTickets() {
   } catch (_e) {}
   renderIncomingTransfers(incoming);
 
+  // The attendee's own ratings, so each pass shows what they already gave. RLS returns only their rows.
+  const myRatings = {};
+  try {
+    const { data: rr } = await supabaseClient.from('event_ratings').select('event_id, stars').eq('user_id', user.id);
+    (rr || []).forEach(r => { myRatings[String(r.event_id)] = Number(r.stars); });
+  } catch (_e) {}
+
   grid.innerHTML = '';
 
   if (!allTickets.length) {
@@ -180,6 +187,7 @@ async function loadUserTickets() {
       ${ended
         ? `<div class="tp-ended"><p>${endedMsg}</p><span class="tp-stamp">${esc(statusLabel.split(' · ')[0])}</span></div>`
         : `<div class="qr-wrap"><div class="qr-box" data-qr="${esc(t.id)}"></div><p class="qr-hint">Show this QR code at the entrance</p></div>`}
+      ${t.status === 'used' ? ratePanel(t, myRatings) : ''}
       <div class="tp-actions">
         ${ended ? '' : `<button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">Download pass image</button>`}
         ${ended ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">Email me this pass</button>`}
@@ -192,6 +200,34 @@ async function loadUserTickets() {
     grid.appendChild(card);
     if (window.TagLineQR) TagLineQR.mount(card);
   });
+}
+
+// Star rating for a checked-in attendee. The server only accepts it for a used pass.
+function ratePanel(t, mine) {
+  const eventId = String(t.event_id || '');
+  if (!eventId) return '';
+  const current = mine[eventId];
+  const stars = [1, 2, 3, 4, 5].map(n =>
+    `<button type="button" class="rate-star${current && n <= current ? ' on' : ''}" aria-label="Rate ${n} star${n > 1 ? 's' : ''}" onclick="rateEvent('${esc(escAttr(eventId))}', ${n}, this)">★</button>`
+  ).join('');
+  const msg = current
+    ? `You rated this event ${current} of 5. Tap a star to change it.`
+    : 'How was the event? Tap a star to rate it.';
+  return `<div class="tp-rate"><p>${msg}</p><div class="rate-stars" role="group" aria-label="Rate this event">${stars}</div></div>`;
+}
+
+async function rateEvent(eventId, stars, btn) {
+  const wrap = btn.closest('.tp-rate');
+  wrap?.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  try {
+    const { error } = await supabaseClient.rpc('rate_event', { p_event_id: eventId, p_stars: stars });
+    if (error) throw error;
+    showToast('THANKS', `You rated this event ${stars} of 5.`, '⭐');
+    await loadUserTickets();
+  } catch (e) {
+    showToast('RATING NOT SAVED', (e && e.message) || 'Please try again.', '⚠️');
+    wrap?.querySelectorAll('button').forEach(b => { b.disabled = false; });
+  }
 }
 
 function downloadTicketImage(ticketId) {

@@ -35,6 +35,41 @@ function setProfilePayout(bankName) {
   if (el) el.textContent = bankName ? `Linked · ${bankName}` : 'Not set up';
 }
 
+// Ratings per event, from event_rating_summary. Individual ratings are never read here.
+var dashboardRatings = {};
+
+async function fetchRatingSummaries(eventIds) {
+  dashboardRatings = {};
+  if (!eventIds.length) return dashboardRatings;
+  try {
+    const { data, error } = await supabaseClient.rpc('event_rating_summary', { p_event_ids: eventIds });
+    if (error) throw error;
+    (data || []).forEach(r => {
+      dashboardRatings[String(r.event_id)] = { average: Number(r.average) || 0, count: Number(r.rating_count) || 0 };
+    });
+  } catch (e) {
+    dashboardRatings = {};
+  }
+  return dashboardRatings;
+}
+
+function ratingLine(eventId) {
+  const r = dashboardRatings[String(eventId)];
+  if (!r || !r.count) return '<div class="event-rating"><span>No ratings yet</span></div>';
+  return `<div class="event-rating" title="Average of ${esc(r.count)} attendee ratings"><b>★ ${esc(r.average.toFixed(1))}</b><span>${esc(r.count)} ${r.count === 1 ? 'rating' : 'ratings'}</span></div>`;
+}
+
+// Organizer rating: the average of all their event ratings, weighted by how many each event has.
+function setProfileRating() {
+  const el = document.getElementById('profRating');
+  if (!el) return;
+  const rows = Object.values(dashboardRatings).filter(r => r.count > 0);
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  if (!total) { el.textContent = 'No ratings yet'; return; }
+  const weighted = rows.reduce((n, r) => n + r.average * r.count, 0) / total;
+  el.textContent = `★ ${weighted.toFixed(1)}`;
+}
+
 function updateProfileDetails() {
   const count = document.getElementById('profEventCount');
   if (count) count.textContent = String(dashboardEvents.length);
@@ -170,6 +205,7 @@ async function loadDashboard() {
 
   const myTickets = (allTickets || []).filter(t => eventIds.includes(String(t.event_id)));
   dashboardTickets = myTickets;
+  await fetchRatingSummaries(eventIds);
 
   const earnings = renderEarnings(myEvents, myTickets);
 
@@ -178,6 +214,7 @@ async function loadDashboard() {
   setStat('statRevenue', earnings.gross, n => naira(Math.round(n)));
   dashboardEvents = myEvents;
   updateProfileDetails();
+  setProfileRating();
   dashboardSummaries = {};
   myEvents.forEach(e => {
     dashboardSummaries[String(e.id)] = summariseEvent(e, myTickets.filter(t => String(t.event_id) === String(e.id)));
@@ -216,6 +253,7 @@ async function loadDashboard() {
         <div><span>Revenue</span><b>${esc(naira(sum.revenue))}</b></div>
       </div>
       ${sum.capacity ? `<div class="sold-bar" title="${esc(sum.sold)} of ${esc(sum.capacity)} sold"><i style="width:${Math.min(100, Math.round((sum.sold / sum.capacity) * 100))}%"></i></div>` : ''}
+      ${ratingLine(e.id)}
       <div class="tag ${isCancelled || isPast ? 'past-tag' : 'active-tag'}">${isCancelled ? 'CANCELLED' : e.cancel_requested_at ? 'CANCELLATION PENDING' : isPast ? 'PAST EVENT' : 'LIVE EVENT'}</div>
       <div class="card-actions">
         ${canManageContestants(e) ? `<a href="contestants.html?event=${esc(e.id)}"><button type="button" class="secondary" title="Manage awards and contestants">Contestants</button></a>` : ''}
