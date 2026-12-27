@@ -220,7 +220,12 @@ async function loadDashboard() {
     dashboardSummaries[String(e.id)] = summariseEvent(e, myTickets.filter(t => String(t.event_id) === String(e.id)));
   });
   const allSums = Object.values(dashboardSummaries);
-  setStat('statCheckedIn', allSums.reduce((n, s) => n + s.checkedIn, 0));
+  const checkedTotal = allSums.reduce((n, s) => n + s.checkedIn, 0);
+  setStat('statCheckedIn', checkedTotal);
+  const attendancePct = myTickets.length ? Math.round((checkedTotal / myTickets.length) * 100) : 0;
+  document.getElementById('statCheckedInBar').style.width = attendancePct + '%';
+  document.getElementById('statCheckedInNote').textContent = `${attendancePct}% attendance`;
+  document.getElementById('statTicketsNote').textContent = `Across ${myEvents.length} ${myEvents.length === 1 ? 'event' : 'events'}`;
 
   myEvents.forEach(e => {
     const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;

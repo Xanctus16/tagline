@@ -1014,3 +1014,72 @@ button:hover,
   background: var(--panel2);
   border-color: var(--line);
 }
+
+/* Payout panel on the dark surface, matching the approved mockup. Text uses tokens, not fixed cream colours. */
+.dashboard-layout .payout-card {
+  --panel: #161c33;
+  --panel2: #1d2445;
+  --text: #f4f6ff;
+  --muted: #9aa3c2;
+  --line: #242c4a;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.dashboard-layout .payout-card .payout-head { border-bottom: 1px solid var(--line); }
+.dashboard-layout .payout-card .payout-icon { background: #2563eb; color: #fff; }
+.dashboard-layout .payout-card .payout-title { color: var(--text); }
+.dashboard-layout .payout-card .payout-sub { color: var(--muted); }
+.dashboard-layout .payout-card .payout-status {
+  background: rgba(127, 214, 164, 0.08);
+  border-color: rgba(127, 214, 164, 0.3);
+  color: var(--text);
+}
+.dashboard-layout .payout-card .payout-field label { color: var(--muted); }
+.dashboard-layout .payout-card .payout-field select,
+.dashboard-layout .payout-card .payout-field input {
+  background: #0f1428;
+  color: var(--text);
+  border-color: #2a3358;
+}
+.dashboard-layout .payout-card .payout-btn-check { color: var(--text); }
+.dashboard-layout .payout-card .payout-check b { color: #7fd6a4; }
+.dashboard-layout .payout-card .payout-check small { color: var(--muted); }
+.dashboard-layout .payout-card .payout-btn:not(:disabled) {
+  background: #ff7b36;
+  color: #0c1020;
+}
+@media (min-width: 701px) {
+  .dashboard-layout .payout-card .payout-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+  .dashboard-layout .payout-card .payout-status,
+  .dashboard-layout .payout-card .payout-check,
+  .dashboard-layout .payout-card .payout-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Stat card details: passes note and check-in progress bar */
+.dashboard-layout .stat-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.dashboard-layout .stat-bar {
+  display: block;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+.dashboard-layout .stat-bar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+}
