@@ -4,6 +4,24 @@
   var KEY = "tl_theme";
   var PRESETS = [
     {
+      "id": "tagline",
+      "name": "Tag Line",
+      "group": "Basics",
+      "vars": {
+        "bg": "#151210",
+        "panel": "#1f1b19",
+        "panel2": "#2a2420",
+        "text": "#f5f0eb",
+        "muted": "#a8a29e",
+        "line": "#3a322d",
+        "accent": "#f26a21",
+        "accent-text": "#ff8a4c",
+        "green": "#7bd9a5",
+        "glow": "#3a1c0c",
+        "accent2": "#ff8a4c"
+      }
+    },
+    {
       "id": "daylight",
       "name": "Daylight",
       "group": "Basics",
@@ -167,7 +185,7 @@
     }
   ];
   var CHOICES = [{ id: "auto", name: "Auto", group: "Basics", note: "Follows your device" }].concat(PRESETS);
-  var DEFAULT = "nightfall";
+  var DEFAULT = "tagline";
   var root = document.documentElement;
   var lightQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
 
