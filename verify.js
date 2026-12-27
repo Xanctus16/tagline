@@ -30,7 +30,7 @@ function requireOrganizerAccess() {
     user = null;
   }
 
-  if (!user || user.role !== 'organizer') {
+  if (!user || (user.role !== 'organizer' && user.is_organizer !== true && user.is_admin !== true)) {
     sessionStorage.setItem('cv_flash_toast', JSON.stringify({
       tag: 'ACCESS RESTRICTED',
       msg: 'Organizer access required.',
@@ -489,14 +489,19 @@ if (verifyForm) {
 
     const tierName = ticket.tier_name || 'Regular Pass';
     const priceText = money(ticket.price || 0);
-    const eventName = ticket.events?.name || ticket.event_name || 'Event';
+    const eventName = ticket.events?.name || ticket.events?.title || ticket.event_name || 'Event';
 
-    if (ticket.status === 'cancelled' || ticket.status === 'refunded') {
+    if (ticket.status === 'cancelled' || ticket.status === 'refunded' || ticket.status === 'pending_payment') {
+      const reasonText = ticket.status === 'cancelled'
+        ? 'The event was cancelled.'
+        : ticket.status === 'refunded'
+          ? 'This pass was refunded.'
+          : 'Payment for this pass is still pending.';
       resultBox.innerHTML = `
         <h2 class="result-status warn">⚠️ NOT VALID FOR ENTRY</h2>
         <p class="result-msg">
           <strong>Event:</strong> ${esc(eventName)}<br>
-          <strong>Status:</strong> ${ticket.status === 'cancelled' ? 'The event was cancelled.' : 'This pass was refunded.'}<br>
+          <strong>Status:</strong> ${reasonText}<br>
           Do not admit this person.
         </p>
       `;
