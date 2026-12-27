@@ -32,7 +32,7 @@ function isPastEvent(eventDateStr) {
 
 function setProfilePayout(bankName) {
   const el = document.getElementById('profPayout');
-  if (el) el.textContent = bankName ? `Linked · ${bankName}` : 'Not set up';
+  if (el) el.textContent = bankName ? 'Verified' : 'Not set up';
 }
 
 // Ratings per event, from event_rating_summary. Individual ratings are never read here.
@@ -67,12 +67,12 @@ function setProfileRating() {
   const total = rows.reduce((n, r) => n + r.count, 0);
   if (!total) { el.textContent = 'No ratings yet'; return; }
   const weighted = rows.reduce((n, r) => n + r.average * r.count, 0) / total;
-  el.textContent = `★ ${weighted.toFixed(1)}`;
+  el.textContent = `${weighted.toFixed(1)} ★`;
 }
 
 function updateProfileDetails() {
-  const count = document.getElementById('profEventCount');
-  if (count) count.textContent = String(dashboardEvents.length);
+  const active = document.getElementById('profActive');
+  if (active) active.textContent = String(dashboardEvents.filter(e => !isPastEvent(e.date)).length);
   const nextEl = document.getElementById('profNextEvent');
   if (!nextEl) return;
   const today = new Date();
@@ -222,10 +222,37 @@ async function loadDashboard() {
   const allSums = Object.values(dashboardSummaries);
   const checkedTotal = allSums.reduce((n, s) => n + s.checkedIn, 0);
   setStat('statCheckedIn', checkedTotal);
-  const attendancePct = myTickets.length ? Math.round((checkedTotal / myTickets.length) * 100) : 0;
+  const attendancePct = myTickets.length ? (checkedTotal / myTickets.length) * 100 : 0;
   document.getElementById('statCheckedInBar').style.width = attendancePct + '%';
-  document.getElementById('statCheckedInNote').textContent = `${attendancePct}% attendance`;
-  document.getElementById('statTicketsNote').textContent = `Across ${myEvents.length} ${myEvents.length === 1 ? 'event' : 'events'}`;
+  document.getElementById('statCheckedInNote').textContent = `${attendancePct.toFixed(1)}% attendance`;
+  document.getElementById('statCheckedIn').nextElementSibling.textContent = `/ ${myTickets.length}`;
+  // Stat card details, all from data loaded above
+  const DAY_MS = 86400000;
+  const nowMs = Date.now();
+  const ageOf = t => nowMs - new Date(t.created_at).getTime();
+  const thisWeek = myTickets.filter(t => ageOf(t) >= 0 && ageOf(t) < 7 * DAY_MS).length;
+  const lastWeek = myTickets.filter(t => ageOf(t) >= 7 * DAY_MS && ageOf(t) < 14 * DAY_MS).length;
+  const growthEl = document.getElementById('statTicketsNote');
+  if (lastWeek) {
+    const pct = Math.round(((thisWeek - lastWeek) / lastWeek) * 100);
+    growthEl.textContent = `${pct >= 0 ? '↑' : '↓'} ${Math.abs(pct)}% this week`;
+    growthEl.className = 'stat-note ' + (pct >= 0 ? 'up' : 'down');
+  } else {
+    growthEl.textContent = thisWeek ? `${thisWeek} new this week` : 'No new passes this week';
+    growthEl.className = 'stat-note';
+  }
+  const spark = Array(14).fill(0);
+  myTickets.forEach(t => {
+    const d = Math.floor(ageOf(t) / DAY_MS);
+    if (d >= 0 && d < 14) spark[13 - d] += 1;
+  });
+  const sparkMax = Math.max(1, ...spark);
+  const sparkPts = spark.map((v, i) => `${(i * 120 / 13).toFixed(1)},${(34 - (v / sparkMax) * 30).toFixed(1)}`);
+  document.getElementById('statSparkLine').setAttribute('d', 'M' + sparkPts.join(' L'));
+
+  const activeCount = myEvents.filter(e => !isPastEvent(e.date)).length;
+  document.getElementById('statEventsNote').textContent = `${activeCount} active, ${myEvents.length - activeCount} completed`;
+  document.getElementById('statRevenuePill').textContent = `${naira(Math.round(earnings.net))} payout ready`;
 
   myEvents.forEach(e => {
     const ticketCount = myTickets.filter(t => String(t.event_id) === String(e.id)).length;
@@ -536,6 +563,7 @@ async function loadPayoutSettings() {
     ? `Paid into ${payout.account_name} · ${payout.bank_name} ····${String(payout.account_number).slice(-4)}`
     : 'No payout account yet. Add one before your paid events can sell tickets.';
   setProfilePayout(payout?.bank_name);
+  status.classList.toggle('is-active', !!payout);
 
   const checkBtn = document.getElementById('payoutCheckBtn');
   const checkBox = document.getElementById('payoutCheck');
@@ -646,6 +674,7 @@ async function loadPayoutSettings() {
       const data = await callPayout(payload);
       saved = true;
       status.textContent = `Paid into ${data.account_name} · ${payload.bank_name} ····${payload.account_number.slice(-4)}`;
+      status.classList.add('is-active');
       setProfilePayout(payload.bank_name);
       accountInput.value = '';
       resetCheck();
