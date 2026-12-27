@@ -446,31 +446,6 @@ function renderEarnings(events, tickets) {
   return totals;
 }
 
-// Attendee export: a CSV of one event's passes, built from tickets the organizer can already see.
-// Downloads one row per event: sold, checked in, refunds and revenue.
-function downloadSalesCsv() {
-  if (!dashboardEvents.length) {
-    showToast('NOTHING TO EXPORT', 'Create an event first.', '⚠️');
-    return;
-  }
-  const header = ['Event', 'Date', 'Campus', 'Passes sold', 'Checked in', 'Refunds', 'Revenue (NGN)'];
-  const rows = dashboardEvents.map(e => {
-    const s = dashboardSummaries[String(e.id)] || summariseEvent(e, []);
-    return [e.name || e.title || '', e.date || '', e.campus_name || e.campus || '', s.sold, s.checkedIn, s.refunds, Math.round(s.revenue)];
-  });
-  const csv = [header, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'sales-summary.csv';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-
-document.getElementById('salesCsvBtn')?.addEventListener('click', downloadSalesCsv);
-
 function csvCell(value) {
   let s = value == null ? '' : String(value);
   // Stop spreadsheets from running a cell as a formula.
