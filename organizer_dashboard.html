@@ -36,18 +36,28 @@
       <div class="dashboard-layout">
         <!-- ORGANIZER PROFILE CARD -->
         <aside class="profile-card" id="profileSidebar">
-          <div class="avatar" id="profAvatar">✦</div>
-          <div class="profile-info">
-            <h3 id="profNickname">Organizer</h3>
-            <span class="email" id="profEmail">Loading email...</span>
-          </div>
-          <div class="profile-badges">
-            <div class="badge-verified" data-organizer-tool>✦ VERIFIED ORGANIZER</div>
-            <div class="badge-campus" id="profCampus">
-              <span class="badge-campus-icon">🏛️</span>
-              <span id="profCampusText">Main Campus</span>
+          <div class="pc-banner" aria-hidden="true"></div>
+          <div class="pc-head">
+            <div class="avatar" id="profAvatar">✦</div>
+            <div class="profile-info">
+              <h3 id="profNickname">Organizer</h3>
+              <span class="email" id="profEmail">Loading email...</span>
+            </div>
+            <div class="profile-badges">
+              <div class="badge-verified" data-organizer-tool>✦ VERIFIED ORGANIZER</div>
+              <div class="badge-campus" id="profCampus">
+                <span class="badge-campus-icon">🏛️</span>
+                <span id="profCampusText">Main Campus</span>
+              </div>
             </div>
           </div>
+          <dl class="pc-details">
+            <div><dt>Role</dt><dd>Organizer</dd></div>
+            <div><dt>Events hosted</dt><dd id="profEventCount">0</dd></div>
+            <div><dt>Next event</dt><dd id="profNextEvent">Loading...</dd></div>
+            <div><dt>Payouts</dt><dd id="profPayout">Checking...</dd></div>
+          </dl>
+          <a class="pc-link" href="profile.html">Edit profile →</a>
         </aside>
 
         <!-- RIGHT MAIN CONTENT: ANALYTICS & EVENTS -->

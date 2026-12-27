@@ -902,3 +902,71 @@ button:hover,
   color: #14213d;
   border-color: #fbf6ee;
 }
+
+/* Profile card: colour banner, details grid and edit link */
+.profile-card {
+  padding: 0 22px 22px;
+  overflow: hidden;
+}
+
+.pc-banner {
+  align-self: stretch;
+  height: 96px;
+  margin: 0 -22px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.28), transparent 42%),
+    linear-gradient(120deg, #ff7b36 0%, #ff9e5e 42%, #8c7bff 100%);
+}
+
+.pc-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: -56px;
+}
+
+.pc-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 4px 0 0;
+}
+
+.pc-details > div {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  text-align: left;
+  min-width: 0;
+}
+
+.pc-details dt {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pc-details dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.pc-link {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.pc-link:hover {
+  text-decoration: underline;
+}

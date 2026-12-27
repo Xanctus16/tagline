@@ -30,6 +30,27 @@ function isPastEvent(eventDateStr) {
   return eventDate < today;
 }
 
+function setProfilePayout(bankName) {
+  const el = document.getElementById('profPayout');
+  if (el) el.textContent = bankName ? `Linked · ${bankName}` : 'Not set up';
+}
+
+function updateProfileDetails() {
+  const count = document.getElementById('profEventCount');
+  if (count) count.textContent = String(dashboardEvents.length);
+  const nextEl = document.getElementById('profNextEvent');
+  if (!nextEl) return;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const upcoming = dashboardEvents
+    .filter(e => e.date && new Date(e.date) >= today)
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (!upcoming.length) { nextEl.textContent = 'None scheduled'; return; }
+  const next = upcoming[0];
+  const when = new Date(next.date).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
+  nextEl.textContent = `${next.name || next.title || 'Untitled event'} · ${when}`;
+}
+
 async function loadOrganizerProfileCard() {
   let user = null;
   try {
@@ -156,6 +177,7 @@ async function loadDashboard() {
   setStat('statTickets', myTickets.length);
   setStat('statRevenue', earnings.gross, n => naira(Math.round(n)));
   dashboardEvents = myEvents;
+  updateProfileDetails();
   dashboardSummaries = {};
   myEvents.forEach(e => {
     dashboardSummaries[String(e.id)] = summariseEvent(e, myTickets.filter(t => String(t.event_id) === String(e.id)));
@@ -470,6 +492,7 @@ async function loadPayoutSettings() {
   status.textContent = payout
     ? `Paid into ${payout.account_name} · ${payout.bank_name} ····${String(payout.account_number).slice(-4)}`
     : 'No payout account yet. Add one before your paid events can sell tickets.';
+  setProfilePayout(payout?.bank_name);
 
   const checkBtn = document.getElementById('payoutCheckBtn');
   const checkBox = document.getElementById('payoutCheck');
@@ -580,6 +603,7 @@ async function loadPayoutSettings() {
       const data = await callPayout(payload);
       saved = true;
       status.textContent = `Paid into ${data.account_name} · ${payload.bank_name} ····${payload.account_number.slice(-4)}`;
+      setProfilePayout(payload.bank_name);
       accountInput.value = '';
       resetCheck();
       showToast('PAYOUT SAVED', `Account verified: ${data.account_name}`, '✅');
