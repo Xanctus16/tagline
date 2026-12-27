@@ -6,7 +6,7 @@
     {
       "id": "tagline",
       "name": "Tag Line",
-      "group": "Tag Line",
+      "group": "Basics",
       "vars": {
         "bg": "#151210",
         "panel": "#1f1b19",
@@ -258,29 +258,20 @@
   }
 
   function buildSheet(fab, sheet, onPick) {
-    var mainGroup = "Tag Line";
-    function optionsFor(list) {
-      return "<div class=\"tl-theme-grid\">" + list.map(function (c) {
-        return "<button type=\"button\" class=\"tl-theme-opt\" data-choice=\"" + c.id + "\" aria-pressed=\"false\">" +
-          swatch(c) + "<span class=\"tl-theme-name\">" + c.name + "</span></button>";
-      }).join("") + "</div>";
-    }
-    var main = CHOICES.filter(function (c) { return c.group === mainGroup; });
-    var others = CHOICES.filter(function (c) { return c.group !== mainGroup; });
     var groups = [];
-    others.forEach(function (c) {
+    CHOICES.forEach(function (c) {
       var g = c.group || "Basics";
       if (groups.indexOf(g) < 0) groups.push(g);
     });
-    var more = "";
+    var html = "";
     groups.forEach(function (g) {
-      more += "<h3 class=\"tl-theme-group\">" + g + "</h3>" +
-        optionsFor(others.filter(function (c) { return (c.group || "Basics") === g; }));
+      html += "<h3 class=\"tl-theme-group\">" + g + "</h3><div class=\"tl-theme-grid\">";
+      CHOICES.filter(function (c) { return (c.group || "Basics") === g; }).forEach(function (c) {
+        html += "<button type=\"button\" class=\"tl-theme-opt\" data-choice=\"" + c.id + "\" aria-pressed=\"false\">" +
+          swatch(c) + "<span class=\"tl-theme-name\">" + c.name + "</span></button>";
+      });
+      html += "</div>";
     });
-    // Open the "More themes" list when the viewer's current look is in it, so the selection is visible.
-    var openMore = others.some(function (c) { return c.id === current; });
-    var html = "<h3 class=\"tl-theme-group\">" + mainGroup + "</h3>" + optionsFor(main) +
-      "<details class=\"tl-theme-more\"" + (openMore ? " open" : "") + "><summary>More themes</summary>" + more + "</details>";
     sheet.querySelector(".tl-theme-body").innerHTML = html;
     sheet.querySelectorAll(".tl-theme-opt").forEach(function (btn) {
       btn.addEventListener("click", function () {

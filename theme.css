@@ -145,37 +145,3 @@ html body {
   .tl-theme-sheet { align-items: center; }
   .tl-theme-card { border-radius: 22px; }
 }
-
-/* "More themes" list in the picker */
-.tl-theme-more {
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
-}
-
-.tl-theme-more > summary {
-  cursor: pointer;
-  padding: 10px 0;
-  font-weight: 700;
-  color: var(--text);
-  list-style: none;
-}
-
-.tl-theme-more > summary::-webkit-details-marker {
-  display: none;
-}
-
-.tl-theme-more > summary::after {
-  content: "▾";
-  float: right;
-  color: var(--muted);
-}
-
-.tl-theme-more[open] > summary::after {
-  content: "▴";
-}
-
-.tl-theme-more > summary:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
