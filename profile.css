@@ -423,3 +423,81 @@ body.profile-page .topbar { display: flex; align-items: center; justify-content:
 .pf-danger-note { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
 .pf-danger-btn { display: block; width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: #ff8a7a; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .pf-danger-error { margin: 10px 0 0; font-size: 13px; color: #ff8a7a; }
+
+/* ---------- settings tiles (events and account) ---------- */
+.pf-hero .pf-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pf-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 84px;
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pf-tile:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.pf-tile:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pf-tile.is-on {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  border-color: var(--accent);
+}
+
+.pf-tile:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pf-tile-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pf-tile-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pf-tile-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-text, var(--accent));
+}
+
+.pf-list-title {
+  margin: 18px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
