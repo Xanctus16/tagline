@@ -167,3 +167,35 @@ body{overflow-x:clip}
 .cv-toast-tag::after{box-shadow:none}
 .cv-toast-title{color:var(--text)}
 .cv-toast-close{background:transparent;color:var(--muted);min-height:0;border-radius:0}
+
+/* "Find with AI" floating button (index.html #aiSearchBtn). Drag up/down; snaps to a side. */
+.ai-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  left: auto;
+  top: 50%;
+  z-index: 60;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: left 0.18s ease, right 0.18s ease;
+}
+.ai-fab.is-left {
+  left: max(16px, env(safe-area-inset-left, 0px));
+  right: auto;
+}
+.ai-fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.ai-fab[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ai-fab { transition: none; } }

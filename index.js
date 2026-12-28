@@ -601,9 +601,69 @@ async function runAiSearch() {
   }
 }
 
+/* Floating "Find with AI" button: drag it up or down, it snaps to the left or right edge
+   when released. A tap (no drag) runs the search. Position is remembered on this device. */
+const AI_FAB_KEY = 'tl_ai_fab';
+
+function readAiFabPosition() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AI_FAB_KEY) || 'null');
+    if (saved && (saved.side === 'left' || saved.side === 'right') && Number.isFinite(saved.top)) return saved;
+  } catch (e) { /* storage blocked: use the default */ }
+  return { side: 'right', top: Math.round(window.innerHeight / 2) };
+}
+
+function saveAiFabPosition(pos) {
+  try { localStorage.setItem(AI_FAB_KEY, JSON.stringify(pos)); } catch (e) { /* ignore */ }
+}
+
+function placeAiFab(btn, pos) {
+  const size = btn.offsetHeight || 60;
+  const maxTop = Math.max(72, window.innerHeight - size - 120);
+  const top = Math.min(Math.max(pos.top, 72), maxTop);
+  btn.classList.toggle('is-left', pos.side === 'left');
+  btn.style.top = top + 'px';
+  return { side: pos.side, top };
+}
+
+function initAiFab() {
+  const btn = document.getElementById('aiSearchBtn');
+  if (!btn || btn.dataset.ready) return;
+  btn.dataset.ready = '1';
+  let pos = placeAiFab(btn, readAiFabPosition());
+  let start = null;
+
+  btn.addEventListener('pointerdown', (ev) => {
+    start = { x: ev.clientX, y: ev.clientY, top: pos.top, moved: false };
+    btn.setPointerCapture(ev.pointerId);
+  });
+  btn.addEventListener('pointermove', (ev) => {
+    if (!start) return;
+    const dx = ev.clientX - start.x;
+    const dy = ev.clientY - start.y;
+    if (!start.moved && Math.hypot(dx, dy) < 6) return;
+    start.moved = true;
+    btn.style.transition = 'none';
+    pos = placeAiFab(btn, { side: pos.side, top: start.top + dy });
+  });
+  const finish = () => {
+    if (!start) return;
+    const wasDrag = start.moved;
+    start = null;
+    btn.style.transition = '';
+    if (!wasDrag) { runAiSearch(); return; }
+    const side = btn.getBoundingClientRect().left + btn.offsetWidth / 2 < window.innerWidth / 2 ? 'left' : 'right';
+    pos = placeAiFab(btn, { side, top: pos.top });
+    saveAiFabPosition(pos);
+  };
+  btn.addEventListener('pointerup', finish);
+  btn.addEventListener('pointercancel', () => { start = null; btn.style.transition = ''; });
+  window.addEventListener('resize', () => { pos = placeAiFab(btn, pos); });
+}
+
 function renderEvents() {
   const aiBtn = document.getElementById('aiSearchBtn');
-  if (aiBtn && AI_SEARCH_ENABLED) aiBtn.hidden = false;
+  if (aiBtn && AI_SEARCH_ENABLED) { aiBtn.hidden = false; initAiFab(); }
   syncFilterButtons();
   const countEl = document.getElementById('count');
   const grid = document.getElementById('eventGrid');
