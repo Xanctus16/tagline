@@ -289,6 +289,7 @@ body.profile-page .topbar { display: flex; align-items: center; justify-content:
 }
 
 .pf-menu {
+  margin-top: 18px;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
@@ -317,6 +318,11 @@ body.profile-page .topbar { display: flex; align-items: center; justify-content:
 }
 .pf-menu-row:last-child {
   border-bottom: 0;
+}
+.pf-menu-row:hover,
+.pf-menu-row:active {
+  background: none;
+  filter: none;
 }
 .pf-menu-row:focus-visible {
   outline: 3px solid var(--accent);
@@ -405,6 +411,11 @@ body.profile-page .topbar { display: flex; align-items: center; justify-content:
   border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
   border-radius: 10px;
   pointer-events: none;
+}
+.pf-block:hover,
+.pf-block:active {
+  background: var(--panel);
+  filter: none;
 }
 .pf-block:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
