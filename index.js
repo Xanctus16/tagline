@@ -3,7 +3,7 @@
    ========================================================================== */
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage } });
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const appState = {
   events: [],
@@ -211,7 +211,7 @@ function closeModal() {
    4. AUTHENTICATION & PROFILE HELPERS
    ========================================================================== */
 function readCachedUserFallback() {
-  const cached = readStorageJson(sessionStorage, 'cv_user', null);
+  const cached = readStorageJson(localStorage, 'cv_user', null);
   return cached && typeof cached === 'object' ? cached : null;
 }
 
@@ -276,7 +276,7 @@ async function refreshAuthSession() {
 
     if (!profileErr && profileRow) {
       appState.verifiedProfile = profileRow;
-      writeStorageJson(sessionStorage, 'cv_user', {
+      writeStorageJson(localStorage, 'cv_user', {
         id: profileRow.id,
         role: profileRow.role || 'user',
         nickname: profileRow.nickname || '',
@@ -320,7 +320,7 @@ async function logout() {
   appState.followedTargetIds = new Set();
   appState.followedFallbackKeys = new Set();
   try {
-    sessionStorage.removeItem('cv_user');
+    localStorage.removeItem('cv_user');
   } catch (_err) {}
   writeStorageJson(sessionStorage, 'cv_flash_toast', {
     tag: 'AUTHENTICATION',
