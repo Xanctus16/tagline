@@ -1,7 +1,7 @@
 /* Vibes page: live approved events for attendees, with Radar / Crew / Splits. */
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage } });
 const PAGE_TITLE_CAMPUS = 'All campuses';
 
 // Same campus list as the Discover filter, so the cycle is complete even when a campus has no events yet.
@@ -23,7 +23,7 @@ function vbEsc(s) {
 }
 
 function vbIsGuest() {
-  try { return !localStorage.getItem('cv_user'); } catch (_e) { return false; }
+  try { return !sessionStorage.getItem('cv_user'); } catch (_e) { return false; }
 }
 
 function vbDate(e) {

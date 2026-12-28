@@ -1,6 +1,6 @@
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage } });
 
 // Mobile Menu Toggle Script
 const menuToggle = document.getElementById('menuToggle');
@@ -32,7 +32,7 @@ if (pendingToast) {
 function renderNavbar() {
   let user = null;
   try {
-    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
+    user = JSON.parse(sessionStorage.getItem('cv_user') || 'null');
   } catch (e) {
     user = null;
   }
@@ -66,7 +66,7 @@ function renderNavbar() {
 }
 
 async function logout() {
-  localStorage.removeItem('cv_user');
+  sessionStorage.removeItem('cv_user');
   // Clear this device's session first, so a page reload or navigation can't leave it signed in.
   try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_e) {}
   supabaseClient.auth.signOut().catch(() => {});
@@ -267,7 +267,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     is_admin: profile?.is_admin === true
   };
 
-  localStorage.setItem('cv_user', JSON.stringify(userData));
+  sessionStorage.setItem('cv_user', JSON.stringify(userData));
 
   // Set Toast Banner for destination
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
@@ -327,7 +327,7 @@ document.getElementById('signupForm').addEventListener('submit', async (e) => {
     role: 'user'
   };
 
-  localStorage.setItem('cv_user', JSON.stringify(userData));
+  sessionStorage.setItem('cv_user', JSON.stringify(userData));
 
   // Set Toast Banner for destination
   sessionStorage.setItem('cv_flash_toast', JSON.stringify({
@@ -350,7 +350,7 @@ async function syncSessionState() {
   try {
     const { data } = await supabaseClient.auth.getSession();
     if (!data || !data.session) {
-      localStorage.removeItem('cv_user');
+      sessionStorage.removeItem('cv_user');
     }
   } catch (e) {
     // If the check itself fails, keep the saved state rather than signing the user out by mistake.

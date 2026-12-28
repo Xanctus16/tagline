@@ -74,7 +74,7 @@
     try {
       if (!window.supabase || !firstTool) return;
       const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+        auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
       });
       const { data: sessionData } = await client.auth.getSession();
       const user = sessionData?.session?.user;
