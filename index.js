@@ -556,7 +556,54 @@ function renderPosterHtml(e) {
   `;
 }
 
+/* "Find with AI" (off until the ai-event-search function is deployed and its secrets are set). */
+const AI_SEARCH_ENABLED = false;
+let aiSearchIds = null; // null = normal keyword search; an array = only these event IDs
+
+function aiSearchReset() {
+  aiSearchIds = null;
+}
+
+async function runAiSearch() {
+  const query = (document.getElementById('search')?.value || '').trim();
+  if (query.length < 3) {
+    showToast('AI', 'Type a little more so we can search.');
+    return;
+  }
+  const btn = document.getElementById('aiSearchBtn');
+  const events = appState.events
+    .filter(e => !isPastEvent(getEventDateValue(e)))
+    .map(e => ({
+      id: String(e.id),
+      name: getEventTitle(e),
+      date: getEventDateValue(e),
+      campus: getEventCampus(e),
+      venue: e.venue || '',
+      category: getEventCategory(e),
+      desc: getEventDescription(e),
+    }));
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('ai-event-search', { body: { query, events } });
+    if (error || !data || !Array.isArray(data.ids)) {
+      aiSearchIds = null;
+      showToast('AI', 'AI search is unavailable right now. Showing normal results.');
+    } else {
+      aiSearchIds = data.ids;
+      if (!data.ids.length) showToast('AI', 'No matches. Try different words.');
+    }
+  } catch {
+    aiSearchIds = null;
+    showToast('AI', 'AI search is unavailable right now. Showing normal results.');
+  } finally {
+    if (btn) btn.disabled = false;
+    renderEvents();
+  }
+}
+
 function renderEvents() {
+  const aiBtn = document.getElementById('aiSearchBtn');
+  if (aiBtn && AI_SEARCH_ENABLED) aiBtn.hidden = false;
   syncFilterButtons();
   const countEl = document.getElementById('count');
   const grid = document.getElementById('eventGrid');
@@ -589,7 +636,8 @@ function renderEvents() {
     matchesCampusFilter(getEventCampus(e), c) &&
     matchesCategoryFilter(getEventCategory(e), k) &&
     matchesWhenFilter(getEventDateValue(e), w) &&
-    matchesSearchQuery(e, q)
+    matchesSearchQuery(e, q) &&
+    (aiSearchIds === null || aiSearchIds.includes(String(e.id)))
   );
 
   const list = sortEventsByDateAsc(filtered);
