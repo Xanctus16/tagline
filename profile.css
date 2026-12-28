@@ -108,160 +108,6 @@ body.profile-page .brand { font-family: var(--font-display, "Bricolage Grotesque
   color: var(--muted);
 }
 
-/* ---------- tabs ---------- */
-.pf-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin: 22px 0 16px;
-  padding: 5px;
-  border-radius: 999px;
-  background: var(--panel2);
-  border: 1px solid var(--line);
-}
-.pf-tabs button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.pf-tabs button span {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--panel);
-  font-size: 12px;
-  line-height: 22px;
-  text-align: center;
-  color: var(--muted);
-}
-.pf-tabs button[aria-selected="true"] {
-  background: var(--accent);
-  color: #20120b;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent);
-}
-.pf-tabs button[aria-selected="true"] span { background: rgba(32, 18, 11, 0.15); color: #20120b; }
-.pf-tabs button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-/* ---------- event cards ---------- */
-.pf-list { display: grid; gap: 14px; }
-
-.pf-event {
-  display: block;
-  width: 100%;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-  text-align: left;
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.pf-event:hover {
-  filter: none;
-  background: var(--panel);
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.22);
-}
-.pf-event:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-
-.pf-art {
-  position: relative;
-  height: 128px;
-  overflow: hidden;
-  background: linear-gradient(160deg, var(--panel2) 0%, var(--panel) 100%);
-  border-bottom: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
-}
-.pf-art-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pf-art-fallback {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-}
-.pf-art-fallback span {
-  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
-  font-size: 72px;
-  font-weight: 800;
-  color: color-mix(in srgb, var(--accent) 22%, transparent);
-  line-height: 1;
-}
-.pf-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.45) 100%);
-  pointer-events: none;
-}
-
-.pf-date {
-  position: absolute;
-  z-index: 1;
-  top: 12px;
-  left: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 58px;
-  padding: 8px 10px 7px;
-  border-radius: 16px;
-  background: rgba(12, 16, 32, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.pf-date b {
-  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1;
-}
-.pf-date span { margin-top: 3px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--accent-text, #ffd9b8); }
-
-.pf-event-body { padding: 16px 18px 18px; }
-.pf-event h3,
-.pf-event-body h3 {
-  margin: 0;
-  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.2px;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-.pf-where { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
-.pf-when { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
-
-.pf-event-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--line);
-}
-.pf-count { font-size: 13px; font-weight: 800; color: var(--text); margin-right: 2px; }
-.pf-go { margin-left: auto; font-size: 13px; font-weight: 800; color: var(--accent-text, var(--accent)); }
-
 .pf-status {
   display: inline-flex;
   align-items: center;
@@ -369,7 +215,6 @@ body.profile-page .brand { font-family: var(--font-display, "Bricolage Grotesque
 @media (max-width: 420px) {
   .pf-name { font-size: 25px; }
   .pf-stat b { font-size: 23px; }
-  .pf-event-body { padding: 14px 15px 16px; }
 }
 
 .pf-logout {
@@ -495,3 +340,124 @@ body.profile-page .topbar { display: flex; align-items: center; justify-content:
   color: var(--muted);
   font-size: 18px;
 }
+
+/* ---------- list views (opened from the settings list) ---------- */
+.pf-view-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+.pf-back {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pf-back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pf-view-title {
+  margin: 0;
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+}
+.pf-list { display: grid; gap: 12px; }
+
+/* ---------- event blocks ---------- */
+.pf-block {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.pf-block::after {
+  content: "";
+  position: absolute;
+  right: -14px;
+  top: 14px;
+  width: 96px;
+  height: 64px;
+  transform: rotate(-8deg);
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.pf-block:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  transform: translateY(-1px);
+}
+.pf-block:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.pf-block-date {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 60px;
+  height: 66px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.pf-block-date b {
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+.pf-block-date span {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--accent-text, var(--accent));
+}
+
+.pf-block-body { position: relative; z-index: 1; min-width: 0; flex: 1; }
+.pf-block h3 {
+  margin: 0;
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.pf-where { margin: 4px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.pf-when { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.pf-block-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+.pf-count { font-size: 12.5px; font-weight: 800; color: var(--text); }
+.pf-go { margin-left: auto; font-size: 12.5px; font-weight: 800; color: var(--accent-text, var(--accent)); }
