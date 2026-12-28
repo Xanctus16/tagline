@@ -334,6 +334,43 @@ async function logout() {
    5. SEARCH & FILTERING
    ========================================================================== */
 // Tap handler for the Campus, Category and Date buttons: moves to the next option and wraps.
+/* Quick chips: one price choice (Free or Under ₦2,000) and one date choice (Today or This weekend). Tap again to clear. */
+const quickFilters = { price: null, date: null };
+
+function toggleQuickFilter(name) {
+  const group = (name === 'free' || name === 'under') ? 'price' : 'date';
+  quickFilters[group] = quickFilters[group] === name ? null : name;
+  renderEvents();
+}
+
+function syncQuickChips() {
+  document.querySelectorAll('.quick-chip').forEach(btn => {
+    const key = btn.dataset.quick;
+    const on = quickFilters.price === key || quickFilters.date === key;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function matchesQuickPrice(e, choice) {
+  if (!choice) return true;
+  const price = Number(getLowestTierPrice(e)) || 0;
+  return choice === 'free' ? price === 0 : price <= 2000;
+}
+
+function matchesQuickDate(eventDateStr, choice) {
+  if (!choice) return true;
+  const dt = parseDateSafe(eventDateStr);
+  if (!dt) return false;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+  if (choice === 'today') return day.getTime() === today.getTime();
+  // This weekend: Saturday or Sunday within the next 7 days.
+  const end = new Date(today); end.setDate(end.getDate() + 7);
+  return (day.getDay() === 0 || day.getDay() === 6) && day >= today && day < end;
+}
+
 function cycleFilter(id) {
   const sel = document.getElementById(id);
   if (!sel || !sel.options.length) return;
@@ -558,6 +595,7 @@ function renderPosterHtml(e) {
 
 function renderEvents() {
   syncFilterButtons();
+  syncQuickChips();
   const countEl = document.getElementById('count');
   const grid = document.getElementById('eventGrid');
   if (!grid) return;
@@ -589,6 +627,8 @@ function renderEvents() {
     matchesCampusFilter(getEventCampus(e), c) &&
     matchesCategoryFilter(getEventCategory(e), k) &&
     matchesWhenFilter(getEventDateValue(e), w) &&
+    matchesQuickPrice(e, quickFilters.price) &&
+    matchesQuickDate(getEventDateValue(e), quickFilters.date) &&
     matchesSearchQuery(e, q)
   );
 

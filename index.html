@@ -138,6 +138,12 @@
             <option value="month">This month</option>
           </select>
           <button type="button" class="filter-chip" id="whenChip" onclick="cycleFilter('when')"><span class="filter-chip-value"></span><span class="filter-chip-caret" aria-hidden="true">▾</span></button>
+          <div class="quick-chips" role="group" aria-label="Quick filters">
+            <button type="button" class="quick-chip" data-quick="free" aria-pressed="false" onclick="toggleQuickFilter('free')">Free</button>
+            <button type="button" class="quick-chip" data-quick="under" aria-pressed="false" onclick="toggleQuickFilter('under')">Under ₦2,000</button>
+            <button type="button" class="quick-chip" data-quick="today" aria-pressed="false" onclick="toggleQuickFilter('today')">Today</button>
+            <button type="button" class="quick-chip" data-quick="weekend" aria-pressed="false" onclick="toggleQuickFilter('weekend')">This weekend</button>
+          </div>
         </div>
 
         <div class="sectionhead">
