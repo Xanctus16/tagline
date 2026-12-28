@@ -449,6 +449,12 @@ if (verifyForm) {
     const code = codeInput.value.trim().toUpperCase();
     const resultBox = document.getElementById('verifyResult');
 
+    if (window.TLScan && window.TLScan.active) {
+      if (code) await window.TLScan.checkInCode(code, resultBox);
+      codeInput.value = '';
+      return;
+    }
+
     resultBox.style.display = 'block';
 
     if (!navigator.onLine) {
@@ -679,7 +685,7 @@ if (scanToggle) {
 }
 
 
-requireOrganizerAccess();
+// Access is decided by scan-tools.js (organizers and approved scanners). The offline card is organizer-only through the gate.
 
 loadOfflineEvents();
 syncAllOfflineScans();

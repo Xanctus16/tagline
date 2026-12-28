@@ -498,3 +498,32 @@ button:hover,
 .offline-card [hidden] {
   display: none !important;
 }
+
+/* Scan page: event picker, event bar, totals, graph, ticket-type boxes, find a ticket. */
+.scan-events { display: flex; flex-direction: column; gap: 10px; }
+.scan-event-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; min-height: 64px; padding: 14px 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
+.scan-event-title { font-weight: 800; font-size: 16px; }
+.scan-event-meta { font-size: 13px; color: var(--muted); }
+.scan-event-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--panel2); margin-bottom: 12px; }
+.scan-kicker { display: block; font-size: 11px; color: var(--muted); }
+.scan-stats { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 12px; }
+.scan-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.scan-totals > div { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--panel2); }
+.scan-totals span { font-size: 11px; color: var(--muted); }
+.scan-totals b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.scan-graph { min-width: 0; }
+.scan-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 12px 0; }
+.scan-tier { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; min-width: 0; }
+.scan-tier-name { font-weight: 800; font-size: 13px; }
+.scan-tier-in { font-size: 18px; color: var(--accent-text, var(--accent)); }
+.scan-tier-of { color: var(--muted); }
+.scan-find { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel); }
+.scan-find summary { font-weight: 800; cursor: pointer; }
+.scan-find label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+.scan-find input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; }
+.scan-find-results { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.scan-find-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 12px; background: var(--panel2); }
+.scan-find-who { min-width: 0; }
+.scan-find-meta { display: block; font-size: 12px; color: var(--muted); }
+.scan-find-btn { min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--accent); color: var(--bg, #151210); font-weight: 800; cursor: pointer; }
+.scan-find-done { font-size: 12px; font-weight: 800; color: var(--muted); }
