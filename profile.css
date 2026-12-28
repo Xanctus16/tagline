@@ -424,80 +424,74 @@ body.profile-page .topbar { display: flex; align-items: center; justify-content:
 .pf-danger-btn { display: block; width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: #ff8a7a; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .pf-danger-error { margin: 10px 0 0; font-size: 13px; color: #ff8a7a; }
 
-/* ---------- settings tiles (events and account) ---------- */
-.pf-hero .pf-meta {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+/* ---------- Option 3 layout: stats without boxes, settings list ---------- */
+.pf-stats {
+  margin-top: 22px;
+  gap: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pf-stat {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.pf-stat + .pf-stat {
+  border-left: 1px solid var(--line);
 }
 
-.pf-settings {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.pf-tile {
+.pf-menu {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 84px;
-  box-sizing: border-box;
-  padding: 14px;
-  border-radius: 16px;
   border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--panel);
+  overflow: hidden;
+}
+.pf-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
   color: var(--text);
   font: inherit;
+  font-size: 15px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
-
-.pf-tile:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+.pf-menu-row:last-child {
+  border-bottom: 0;
 }
-
-.pf-tile:focus-visible {
+.pf-menu-row:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
-
-.pf-tile.is-on {
-  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-  border-color: var(--accent);
-}
-
-.pf-tile:disabled {
+.pf-menu-row:disabled {
   opacity: 0.6;
   cursor: default;
 }
-
-.pf-tile-title {
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.25;
+.pf-menu-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-
-.pf-tile-sub {
+.pf-menu-sub {
   font-size: 12px;
   color: var(--muted);
 }
-
-.pf-tile-tag {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--accent-text, var(--accent));
-}
-
-.pf-list-title {
-  margin: 18px 0 2px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.pf-menu-chev {
   color: var(--muted);
+  font-size: 18px;
 }

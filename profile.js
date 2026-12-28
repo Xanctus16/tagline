@@ -76,6 +76,7 @@ function renderProfile(app, profile, groups) {
   past.sort((a, b) => (b.when || 0) - (a.when || 0));
 
   const passes = groups.reduce((n, g) => n + g.passes.filter(p => p.status === 'valid' || p.status === 'used').length, 0);
+  const attended = groups.reduce((n, g) => n + g.passes.filter(p => p.status === 'used').length, 0);
   const organizer = !!profile && (profile.is_admin || profile.role === 'organizer' || profile.organizer_status === 'approved');
 
   const name = profile?.nickname || profile?.name || 'Member';
@@ -91,55 +92,53 @@ function renderProfile(app, profile, groups) {
         <span class="pf-chip">${esc(campus)}</span>
         <span class="pf-chip pf-chip-accent">${esc(role)}</span>
       </div>
+      <div class="pf-stats" role="list">
+        <div class="pf-stat" role="listitem"><b>${upcoming.length}</b><span>Coming up</span></div>
+        <div class="pf-stat" role="listitem"><b>${attended}</b><span>Checked in</span></div>
+        <div class="pf-stat" role="listitem"><b>${passes}</b><span>Passes</span></div>
+      </div>
     </section>
 
-    <nav class="pf-settings" aria-label="Your events and settings">
-      <button type="button" class="pf-tile" data-tab="up" aria-pressed="true">
-        <span class="pf-tile-title">Coming events</span>
-        <span class="pf-tile-sub">Tickets you bought · ${upcoming.length}</span>
-      </button>
-      <button type="button" class="pf-tile" data-tab="past" aria-pressed="false">
-        <span class="pf-tile-title">Past events</span>
-        <span class="pf-tile-sub">Events you attended · ${past.length}</span>
-      </button>
-      <a class="pf-tile" href="ticket.html">
-        <span class="pf-tile-title">Saved Event Passes</span>
-        <span class="pf-tile-sub">${passes} ${passes === 1 ? 'pass' : 'passes'}</span>
-      </a>
-      <button type="button" class="pf-tile" disabled>
-        <span class="pf-tile-title">My Campus Hub Settings</span>
-        <span class="pf-tile-sub">Coming soon</span>
-      </button>
-      ${organizer ? `<a class="pf-tile" href="organizer_dashboard.html">
-        <span class="pf-tile-title">Organizer Dashboard Access</span>
-        <span class="pf-tile-tag">Organizers only</span>
-      </a>` : ''}
-      <button type="button" class="pf-tile" id="pfAccountBtn">
-        <span class="pf-tile-title">Account &amp; Security</span>
-        <span class="pf-tile-sub">Log out or delete account</span>
-      </button>
-    </nav>
+    <div class="pf-tabs" role="tablist" aria-label="Events">
+      <button type="button" role="tab" id="tabUp" aria-controls="pfList" aria-selected="true" data-tab="up">Coming up <span>${upcoming.length}</span></button>
+      <button type="button" role="tab" id="tabPast" aria-controls="pfList" aria-selected="false" data-tab="past">Past events <span>${past.length}</span></button>
+    </div>
 
-    <section id="pfList" class="pf-list" aria-live="polite"></section>`;
+    <section id="pfList" role="tabpanel" class="pf-list"></section>
+
+    <nav class="pf-menu" aria-label="Settings">
+      <a class="pf-menu-row" href="ticket.html">
+        <span class="pf-menu-label">Saved Event Passes</span>
+        <span class="pf-menu-chev" aria-hidden="true">›</span>
+      </a>
+      <button type="button" class="pf-menu-row" disabled>
+        <span class="pf-menu-label">My Campus Hub Settings<span class="pf-menu-sub">Coming soon</span></span>
+        <span class="pf-menu-chev" aria-hidden="true">›</span>
+      </button>
+      ${organizer ? `<a class="pf-menu-row" href="organizer_dashboard.html">
+        <span class="pf-menu-label">Organizer Dashboard Access<span class="pf-menu-sub">Organizers only</span></span>
+        <span class="pf-menu-chev" aria-hidden="true">›</span>
+      </a>` : ''}
+      <button type="button" class="pf-menu-row" id="pfAccountBtn">
+        <span class="pf-menu-label">Account &amp; Security</span>
+        <span class="pf-menu-chev" aria-hidden="true">›</span>
+      </button>
+    </nav>`;
 
   const list = document.getElementById('pfList');
   let current = sessionStorage.getItem(PROFILE_KEY) === 'past' ? 'past' : 'up';
 
   function paint() {
     const items = current === 'past' ? past : upcoming;
-    document.querySelectorAll('.pf-tile[data-tab]').forEach(btn => {
-      const on = btn.dataset.tab === current;
-      btn.classList.toggle('is-on', on);
-      btn.setAttribute('aria-pressed', String(on));
-    });
-    const heading = `<h2 class="pf-list-title">${current === 'past' ? 'Past events' : 'Coming events'}</h2>`;
+    document.getElementById('tabUp').setAttribute('aria-selected', String(current === 'up'));
+    document.getElementById('tabPast').setAttribute('aria-selected', String(current === 'past'));
     if (!items.length) {
-      list.innerHTML = heading + (current === 'past'
+      list.innerHTML = current === 'past'
         ? `<div class="pf-empty"><h3>No past events yet</h3><p>Nights you attend will appear here.</p></div>`
-        : `<div class="pf-empty"><h3>Nothing coming up</h3><p>Find your next night and your passes will show here.</p><a class="pf-btn" href="index.html">Discover events</a></div>`);
+        : `<div class="pf-empty"><h3>Nothing coming up</h3><p>Find your next night and your passes will show here.</p><a class="pf-btn" href="index.html">Discover events</a></div>`;
       return;
     }
-    list.innerHTML = heading + items.map(item => {
+    list.innerHTML = items.map(item => {
       const { day, month } = dayParts(item.when);
       const ev = item.ev || {};
       const count = item.passes.length;
@@ -168,7 +167,7 @@ function renderProfile(app, profile, groups) {
     });
   }
 
-  document.querySelectorAll('.pf-tile[data-tab]').forEach(btn => {
+  document.querySelectorAll('[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       current = btn.dataset.tab;
       try { sessionStorage.setItem(PROFILE_KEY, current); } catch (e) {}
