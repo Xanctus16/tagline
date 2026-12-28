@@ -562,6 +562,32 @@ let aiSearchIds = null; // null = normal keyword search; an array = only these e
 
 function aiSearchReset() {
   aiSearchIds = null;
+  updateAiResultBar();
+}
+
+/* Shows "AI matched N events" with Clear while a TAL search is active. */
+function updateAiResultBar() {
+  const bar = document.getElementById('aiResultBar');
+  if (!bar) return;
+  const active = AI_SEARCH_ENABLED && aiSearchIds !== null;
+  bar.hidden = !active;
+  if (active) {
+    const n = aiSearchIds.length;
+    document.getElementById('aiResultText').textContent = `TAL matched ${n} event${n === 1 ? '' : 's'}`;
+  }
+}
+
+function wireAiSearchControls() {
+  const pill = document.getElementById('aiPillBtn');
+  if (pill && !pill.dataset.ready) {
+    pill.dataset.ready = '1';
+    pill.addEventListener('click', () => runAiSearch());
+  }
+  const clear = document.getElementById('aiClearBtn');
+  if (clear && !clear.dataset.ready) {
+    clear.dataset.ready = '1';
+    clear.addEventListener('click', () => { aiSearchReset(); renderEvents(); });
+  }
 }
 
 async function runAiSearch() {
@@ -597,6 +623,7 @@ async function runAiSearch() {
     showToast('TAL', 'AI search is unavailable right now. Showing normal results.');
   } finally {
     if (btn) btn.disabled = false;
+    updateAiResultBar();
     renderEvents();
   }
 }
@@ -663,7 +690,16 @@ function initAiFab() {
 
 function renderEvents() {
   const aiBtn = document.getElementById('aiSearchBtn');
-  if (aiBtn && AI_SEARCH_ENABLED) { aiBtn.hidden = false; initAiFab(); }
+  if (aiBtn && AI_SEARCH_ENABLED) {
+    aiBtn.hidden = false;
+    initAiFab();
+    wireAiSearchControls();
+    const pill = document.getElementById('aiPillBtn');
+    const help = document.getElementById('aiHelp');
+    if (pill) pill.hidden = false;
+    if (help) help.hidden = false;
+    updateAiResultBar();
+  }
   syncFilterButtons();
   const countEl = document.getElementById('count');
   const grid = document.getElementById('eventGrid');
