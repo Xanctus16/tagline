@@ -268,7 +268,7 @@
 
   // A device with no saved user (cv_user is cleared on sign-out) is treated as a guest.
   function isGuest() {
-    try { return !localStorage.getItem('cv_user'); } catch (e) { return false; }
+    try { return !sessionStorage.getItem('cv_user'); } catch (e) { return false; }
   }
 
   function glowTab(nav, tab) {
@@ -277,7 +277,7 @@
 
   // ---- Role: admins are organizers too ----
   function readCachedRole() {
-    try { var u = JSON.parse(localStorage.getItem('cv_user') || 'null'); return u && u.role ? u.role : 'user'; } catch (e) { return 'user'; }
+    try { var u = JSON.parse(sessionStorage.getItem('cv_user') || 'null'); return u && u.role ? u.role : 'user'; } catch (e) { return 'user'; }
   }
   function fetchProfile() {
     if (typeof supabaseClient === 'undefined' || !supabaseClient) return Promise.resolve(null);
@@ -295,7 +295,7 @@
     var variant = isAdmin ? 'admin' : (role === 'organizer' ? 'organizer' : 'user');
 
     var name = (profile && (profile.nickname || profile.name)) || '';
-    if (!name) { try { var u = JSON.parse(localStorage.getItem('cv_user') || 'null'); name = u && (u.nickname || u.name) || ''; } catch (e) {} }
+    if (!name) { try { var u = JSON.parse(sessionStorage.getItem('cv_user') || 'null'); name = u && (u.nickname || u.name) || ''; } catch (e) {} }
     var avatar = toolbar.querySelector('#tlAvatarBtn');
     if (avatar) {
       avatar.innerHTML = svg('person');
