@@ -168,7 +168,7 @@ body{overflow-x:clip}
 .cv-toast-title{color:var(--text)}
 .cv-toast-close{background:transparent;color:var(--muted);min-height:0;border-radius:0}
 
-/* "Find with AI" floating button (index.html #aiSearchBtn). Drag up/down; snaps to a side. */
+/* "Find with TAL" floating button (index.html #aiSearchBtn). Drag up/down; snaps to a side. */
 .ai-fab {
   position: fixed;
   right: max(16px, env(safe-area-inset-right, 0px));

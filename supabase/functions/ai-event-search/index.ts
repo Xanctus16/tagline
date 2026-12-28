@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// "Find with AI" on the Discover page. The student types a plain-English request
+// "Find with TAL" on the Discover page. The student types a plain-English request
 // ("comedy this weekend under ₦2000"). We send the request and the list of upcoming
 // events the page already shows to a self-hosted FreeLLMAPI gateway, which replies with
 // the IDs that match. We only return IDs that were in the list we were given, so the

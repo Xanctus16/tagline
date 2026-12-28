@@ -556,7 +556,7 @@ function renderPosterHtml(e) {
   `;
 }
 
-/* "Find with AI" (off until the ai-event-search function is deployed and its secrets are set). */
+/* "Find with TAL" (off until the ai-event-search function is deployed and its secrets are set). */
 const AI_SEARCH_ENABLED = false;
 let aiSearchIds = null; // null = normal keyword search; an array = only these event IDs
 
@@ -567,7 +567,7 @@ function aiSearchReset() {
 async function runAiSearch() {
   const query = (document.getElementById('search')?.value || '').trim();
   if (query.length < 3) {
-    showToast('AI', 'Type a little more so we can search.');
+    showToast('TAL', 'Type a little more so we can search.');
     return;
   }
   const btn = document.getElementById('aiSearchBtn');
@@ -587,21 +587,21 @@ async function runAiSearch() {
     const { data, error } = await supabaseClient.functions.invoke('ai-event-search', { body: { query, events } });
     if (error || !data || !Array.isArray(data.ids)) {
       aiSearchIds = null;
-      showToast('AI', 'AI search is unavailable right now. Showing normal results.');
+      showToast('TAL', 'AI search is unavailable right now. Showing normal results.');
     } else {
       aiSearchIds = data.ids;
-      if (!data.ids.length) showToast('AI', 'No matches. Try different words.');
+      if (!data.ids.length) showToast('TAL', 'No matches. Try different words.');
     }
   } catch {
     aiSearchIds = null;
-    showToast('AI', 'AI search is unavailable right now. Showing normal results.');
+    showToast('TAL', 'AI search is unavailable right now. Showing normal results.');
   } finally {
     if (btn) btn.disabled = false;
     renderEvents();
   }
 }
 
-/* Floating "Find with AI" button: drag it up or down, it snaps to the left or right edge
+/* Floating "Find with TAL" button: drag it up or down, it snaps to the left or right edge
    when released. A tap (no drag) runs the search. Position is remembered on this device. */
 const AI_FAB_KEY = 'tl_ai_fab';
 
