@@ -108,7 +108,7 @@ button.secondary:hover,.btn.secondary:hover{background:var(--text);color:var(--p
 .hero-art .stub-title{margin-top:16px;font-family:var(--font-display);font-weight:800;font-size:32px;line-height:1.02;letter-spacing:-.02em}
 .hero-art .stub-sub{margin-top:10px;font-size:15px;color:#4A5066;font-weight:500}
 .hero-art .stub-tear{position:relative;margin:0 20px;border-top:2px dashed rgba(20,33,61,.4)}
-.hero-art .stub-tear::before,.hero-art .stub-tear::after{content:'';position:absolute;top:-15px;width:28px;height:28px;border-radius:50%;background:#14213D}
+.hero-art .stub-tear::before,.hero-art .stub-tear::after{content:'';position:absolute;top:-15px;width:28px;height:28px;border-radius:50%;background:var(--bg)}
 .hero-art .stub-tear::before{left:-34px}
 .hero-art .stub-tear::after{right:-34px}
 .hero-art .stub-foot{padding:18px 26px 24px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
