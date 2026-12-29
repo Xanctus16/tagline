@@ -142,6 +142,27 @@
 
           <div class="grid" id="myEventsGrid" data-organizer-tool></div>
 
+          <section class="stat-card scanner-card" id="promoCard" data-organizer-tool hidden>
+            <h3>Promo codes</h3>
+            <p class="scanner-sub">Make a code for one of your paid events. Students enter it at checkout. Tag Line's 3% fee is taken from the discounted amount.</p>
+            <label class="scanner-label" for="promoEvent">Event</label>
+            <select id="promoEvent"></select>
+            <form id="promoForm" class="promo-form">
+              <div class="promo-grid">
+                <label class="scanner-label" for="promoCode">Code<input id="promoCode" type="text" placeholder="FRESHERS10" maxlength="20" autocomplete="off" required></label>
+                <label class="scanner-label" for="promoKind">Discount
+                  <select id="promoKind"><option value="percent">Percent off</option><option value="fixed">Amount off (₦)</option></select>
+                </label>
+                <label class="scanner-label" for="promoAmount">Amount<input id="promoAmount" type="number" min="1" step="1" placeholder="10" required></label>
+                <label class="scanner-label" for="promoMax">Max uses (optional)<input id="promoMax" type="number" min="1" step="1" placeholder="100"></label>
+                <label class="scanner-label" for="promoEnds">Ends (optional)<input id="promoEnds" type="date"></label>
+              </div>
+              <button type="submit" class="payout-btn">Save code</button>
+            </form>
+            <p id="promoMsg" class="scanner-msg" role="status" aria-live="polite"></p>
+            <div id="promoList" class="scanner-list"></div>
+          </section>
+
           <section class="stat-card scanner-card" id="scannerCard" data-organizer-tool hidden>
             <h3>Scan access</h3>
             <p class="scanner-sub">Invite people to scan tickets for one of your events. They sign in with the same email, then you approve them. Approved scanners see the same scan page you do.</p>
@@ -190,6 +211,7 @@
 <script src="./tagline-toast.js"></script>
 <script src="./organizer_dashboard.js"></script>
 <script src="./organizer_scanners.js"></script>
+<script src="./organizer_promos.js"></script>
 <script src="./tagline-shell.js"></script>
 </body>
 </html>
