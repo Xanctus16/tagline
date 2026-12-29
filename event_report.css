@@ -1,0 +1,72 @@
+/* Event report page. Uses the Tag Line theme tokens from theme.css. */
+.report-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.report-back { margin: 0; font-size: 14px; }
+.report-back a { color: inherit; }
+
+.report-state { padding: 40px 0; text-align: center; opacity: .8; }
+
+.report-head h1 {
+  margin: 4px 0 6px;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-size: clamp(26px, 6vw, 34px);
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.report-kicker { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.report-date { margin: 0; opacity: .8; }
+
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.report-stat {
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(127, 127, 127, .25);
+  min-width: 0;
+}
+.report-stat span { font-size: 12px; opacity: .7; }
+.report-stat b { font-size: 22px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.report-stat small { font-size: 12px; opacity: .7; }
+
+.report-card {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(127, 127, 127, .25);
+  min-width: 0;
+}
+.report-card h2 { margin: 0 0 12px; font-size: 16px; }
+
+.report-chart svg { display: block; width: 100%; height: auto; max-width: 100%; color: inherit; }
+.report-muted { margin: 0; opacity: .7; font-size: 14px; }
+
+.report-tier { display: grid; gap: 6px; padding: 8px 0; }
+.report-tier > div:first-child { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; flex-wrap: wrap; }
+.report-tier span { opacity: .7; }
+.report-bar { height: 8px; border-radius: 999px; background: rgba(127, 127, 127, .2); overflow: hidden; }
+.report-bar i { display: block; height: 100%; background: var(--accent, #E8B04A); }
+
+.report-money { margin: 0; display: grid; gap: 8px; }
+.report-money > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.report-money dt { opacity: .7; }
+.report-money dd { margin: 0; font-variant-numeric: tabular-nums; }
+.report-money-net { padding-top: 8px; border-top: 1px solid rgba(127, 127, 127, .25); font-weight: 700; }
+
+@media (max-width: 400px) {
+  .report-stats { grid-template-columns: 1fr; }
+}
