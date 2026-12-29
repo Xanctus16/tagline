@@ -102,6 +102,16 @@
           </div>
 
           <div class="field">
+            <label for="ebPrice">Early bird price (₦, optional)</label>
+            <input type="number" id="ebPrice" min="1" step="1" placeholder="Leave blank for no early bird">
+            <label for="ebEnds">Early bird ends on</label>
+            <input type="date" id="ebEnds">
+            <label for="ebMax">Or after this many passes</label>
+            <input type="number" id="ebMax" min="1" step="1">
+            <small>Applies to your first paid pass (not tables). Set a date, a number, or both. It ends at 11:59 pm Lagos time.</small>
+          </div>
+
+          <div class="field">
             <label for="eventPoster">Event Poster (Optional)</label>
             <input type="file" id="eventPoster" accept="image/jpeg,image/png,image/webp">
             <small>JPG, PNG or WebP, up to 5 MB.</small>

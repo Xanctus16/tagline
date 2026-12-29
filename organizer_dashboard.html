@@ -161,6 +161,25 @@
             <div id="reportsList" class="reports-list"></div>
           </section>
 
+          <section class="stat-card scanner-card" id="earlyBirdCard" data-organizer-tool hidden>
+            <h3>Early bird</h3>
+            <p class="scanner-sub">A lower price on one pass until a date, a number of passes, or whichever comes first. Promo codes don't stack with it. Tag Line's 3% fee is taken from the early bird price.</p>
+            <label class="scanner-label" for="ebEvent">Event</label>
+            <select id="ebEvent"></select>
+            <p id="ebStatus" class="scanner-sub"></p>
+            <form id="ebForm" class="promo-form">
+              <div class="promo-grid">
+                <label class="scanner-label" for="ebTier">Pass<select id="ebTier" required></select></label>
+                <label class="scanner-label" for="ebPrice">Early bird price (₦)<input id="ebPrice" type="number" min="1" step="1" required></label>
+                <label class="scanner-label" for="ebEnds">Ends on<input id="ebEnds" type="date"></label>
+                <label class="scanner-label" for="ebMax">Or after passes<input id="ebMax" type="number" min="1" step="1"></label>
+              </div>
+              <button type="submit">Save early bird</button>
+              <button type="button" class="scanner-remove" id="ebOff" hidden>Turn off</button>
+            </form>
+            <p id="ebMsg" class="scanner-msg" role="status" aria-live="polite"></p>
+          </section>
+
           <section class="stat-card scanner-card" id="promoCard" data-organizer-tool hidden>
             <h3>Promo codes</h3>
             <p class="scanner-sub">Make a code for one of your paid events. Students enter it at checkout. Tag Line's 3% fee is taken from the discounted amount.</p>
@@ -231,6 +250,7 @@
 <script src="./organizer_dashboard.js"></script>
 <script src="./organizer_scanners.js"></script>
 <script src="./organizer_promos.js"></script>
+<script src="./organizer_earlybird.js"></script>
 <script src="./tagline-shell.js"></script>
 </body>
 </html>

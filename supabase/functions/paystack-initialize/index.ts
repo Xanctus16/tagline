@@ -83,12 +83,39 @@ Deno.serve(async (req) => {
     naira = Math.round(Number(seat.share_kobo) / 100);
     tableSeat = { table_id: tableId, seat_no: seat.seat_no };
   }
+  // Early bird: the lower price applies while its date and pass count allow it.
+  let earlyBird: { price: number; max_passes: number | null } | null = null;
+  if (!tier.table_size && naira > 0) {
+    const { data: eb } = await admin
+      .from("event_early_bird")
+      .select("tier_name, price, ends_at, max_passes")
+      .eq("event_id", eventId)
+      .maybeSingle();
+    if (eb && eb.tier_name === tierName && eb.price < naira && (!eb.ends_at || new Date(eb.ends_at).getTime() > Date.now())) {
+      let left = true;
+      if (eb.max_passes !== null) {
+        const { data: used, error: usedErr } = await admin.rpc("early_bird_used", { p_event_id: eventId });
+        if (usedErr) return json({ error: "Could not check the price. Try again." }, 500);
+        left = Number(used) < eb.max_passes;
+      }
+      if (left) {
+        earlyBird = { price: eb.price, max_passes: eb.max_passes };
+        naira = eb.price;
+      }
+    }
+  }
+  // The buyer was shown the early bird price but it has just ended: do not charge more without asking.
+  if (body?.early_bird_price && !earlyBird) {
+    return json({ error: "Early bird is sold out. Refresh to see the regular price." }, 409);
+  }
+
   // Promo code: checked here, on the server price. The code is counted only after Paystack confirms payment.
   const promoRaw = body?.promo_code ? String(body.promo_code).trim() : "";
   let promoId: string | null = null;
   let discountKobo = 0;
   if (promoRaw) {
     if (tableSeat) return json({ error: "Promo codes do not apply to table seats yet." }, 400);
+    if (earlyBird) return json({ error: "Promo codes can't be combined with the early bird price." }, 400);
     const { data: check, error: checkErr } = await admin.rpc("check_promo_code", {
       p_event_id: eventId, p_code: promoRaw, p_price_naira: naira,
     });
@@ -154,8 +181,18 @@ Deno.serve(async (req) => {
     table_seat_no: tableSeat?.seat_no ?? null,
     promo_code_id: promoId,
     discount_kobo: discountKobo,
+    ...(earlyBird ? { early_bird: true } : {}),
   });
   if (insErr) return json({ error: "Could not start payment. Try again." }, 500);
+
+  // Two buyers can go for the last early bird pass together. Count again with this one included.
+  if (earlyBird && earlyBird.max_passes !== null) {
+    const { data: used } = await admin.rpc("early_bird_used", { p_event_id: eventId });
+    if (Number(used) > earlyBird.max_passes) {
+      await admin.from("payments").update({ status: "failed" }).eq("reference", reference);
+      return json({ error: "Early bird is sold out. Refresh to see the regular price." }, 409);
+    }
+  }
 
   const res = await fetch(`${PAYSTACK}/transaction/initialize`, {
     method: "POST",
