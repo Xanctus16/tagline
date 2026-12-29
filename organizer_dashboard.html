@@ -142,6 +142,22 @@
 
           <div class="grid" id="myEventsGrid" data-organizer-tool></div>
 
+          <section class="stat-card scanner-card" id="scannerCard" data-organizer-tool hidden>
+            <h3>Scan access</h3>
+            <p class="scanner-sub">Invite people to scan tickets for one of your events. They sign in with the same email, then you approve them. Approved scanners see the same scan page you do.</p>
+            <label class="scanner-label" for="scannerEvent">Event</label>
+            <select id="scannerEvent"></select>
+            <form id="scannerInviteForm" class="scanner-invite">
+              <label class="scanner-label" for="scannerEmail">Email to invite</label>
+              <div class="scanner-row">
+                <input id="scannerEmail" type="email" placeholder="name@example.com" autocomplete="off" required>
+                <button type="submit" class="payout-btn">Send invite</button>
+              </div>
+            </form>
+            <p id="scannerMsg" class="scanner-msg" role="status" aria-live="polite"></p>
+            <div id="scannerList" class="scanner-list"></div>
+          </section>
+
           <div class="sectionhead" data-organizer-tool>
             <div>
               <h3>Earnings</h3>
@@ -173,6 +189,7 @@
 <script src="./tagline-motion.js"></script>
 <script src="./tagline-toast.js"></script>
 <script src="./organizer_dashboard.js"></script>
+<script src="./organizer_scanners.js"></script>
 <script src="./tagline-shell.js"></script>
 </body>
 </html>
