@@ -83,6 +83,30 @@ Deno.serve(async (req) => {
     naira = Math.round(Number(seat.share_kobo) / 100);
     tableSeat = { table_id: tableId, seat_no: seat.seat_no };
   }
+  // Promo code: checked here, on the server price. The code is counted only after Paystack confirms payment.
+  const promoRaw = body?.promo_code ? String(body.promo_code).trim() : "";
+  let promoId: string | null = null;
+  let discountKobo = 0;
+  if (promoRaw) {
+    if (tableSeat) return json({ error: "Promo codes do not apply to table seats yet." }, 400);
+    const { data: check, error: checkErr } = await admin.rpc("check_promo_code", {
+      p_event_id: eventId, p_code: promoRaw, p_price_naira: naira,
+    });
+    if (checkErr) return json({ error: "Could not check the code. Try again." }, 500);
+    if (!check?.valid) return json({ error: check?.reason || "This code is not valid." }, 400);
+    const { data: promoRow } = await admin
+      .from("promo_codes")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("code", check.code)
+      .maybeSingle();
+    if (!promoRow) return json({ error: "This code is not valid for this event." }, 400);
+    promoId = promoRow.id;
+    discountKobo = Math.round(Number(check.discount) || 0) * 100;
+    naira = Math.round(Number(check.final_price) || 0);
+    if (naira <= 0) return json({ error: "This code makes the pass free. Free passes need no code." }, 400);
+  }
+
   if (naira <= 0) return json({ free: true });
 
   const ownerId = ev.organizer_id || ev.submitted_by;
@@ -128,6 +152,8 @@ Deno.serve(async (req) => {
     paystack_subaccount: payout.subaccount_code,
     table_id: tableSeat?.table_id ?? null,
     table_seat_no: tableSeat?.seat_no ?? null,
+    promo_code_id: promoId,
+    discount_kobo: discountKobo,
   });
   if (insErr) return json({ error: "Could not start payment. Try again." }, 500);
 

@@ -1233,10 +1233,54 @@ async function showTierSelection(eventId) {
       <div class="tier-list">
         ${tierOptionsHTML}
       </div>
+      ${tiers.some(t => t.price > 0 && !t.table_size) ? `
+      <div class="promo-entry">
+        <label for="promoCodeInput">Promo code</label>
+        <div class="promo-entry-row">
+          <input id="promoCodeInput" type="text" maxlength="20" autocomplete="off" placeholder="Enter code">
+          <button type="button" class="promo-apply-btn" onclick="applyPromoPreview('${esc(escAttr(e.id))}')">Apply</button>
+        </div>
+        <p id="promoResult" class="promo-result" aria-live="polite"></p>
+      </div>` : ''}
       <button type="submit" class="modal-cta">Confirm &amp; Claim Pass</button>
       <p class="modal-sub legal-notice">By getting a pass you agree to our <a href="./terms.html">Terms</a> and <a href="./privacy.html">Privacy Policy</a>.</p>
     </form>
   `);
+}
+
+// Promo preview: shows the discount for the tier picked right now. The server checks the code again at payment.
+async function applyPromoPreview(eventId) {
+  const out = document.getElementById('promoResult');
+  const input = document.getElementById('promoCodeInput');
+  if (!out || !input) return;
+  const code = input.value.trim();
+  if (!code) { out.textContent = 'Enter a code first.'; out.className = 'promo-result'; return; }
+  const e = appState.events.find(x => String(x?.id) === String(eventId));
+  const rawIdx = Number(document.querySelector('input[name="selectedTier"]:checked')?.value);
+  const tier = e ? getNormalizedTiers(e)[rawIdx] : null;
+  if (!tier || !(tier.price > 0) || tier.table_size) {
+    out.textContent = 'Choose a paid pass to use a code.';
+    out.className = 'promo-result is-error';
+    return;
+  }
+  const { data, error } = await supabaseClient.rpc('check_promo_code', {
+    p_event_id: eventId, p_code: code, p_price_naira: Number(tier.price) || 0
+  });
+  if (error || !data) {
+    out.textContent = 'Could not check the code. Try again.';
+    out.className = 'promo-result is-error';
+    window.appliedPromo = null;
+    return;
+  }
+  if (!data.valid) {
+    out.textContent = data.reason || 'This code is not valid.';
+    out.className = 'promo-result is-error';
+    window.appliedPromo = null;
+    return;
+  }
+  window.appliedPromo = { eventId: String(eventId), code: code.toUpperCase() };
+  out.textContent = `${data.code} applied: −${money(data.discount)}. You pay ${money(data.final_price)}.`;
+  out.className = 'promo-result is-ok';
 }
 
 // Table booking form: the leader enters the other names. The leader is added automatically.
@@ -1377,7 +1421,11 @@ async function confirmTierTicket(eventObj, eventId) {
           'apikey': SUPABASE_ANON_KEY,
           'Authorization': `Bearer ${accessToken}`
         },
-        body: JSON.stringify({ event_id: cleanEventId, tier_name: chosenTier.name })
+        body: JSON.stringify({
+          event_id: cleanEventId,
+          tier_name: chosenTier.name,
+          promo_code: window.appliedPromo && window.appliedPromo.eventId === String(cleanEventId) ? window.appliedPromo.code : undefined
+        })
       });
       payData = await resp.json().catch(() => ({}));
       if (!resp.ok || !payData.authorization_url) {

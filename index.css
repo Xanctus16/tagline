@@ -881,3 +881,13 @@ button:disabled {
 }
 .quick-chip.on { background: var(--accent); border-color: var(--accent); color: var(--bg, #151210); }
 .quick-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Promo code entry in the ticket modal */
+.promo-entry { display: grid; gap: 6px; margin: 14px 0 8px; min-width: 0; }
+.promo-entry label { font-size: 13px; opacity: .8; }
+.promo-entry-row { display: flex; gap: 8px; min-width: 0; }
+.promo-entry-row input { flex: 1 1 auto; min-width: 0; text-transform: uppercase; }
+.promo-apply-btn { flex: 0 0 auto; }
+.promo-result { margin: 0; font-size: 13px; min-height: 1em; }
+.promo-result.is-ok { color: #1E7A58; }
+.promo-result.is-error { color: #B42318; }

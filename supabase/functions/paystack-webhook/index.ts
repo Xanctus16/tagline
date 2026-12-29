@@ -186,6 +186,12 @@ Deno.serve(async (req) => {
     .update({ status: "paid", paid_at: new Date().toISOString() })
     .eq("reference", reference);
 
+  // Count the promo code once, now that the money has been confirmed. This runs only on the first success.
+  if (pay.promo_code_id) {
+    const { error: rErr } = await admin.rpc("redeem_promo_code", { p_promo_id: pay.promo_code_id });
+    if (rErr) console.error("promo redeem failed", JSON.stringify({ reference, error: rErr.message }));
+  }
+
   // Email the pass with its QR code. A failure here must not fail the payment.
   try {
     await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-ticket-email`, {
