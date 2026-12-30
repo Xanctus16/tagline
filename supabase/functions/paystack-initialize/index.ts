@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
     return json({ error: "Early bird is sold out. Refresh to see the regular price." }, 409);
   }
 
-  // Promo code: checked here, on the server price. The code is counted only after Paystack confirms payment.
+  // Promo code: checked here, on the server price. Its use is reserved below, when the payment is recorded.
   const promoRaw = body?.promo_code ? String(body.promo_code).trim() : "";
   let promoId: string | null = null;
   let discountKobo = 0;
@@ -184,6 +184,16 @@ Deno.serve(async (req) => {
     ...(earlyBird ? { early_bird: true } : {}),
   });
   if (insErr) return json({ error: "Could not start payment. Try again." }, 500);
+
+  // Reserve the promo use now, so two buyers can't both take the last use. A rejected checkout is marked failed.
+  if (promoId) {
+    const { data: reserved, error: resErr } = await admin.rpc("reserve_promo_use", { p_promo_id: promoId, p_reference: reference });
+    if (resErr) {
+      await admin.from("payments").update({ status: "failed" }).eq("reference", reference);
+      return json({ error: "Could not check the code. Try again." }, 500);
+    }
+    if (!reserved) return json({ error: "This promo code has been used up." }, 409);
+  }
 
   // Two buyers can go for the last early bird pass together. Count again with this one included.
   if (earlyBird && earlyBird.max_passes !== null) {
