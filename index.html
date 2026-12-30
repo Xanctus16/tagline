@@ -95,7 +95,16 @@
 
         <div class="filters" role="search" aria-label="Filter events">
           <label for="search" class="sr-only">Search events, organizers, campus, or DJs</label>
-          <input id="search" type="search" placeholder="Search events, Organizers, Campus, DJs…" oninput="renderEvents()">
+          <div class="search-wrap">
+            <input id="search" type="search" placeholder="Search events, Organizers, Campus, DJs…" oninput="aiSearchReset(); renderEvents()">
+            <button id="aiPillBtn" type="button" class="ai-pill" aria-label="Find with TAL" hidden>✦ TAL</button>
+          </div>
+          <p id="aiHelp" class="ai-note ai-help" hidden>Type to filter. Tap TAL to describe what you want.</p>
+          <div id="aiResultBar" class="ai-note ai-result" hidden>
+            <span id="aiResultText"></span>
+            <button id="aiClearBtn" type="button" class="ai-clear">Clear</button>
+          </div>
+          <button id="aiSearchBtn" type="button" class="ai-fab" aria-label="Find with TAL" hidden>TAL</button>
 
           <label for="campus" class="sr-only">Filter by campus</label>
           <select id="campus" hidden onchange="renderEvents()">
