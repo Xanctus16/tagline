@@ -454,6 +454,7 @@ function openOrganizerModal(orgKey) {
     ${renderEventItems(upcoming, false)}
     <h3 style="margin:18px 0 4px;font-size:16px;">Past Events</h3>
     ${renderEventItems(past, true)}
+    <button type="button" class="download-btn" style="margin-top:18px;" onclick="window.location.href='vibes.html'">Vibes</button>
   `;
 
   modal.style.display = 'flex';
