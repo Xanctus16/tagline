@@ -33,9 +33,27 @@
         </div>
       </header>
 
-      <div class="scan-box" data-organizer-tool>
-        <h1>🔍 Entry Verification</h1>
-        <p class="scan-sub">Scan the attendee's QR code, or type their pass code.</p>
+      <section id="scanPicker" class="scan-box" hidden>
+        <h1>🔍 Scan tickets</h1>
+        <p class="scan-sub">Pick the event you're checking people into.</p>
+        <div id="scanEventList" class="scan-events"></div>
+        <p id="scanPickerEmpty" class="scan-sub" hidden>No events to scan yet. Ask an organizer to approve you as a scanner.</p>
+      </section>
+
+      <section id="scanView" class="scan-box" hidden>
+        <div class="scan-event-bar">
+          <div><span class="scan-kicker">Scanning for</span><b id="scanEventName"></b></div>
+          <button type="button" class="secondary" id="scanChangeEvent">Change event</button>
+        </div>
+
+        <div class="scan-stats">
+          <div class="scan-totals">
+            <div><span>Total</span><b id="statTotal">0</b></div>
+            <div><span>Checked in</span><b id="statIn">0</b></div>
+            <div><span>Not checked in</span><b id="statOut">0</b></div>
+          </div>
+          <div id="scanGraph" class="scan-graph"></div>
+        </div>
 
         <div class="scanner">
           <button type="button" class="scan-btn" id="scanToggle">📷 Scan QR code with camera</button>
@@ -54,6 +72,17 @@
 
         <div id="verifyResult" class="result"></div>
 
+        <div id="scanTiers" class="scan-tiers"></div>
+
+        <details class="scan-find" open>
+          <summary>Find a ticket</summary>
+          <label for="scanFind">Ticket ID, name or nickname</label>
+          <input id="scanFind" type="search" placeholder="e.g. TL-7K3M or Tunde" autocomplete="off">
+          <div id="scanFindResults" class="scan-find-results"></div>
+        </details>
+      </section>
+
+      <div data-organizer-tool>
         <section class="offline-card" aria-labelledby="offlineTitle">
           <h2 id="offlineTitle">📴 Offline check-in</h2>
           <p class="offline-sub">Passes for your events are kept on this device while you have signal. Scans made with no signal are checked against them and sent when you are back online.</p>
@@ -73,6 +102,7 @@
 <script src="tagline-organizer-gate.js"></script>
 <script src="./tagline-toast.js"></script>
 <script src="./verify.js"></script>
+<script src="./scan-tools.js"></script>
 <script src="./tagline-shell.js"></script>
 </body>
 </html>
