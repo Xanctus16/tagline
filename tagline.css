@@ -186,3 +186,49 @@ body{overflow-x:clip}
 .scanner-who span { font-size: 12px; color: var(--muted); }
 .scanner-actions { display: flex; gap: 8px; flex: none; }
 .scanner-remove { min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: #fbe3e0; color: #b3261e; font-weight: 700; cursor: pointer; }
+/* "Find with TAL" search pill and notes (shown only when AI_SEARCH_ENABLED). */
+.search-wrap { position: relative; }
+.search-wrap input { width: 100%; box-sizing: border-box; padding-right: 116px; }
+.ai-pill {
+  position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+  height: 34px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: var(--accent); color: var(--bg); font: inherit; font-size: 14px; font-weight: 900;
+  cursor: pointer;
+}
+.ai-pill[hidden] { display: none; }
+.ai-note { grid-column: 1 / -1; width: 100%; box-sizing: border-box; margin: 0; font-size: 13px; color: var(--muted); }
+.ai-note[hidden] { display: none; }
+.ai-result { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--panel2); color: var(--text); }
+.ai-clear { border: 0; background: none; color: var(--accent-text, var(--accent)); font: inherit; font-weight: 700; min-height: 0; padding: 0; cursor: pointer; }
+
+/* "Find with TAL" floating button (index.html #aiSearchBtn). Drag up/down; snaps to a side. */
+.ai-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  left: auto;
+  top: 50%;
+  z-index: 60;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: left 0.18s ease, right 0.18s ease;
+}
+.ai-fab.is-left {
+  left: max(16px, env(safe-area-inset-left, 0px));
+  right: auto;
+}
+.ai-fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.ai-fab[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ai-fab { transition: none; } }
