@@ -369,7 +369,13 @@ function renderEvent() {
   state.selectedKey = (state.rows.find(r => !r.soldOut) || state.rows.find(r => !r.unpickable) || {}).key || null;
   renderPasses();
   renderPay();
-  $('promoBox').hidden = ended || !state.rows.some(r => r.kind === 'regular' && r.price > 0);
+  // The promo box shows only when the organizer has an active code for this event.
+  $('promoBox').hidden = true;
+  if (!ended && state.rows.some(r => r.kind === 'regular' && r.price > 0)) {
+    supabaseClient.rpc('event_has_promo', { p_event_id: state.event.id })
+      .then(({ data, error }) => { if (!error && data === true) $('promoBox').hidden = false; })
+      .catch(() => {});
+  }
 }
 
 async function init() {
