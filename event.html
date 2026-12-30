@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="./theme.css">
+<script src="./theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1020">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});}</script>
+<title>Event · Tag Line</title>
+<meta name="description" content="See an event on Tag Line, pick your pass and share it with your group.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./tagline.css">
+<link rel="stylesheet" href="./event.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main class="ev-wrap">
+  <header class="ev-top">
+    <button type="button" class="ev-back" id="backBtn">&larr; Back</button>
+  </header>
+
+  <section class="ev-box ev-hero">
+    <h1 class="ev-title" id="eventTitle">Loading event…</h1>
+    <p class="ev-category" id="eventCategory"></p>
+  </section>
+
+  <p class="ev-msg" id="eventMsg" hidden></p>
+
+  <section class="ev-box ev-info" aria-label="Event details">
+    <div><span class="ev-label">Venue</span><span id="infoVenue">—</span></div>
+    <div><span class="ev-label">Location</span><span id="infoLocation">—</span></div>
+    <div><span class="ev-label">Date</span><span id="infoDate">—</span></div>
+    <div><span class="ev-label">Organizer</span><span id="infoOrganizer">—</span></div>
+  </section>
+
+  <section class="ev-box" aria-labelledby="passHead">
+    <h2 class="ev-head" id="passHead">Choose your pass</h2>
+    <div class="tier-list" id="passList" role="group" aria-label="Passes"></div>
+
+    <div class="ev-promo" id="promoBox" hidden>
+      <label class="ev-label" for="promoInput">Promo code</label>
+      <div class="ev-promo-row">
+        <input id="promoInput" type="text" autocomplete="off" autocapitalize="characters" placeholder="Enter code">
+        <button type="button" class="ev-ghost" id="promoApply">Apply</button>
+      </div>
+      <p class="ev-small" id="promoResult" aria-live="polite"></p>
+    </div>
+
+    <button type="button" class="ev-pay" id="payBtn" disabled>Loading…</button>
+
+    <form class="ev-table" id="tableBox" hidden>
+      <h3 class="ev-head" id="tableHead">Book table</h3>
+      <p class="ev-small" id="tableNote"></p>
+      <div class="ev-table-list" id="tableNames"></div>
+      <button type="submit" class="ev-pay" id="tableSubmit">Reserve table</button>
+    </form>
+  </section>
+
+  <section class="ev-box ev-vote" id="voteBar" hidden>
+    <div>
+      <strong>Voting is open</strong>
+      <span class="ev-small">Cast your votes for this event.</span>
+    </div>
+    <a class="ev-ghost" id="voteLink" href="#">Vote</a>
+  </section>
+
+  <section class="ev-box" aria-labelledby="shareHead">
+    <h2 class="ev-head" id="shareHead">Share</h2>
+    <div class="ev-share">
+      <a class="share-btn" id="shareWhatsApp" href="#" target="_blank" rel="noopener">WhatsApp</a>
+      <button type="button" class="share-btn" id="copyLink">Copy link</button>
+      <div class="ev-cal">
+        <button type="button" class="share-btn" id="calendarToggle" aria-expanded="false" aria-controls="calendarMenu">Add to calendar</button>
+        <div class="ev-cal-menu" id="calendarMenu" hidden>
+          <a href="#" id="calendarGoogle" target="_blank" rel="noopener">Google Calendar</a>
+          <button type="button" id="calendarIcs">Download .ics</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="./tagline-toast.js"></script>
+<script src="./event.js"></script>
+</body>
+</html>

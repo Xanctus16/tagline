@@ -1200,7 +1200,7 @@ function calendarTimes(e) {
 }
 
 function calendarDetails(e) {
-  const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
+  const url = eventShareUrl(e.id);
   return `${getEventDescription(e)}\n${url}`;
 }
 
@@ -1225,7 +1225,7 @@ function buildEventIcs(e) {
   const t = calendarTimes(e);
   if (!t) return null;
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
+  const url = eventShareUrl(e.id);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -1274,65 +1274,18 @@ function downloadEventIcs(eventId) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+// "View event" opens the full event page.
+function eventPageHref(id) {
+  return `event.html?id=${encodeURIComponent(String(id ?? '').trim())}`;
+}
+
 async function eventDetails(id) {
-  const authedUser = await requireAuthenticatedUser();
-  if (!authedUser) return;
-
-  const cleanId = String(id ?? '').trim();
-  const e = appState.events.find(x => String(x?.id) === cleanId);
-  if (!e) {
-    showToast('EVENT NOT FOUND', 'This event may no longer be available.', '⚠️');
-    return;
-  }
-
-  const titleVal = getEventTitle(e);
-  const descVal = getEventDescription(e);
-  const campusVal = getEventCampus(e);
-  const organizerVal = getEventOrganizer(e);
-  const categoryVal = getEventCategory(e);
-  const dateVal = getEventDateValue(e);
-  const isPast = isPastEvent(dateVal);
-  const shareUrl = eventShareUrl(e.id);
-  const calendarOk = !!calendarTimes(e);
-  const googleUrl = calendarOk ? googleCalendarUrl(e) : '';
-
-  openModalWithContent(`
-    <div class="eyebrow">${esc(categoryVal)} • ${isPast ? 'PAST EVENT' : 'UPCOMING'}</div>
-    <h2 id="modalTitle">${esc(titleVal)}</h2>
-    <p class="modal-desc">${esc(descVal)}</p>
-    <div class="box modal-info-box">
-      <p>
-        📍 <strong>Venue:</strong> ${esc(e.venue || 'Venue TBA')}<br>
-        🎓 <strong>Location:</strong> ${esc(campusVal)}<br>
-        📅 <strong>Date:</strong> ${niceDate(dateVal)}<br>
-        👤 <strong>Organizer:</strong> ${esc(organizerVal)}
-      </p>
-    </div>
-    <div class="share-row">
-      <a class="share-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${titleVal} ${shareUrl}`)}">Share on WhatsApp</a>
-      <button type="button" class="share-btn" onclick="copyEventLink('${esc(escAttr(e.id))}')">Copy link</button>
-      ${calendarOk ? `<button type="button" class="share-btn calendar-toggle" onclick="toggleCalendarMenu()" aria-expanded="false" aria-controls="calendarMenu">Add to calendar</button>` : ''}
-    </div>
-    ${calendarOk ? `
-    <div class="calendar-menu" id="calendarMenu" hidden>
-      <a class="calendar-opt" target="_blank" rel="noopener" href="${esc(googleUrl)}">Google Calendar</a>
-      <button type="button" class="calendar-opt" onclick="downloadEventIcs('${esc(escAttr(e.id))}')">Apple / Outlook (.ics file)</button>
-    </div>` : ''}
-    ${isPast
-      ? `<button type="button" disabled class="modal-cta disabled-pass">⌛ Event Has Ended</button>`
-      : isEventSoldOut(e)
-        ? `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">Join waitlist</button>`
-        : `<button type="button" class="modal-cta" onclick="showTierSelection('${esc(escAttr(e.id))}')">🎟️ Claim Ticket Pass</button>`
-    }
-    ${!isPast && categoryVal === 'Pageantry & Award Night' && e.voting_enabled === true
-      ? `<a class="modal-vote-cta" href="voting.html?event=${encodeURIComponent(e.id)}" style="display:block;margin-top:12px;padding:14px;border-radius:999px;border:2px solid currentColor;text-align:center;font-weight:800;text-decoration:none;color:inherit">🗳️ Vote for contestants</a>`
-      : ''}
-  `);
+  window.location.href = eventPageHref(id);
 }
 
 // Plain event link. The event-share function returned its HTML as plain text, so it is not used for sharing.
 function eventShareUrl(eventId) {
-  return `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(eventId)}`;
+  return new URL(eventPageHref(eventId), window.location.href).href;
 }
 
 async function copyEventLink(eventId) {
@@ -1708,8 +1661,10 @@ window.closeModal = closeModal;
   await loadFollowsFromDatabase();
   if (restoreDiscoverCache()) renderEvents();
   await fetchEventsFromSupabase();
-  // Opens an event shared as a link, e.g. ?event=ID.
-  const sharedEventId = new URLSearchParams(window.location.search).get('event');
-  if (sharedEventId) eventDetails(sharedEventId);
+  // A shared link, ?event=ID, opens the event page. ?event=ID&tickets=1 opens the pass list on Discover (used by table booking).
+  const params = new URLSearchParams(window.location.search);
+  const sharedEventId = params.get('event');
+  if (sharedEventId && params.get('tickets') === '1') showTierSelection(sharedEventId);
+  else if (sharedEventId) eventDetails(sharedEventId);
 })();
 
