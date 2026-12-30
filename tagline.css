@@ -186,6 +186,15 @@ body{overflow-x:clip}
 .scanner-who span { font-size: 12px; color: var(--muted); }
 .scanner-actions { display: flex; gap: 8px; flex: none; }
 .scanner-remove { min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: #fbe3e0; color: #b3261e; font-weight: 700; cursor: pointer; }
+
+/* Organizer dashboard: promo codes. */
+.promo-form { display: flex; flex-direction: column; gap: 10px; }
+.promo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.promo-grid label { display: flex; flex-direction: column; gap: 6px; }
+.promo-grid input, .promo-grid select {
+  width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit;
+}
 /* "Find with TAL" search pill and notes (shown only when AI_SEARCH_ENABLED). */
 .search-wrap { position: relative; }
 .search-wrap input { width: 100%; box-sizing: border-box; padding-right: 116px; }
