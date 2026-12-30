@@ -380,6 +380,50 @@ function renderEvent() {
 
 async function init() {
   $('backBtn').addEventListener('click', () => { if (history.length > 1) history.back(); else window.location.href = 'index.html'; });
+
+  // Notifications: this session's pop-ups (tagline-toast.js), newest first. Tapping one marks it read.
+  function renderBell() {
+    var list = [];
+    try { list = typeof window.tlToastLog === 'function' ? window.tlToastLog() : []; } catch (_e) { list = []; }
+    list = list.slice().reverse();
+    $('bellDot').hidden = !list.some(function (n) { return !n.read_at; });
+    var box = $('bellList');
+    box.innerHTML = '';
+    if (!list.length) {
+      var empty = document.createElement('p');
+      empty.className = 'ev-bell-empty';
+      empty.textContent = 'You are all caught up.';
+      box.appendChild(empty);
+      return;
+    }
+    list.forEach(function (n) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'ev-bell-item' + (n.read_at ? '' : ' unread');
+      var t = document.createElement('b'); t.textContent = n.title;
+      var body = document.createElement('span'); body.textContent = n.body;
+      var when = document.createElement('small');
+      when.textContent = new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      row.append(t, body, when);
+      row.addEventListener('click', function () {
+        if (window.tlToastMarkRead) window.tlToastMarkRead(n.id);
+        renderBell();
+      });
+      box.appendChild(row);
+    });
+  }
+  $('bellBtn').addEventListener('click', function () {
+    var panel = $('bellPanel');
+    panel.hidden = !panel.hidden;
+    $('bellBtn').setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) renderBell();
+  });
+  $('bellClear').addEventListener('click', function () {
+    if (window.tlToastMarkRead) window.tlToastMarkRead();
+    renderBell();
+  });
+  window.addEventListener('tl:toast', renderBell);
+  renderBell();
   $('passList').addEventListener('click', (ev) => {
     const wl = ev.target.closest('button[data-waitlist]');
     if (wl) { pickRow(wl.dataset.waitlist); onPay(); return; }
