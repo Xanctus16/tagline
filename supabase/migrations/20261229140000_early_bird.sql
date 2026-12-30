@@ -15,7 +15,7 @@ alter table public.event_early_bird enable row level security;
 
 alter table public.payments add column if not exists early_bird boolean not null default false;
 
--- Passes taken at the early bird price: paid ones, plus checkouts started in the last 30 minutes.
+-- Passes taken at the early bird price: paid ones, plus checkouts started in the last 10 minutes.
 create or replace function public.early_bird_used(p_event_id uuid)
 returns bigint
 language sql
@@ -25,7 +25,7 @@ set search_path = public
 as $$
   select count(*) from public.payments p
   where p.event_id = p_event_id and p.early_bird
-    and (p.status = 'paid' or (p.status = 'pending' and p.created_at > now() - interval '30 minutes'));
+    and (p.status = 'paid' or (p.status = 'pending' and p.created_at > now() - interval '10 minutes'));
 $$;
 
 -- Public: what buyers see. Totals only, approved events (organizers also see their own).
