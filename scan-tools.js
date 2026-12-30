@@ -86,9 +86,8 @@
     $('scanTiers').innerHTML = tiers.map(t => `
       <div class="scan-tier">
         <span class="scan-tier-name">${esc(t.name)}</span>
-        <span><b class="scan-tier-in">${t.checked_in}</b> in</span>
-        <span><b>${t.total - t.checked_in}</b> not yet</span>
-        <span class="scan-tier-of">of ${t.total}</span>
+        <span class="scan-tier-count"><b class="scan-tier-in">${t.checked_in}</b><span class="scan-tier-of">of ${t.total}</span></span>
+        <span class="scan-tier-sub">checked in · ${t.total - t.checked_in} left</span>
       </div>`).join('') || '<p class="scan-sub">No tickets yet.</p>';
   }
 
