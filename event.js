@@ -130,16 +130,20 @@ function renderPasses() {
   const list = $('passList');
   list.innerHTML = state.rows.map(r => {
     const selected = r.key === state.selectedKey;
-    const classes = ['tier-option', r.soldOut ? 'is-sold-out' : '', selected ? 'is-selected' : ''].filter(Boolean).join(' ');
-    return `<button type="button" class="${classes}" data-key="${esc(r.key)}" aria-pressed="${selected}"${r.unpickable ? ' disabled' : ''}>
-      <span class="tier-main">
-        <strong>${esc(r.name)}</strong>
-        ${r.kind === 'early' ? '<span class="pass-badge">Early bird</span>' : ''}
-        ${selected ? '<span class="pass-badge pass-badge-on">Selected</span>' : ''}
-        <small>${esc(r.note)}</small>
-      </span>
-      <span class="tier-price">${r.strike ? `<s>${money(r.strike)}</s> ` : ''}${money(r.price)}</span>
-    </button>`;
+    const cls = ['ev-pass', selected ? 'is-selected' : '', r.unpickable ? 'is-disabled' : ''].filter(Boolean).join(' ');
+    const selBadge = selected ? '<span class="ev-badge">SELECTED</span>' : '';
+    let title;
+    if (r.kind === 'early') title = `<b>Early Bird</b>${r.unpickable ? ' <span class="ev-badge ev-badge-line">Sold out</span>' : selBadge}`;
+    else title = `<b>${esc(r.name)}</b>${r.soldOut && !r.unpickable ? ' <span class="ev-badge ev-badge-line">Sold out</span>' : selBadge}`;
+    const sub = `<div class="ev-pass-sub">${esc(r.note)}</div>`;
+    let right;
+    if (r.soldOut && !r.unpickable) right = `<button type="button" class="ev-waitlist" data-waitlist="${esc(r.key)}">Join waitlist</button>`;
+    else if (r.unpickable) right = `<div class="ev-pass-price"><s>${money(r.strike)}</s>${money(r.price)}</div>`;
+    else right = `<div class="ev-pass-price">${r.strike ? `<s>${money(r.strike)}</s>` : ''}${money(r.price)}</div>`;
+    return `<div class="${cls}" data-key="${esc(r.key)}" role="button" tabindex="0" aria-pressed="${selected}">
+      <div class="ev-pass-main">${title}${sub}</div>
+      ${right}
+    </div>`;
   }).join('');
 }
 
@@ -371,8 +375,10 @@ function renderEvent() {
 async function init() {
   $('backBtn').addEventListener('click', () => { if (history.length > 1) history.back(); else window.location.href = 'index.html'; });
   $('passList').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('button[data-key]');
-    if (btn) pickRow(btn.dataset.key);
+    const wl = ev.target.closest('button[data-waitlist]');
+    if (wl) { pickRow(wl.dataset.waitlist); onPay(); return; }
+    const row = ev.target.closest('.ev-pass[data-key]');
+    if (row) pickRow(row.dataset.key);
   });
   $('payBtn').addEventListener('click', onPay);
   $('tableBox').addEventListener('submit', submitTable);
