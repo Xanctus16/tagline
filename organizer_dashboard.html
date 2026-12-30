@@ -110,6 +110,19 @@
                 <div class="payout-sub">The account name must match your CAC name exactly. We check it with the bank before saving.</div>
               </div>
             </div>
+            <div class="payout-summary" id="payoutSummary" aria-live="polite">
+              <div class="payout-steps" aria-label="Payout status">
+                <div class="payout-step is-current"><span>1</span><b>Pending</b><small>Sales collected</small></div>
+                <div class="payout-step"><span>2</span><b>Processing</b><small>Request sent</small></div>
+                <div class="payout-step"><span>3</span><b>Paid</b><small>In your bank</small></div>
+              </div>
+              <dl class="payout-breakdown">
+                <div><dt>Ticket sales</dt><dd id="payoutGross">₦0</dd></div>
+                <div><dt>Tag Line fee (3%)</dt><dd id="payoutFee">₦0</dd></div>
+                <div class="payout-net"><dt>Net to you</dt><dd id="payoutNet">₦0</dd></div>
+              </dl>
+              <p class="payout-note" id="payoutNote">Nothing has been requested yet. Your balance is held until you request a payout.</p>
+            </div>
             <div class="payout-status" id="payoutStatus">Loading payout details...</div>
             <form id="payoutForm" class="payout-form">
               <div class="payout-field">
