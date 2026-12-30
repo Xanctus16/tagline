@@ -137,10 +137,10 @@ function renderProfile(app, profile, groups) {
           <span class="pf-menu-label">My Campus Hub Settings<span class="pf-menu-sub">Coming soon</span></span>
           <span class="pf-menu-chev" aria-hidden="true">›</span>
         </button>
-        ${organizer ? `<a class="pf-menu-row" href="organizer_dashboard.html">
-          <span class="pf-menu-label">Organizer Dashboard Access<span class="pf-menu-sub">Organizers only</span></span>
+        <a class="pf-menu-row" href="vibes.html">
+          <span class="pf-menu-label">Vibes</span>
           <span class="pf-menu-chev" aria-hidden="true">›</span>
-        </a>` : ''}
+        </a>
         <button type="button" class="pf-menu-row" id="pfAccountBtn">
           <span class="pf-menu-label">Account &amp; Security</span>
           <span class="pf-menu-chev" aria-hidden="true">›</span>
