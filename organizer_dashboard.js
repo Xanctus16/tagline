@@ -209,6 +209,7 @@ async function loadDashboard() {
 
   const earnings = renderEarnings(myEvents, myTickets);
   renderPayoutSummary(earnings);
+  renderReportsList(myEvents, myTickets);
 
   document.getElementById('statEvents').textContent = myEvents.length;
   setStat('statTickets', myTickets.length);
@@ -419,6 +420,33 @@ function setStat(id, value, format) {
 
 function naira(n) {
   return '₦' + Math.round(Number(n) || 0).toLocaleString('en-NG');
+}
+
+function renderReportsList(events, tickets) {
+  const card = document.getElementById('reportsCard');
+  const list = document.getElementById('reportsList');
+  if (!card || !list) return;
+  const past = events
+    .filter(e => isPastEvent(e.date))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!past.length) {
+    card.hidden = true;
+    list.innerHTML = '';
+    return;
+  }
+  card.hidden = false;
+  list.innerHTML = past.map(e => {
+    const eventTickets = tickets.filter(t => String(t.event_id) === String(e.id));
+    const sold = eventTickets.filter(t => PAID_STATUSES.includes(t.status)).length;
+    const checked = eventTickets.filter(t => t.status === 'used').length;
+    const r = dashboardRatings[String(e.id)];
+    const ratingText = r && r.count ? `★ ${r.average.toFixed(1)} (${r.count})` : 'No ratings yet';
+    const name = e.name || e.title || 'Untitled event';
+    return `<a class="report-row" href="event_report.html?id=${encodeURIComponent(e.id)}">
+      <span class="report-row-main"><b>${esc(name)}</b><small>${esc(e.date || '')} · ${checked} of ${sold} checked in · ${esc(ratingText)}</small></span>
+      <span class="report-row-go">View report →</span>
+    </a>`;
+  }).join('');
 }
 
 function renderPayoutSummary(totals) {
