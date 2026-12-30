@@ -1,0 +1,115 @@
+/* Toast pop-up styles for pages that do not load index.css (the event page). Same rules as index.css. */
+.cv-toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.cv-toast {
+  pointer-events: auto;
+  background: rgba(21, 27, 48, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 18px;
+  padding: 14px 18px;
+  min-width: 260px;
+  max-width: min(380px, calc(100vw - 24px));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  position: relative;
+}
+
+.cv-toast-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--panel2, #1c2440);
+  border: 1px solid var(--line, #2b3454);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.cv-toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.cv-toast-tag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--green, #61d6a4);
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cv-toast-tag::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green, #61d6a4);
+  display: inline-block;
+  box-shadow: 0 0 8px var(--green, #61d6a4);
+}
+
+.cv-toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text, #f4f6ff);
+  margin: 0 0 2px 0;
+  word-wrap: break-word;
+}
+
+.cv-toast-time {
+  font-size: 10px;
+  color: var(--muted, #a8a29e);
+  font-weight: 600;
+}
+
+.cv-toast-close {
+  background: transparent;
+  border: 0;
+  color: var(--muted, #a8a29e);
+  font-size: 18px;
+  padding: 0 4px;
+  min-width: 28px;
+  min-height: 28px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes slideOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-20px) scale(0.95); }
+}
+
+.cv-toast{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.cv-toast-icon{background:var(--panel2, #1c2440);border:2px solid var(--text, #f4f6ff)}
+.cv-toast-tag{color:var(--green, #61d6a4);letter-spacing:.08em}
+.cv-toast-tag::after{box-shadow:none}
+.cv-toast-title{color:var(--text, #f4f6ff)}
+.cv-toast-close{background:transparent;color:var(--muted, #a8a29e);min-height:0;border-radius:0}
+
+
+/* Pop-ups size to their text, not the full width of the screen. */
+.cv-toast-container{align-items:flex-end}

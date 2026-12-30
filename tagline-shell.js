@@ -127,6 +127,16 @@
   // ---- Notifications bell: reads the signed-in user's rows (RLS keeps them to their own) ----
   var BELL_SAFE_LINK = /^\/?[A-Za-z0-9_\-.\/]+(\?[A-Za-z0-9_\-.=&%]*)?(#[A-Za-z0-9_\-]*)?$/;
   var bellUid = null;
+  var bellDbRows = [];
+
+  // This session's pop-ups (tagline-toast.js) appear in the bell too, marked so a tap only clears them.
+  function bellLocalRows() {
+    try {
+      return (typeof window.tlToastLog === 'function' ? window.tlToastLog() : []).map(function (n) {
+        return { id: n.id, title: n.title, body: n.body, link: null, read_at: n.read_at, created_at: n.created_at, _local: true };
+      });
+    } catch (_e) { return []; }
+  }
 
   function bellTimeAgo(iso) {
     var mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -152,7 +162,7 @@
     var w = document.createElement('small');
     w.textContent = bellTimeAgo(n.created_at);
     a.appendChild(w);
-    a.addEventListener('click', function () { openBellItem(n); });
+    a.addEventListener('click', function () { if (n._local) { if (window.tlToastMarkRead) window.tlToastMarkRead(n.id); loadBell(); return; } openBellItem(n); });
     return a;
   }
 
@@ -167,7 +177,11 @@
     return wrap;
   }
 
-  function renderBell(rows) {
+  function renderBell(dbRows) {
+    bellDbRows = dbRows || bellDbRows;
+    var rows = bellDbRows.concat(bellLocalRows()).sort(function (a, b) {
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
     var list = toolbar.querySelector('#tlBellList');
     var all = toolbar.querySelector('#tlBellAll');
     var dot = bell.querySelector('.tl-dot');
@@ -184,11 +198,11 @@
   }
 
   async function loadBell() {
-    if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) { renderBell([]); return; }
     try {
       var s = await supabaseClient.auth.getSession();
       var uid = s && s.data && s.data.session && s.data.session.user && s.data.session.user.id;
-      if (!uid) return;
+      if (!uid) { bellUid = null; renderBell([]); return; }
       bellUid = uid;
       var r = await supabaseClient.from('notifications')
         .select('id,title,body,link,read_at,created_at')
@@ -196,11 +210,14 @@
         .order('created_at', { ascending: false })
         .limit(30);
       if (!r.error) renderBell(r.data || []);
-    } catch (_e) {}
+    } catch (_e) { renderBell(bellDbRows); }
   }
 
+  window.addEventListener('tl:toast', function () { renderBell(null); });
+
   async function markAllBellRead() {
-    if (!bellUid || !supabaseClient) return;
+    if (window.tlToastMarkRead) window.tlToastMarkRead();
+    if (!bellUid || !supabaseClient) { loadBell(); return; }
     try {
       await supabaseClient.from('notifications')
         .update({ read_at: new Date().toISOString() })
