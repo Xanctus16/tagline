@@ -1056,7 +1056,7 @@ function calendarTimes(e) {
 }
 
 function calendarDetails(e) {
-  const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
+  const url = eventShareUrl(e.id);
   return `${getEventDescription(e)}\n${url}`;
 }
 
@@ -1081,7 +1081,7 @@ function buildEventIcs(e) {
   const t = calendarTimes(e);
   if (!t) return null;
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(e.id)}`;
+  const url = eventShareUrl(e.id);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -1130,7 +1130,16 @@ function downloadEventIcs(eventId) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+// "View event" opens the full event page. The old modal is kept below for the ?event=ID&tickets=1 link.
+function eventPageHref(id) {
+  return `event.html?id=${encodeURIComponent(String(id ?? '').trim())}`;
+}
+
 async function eventDetails(id) {
+  window.location.href = eventPageHref(id);
+}
+
+async function eventDetailsModal(id) {
   const authedUser = await requireAuthenticatedUser();
   if (!authedUser) return;
 
@@ -1188,7 +1197,7 @@ async function eventDetails(id) {
 
 // Plain event link. The event-share function returned its HTML as plain text, so it is not used for sharing.
 function eventShareUrl(eventId) {
-  return `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(eventId)}`;
+  return new URL(eventPageHref(eventId), window.location.href).href;
 }
 
 async function copyEventLink(eventId) {
@@ -1564,8 +1573,10 @@ window.closeModal = closeModal;
   await loadFollowsFromDatabase();
   if (restoreDiscoverCache()) renderEvents();
   await fetchEventsFromSupabase();
-  // Opens an event shared as a link, e.g. ?event=ID.
-  const sharedEventId = new URLSearchParams(window.location.search).get('event');
-  if (sharedEventId) eventDetails(sharedEventId);
+  // A shared link, ?event=ID, opens the event page. ?event=ID&tickets=1 opens the pass list on Discover (used by table booking).
+  const params = new URLSearchParams(window.location.search);
+  const sharedEventId = params.get('event');
+  if (sharedEventId && params.get('tickets') === '1') showTierSelection(sharedEventId);
+  else if (sharedEventId) eventDetails(sharedEventId);
 })();
 
