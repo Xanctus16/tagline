@@ -208,6 +208,7 @@ async function loadDashboard() {
   await fetchRatingSummaries(eventIds);
 
   const earnings = renderEarnings(myEvents, myTickets);
+  renderPayoutSummary(earnings);
 
   document.getElementById('statEvents').textContent = myEvents.length;
   setStat('statTickets', myTickets.length);
@@ -418,6 +419,17 @@ function setStat(id, value, format) {
 
 function naira(n) {
   return '₦' + Math.round(Number(n) || 0).toLocaleString('en-NG');
+}
+
+function renderPayoutSummary(totals) {
+  const fmt = n => naira(Math.round(n || 0));
+  const set = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+  set('payoutGross', fmt(totals?.gross));
+  set('payoutFee', fmt(totals?.fee));
+  set('payoutNet', fmt(totals?.net));
 }
 
 function renderEarnings(events, tickets) {
