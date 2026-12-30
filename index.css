@@ -870,3 +870,14 @@ button:disabled {
 .calendar-opt { display: block; width: 100%; padding: 12px 14px; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
 .calendar-opt + .calendar-opt { border-top: 1px solid var(--line, #2b3454); }
 .calendar-opt:hover { background: rgba(255, 255, 255, 0.06); }
+
+/* Quick filter chips under the filter row (Free, Under ₦2,000, Today, This weekend). */
+.quick-chips { grid-column: 1 / -1; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.quick-chips::-webkit-scrollbar { display: none; }
+.quick-chip {
+  flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--line, #3a322d); background: var(--panel2, #2a2420); color: var(--text, #f5f0eb);
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.quick-chip.on { background: var(--accent); border-color: var(--accent); color: var(--bg, #151210); }
+.quick-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
