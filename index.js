@@ -1443,3 +1443,4 @@ window.closeModal = closeModal;
   const sharedEventId = new URLSearchParams(window.location.search).get('event');
   if (sharedEventId) eventDetails(sharedEventId);
 })();
+

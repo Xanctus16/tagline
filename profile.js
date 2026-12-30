@@ -203,7 +203,7 @@ function renderDeleteSection(app, profile) {
   wrap.className = 'pf-danger';
   wrap.setAttribute('aria-label', 'Delete account');
   if (organizer) {
-    wrap.innerHTML = '<p class="pf-danger-note">Organizer and admin accounts cannot be deleted here. Contact support to close your account.</p>';
+    wrap.innerHTML = '<p class="pf-danger-note">Organizer accounts cannot be deleted here. Contact support to close your account.</p>';
   } else {
     wrap.innerHTML =
       '<p class="pf-danger-note">Deleting your account removes your profile, follows and login. Your passes and payment records stay on file, without your name. This cannot be undone.</p>' +

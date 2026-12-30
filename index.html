@@ -176,5 +176,17 @@
 <script src="./index.js"></script>
 <script src="./pwa-install.js" defer></script>
 <script src="./tagline-shell.js"></script>
+<script>// Cuts the two notches out of the pass card at the height of its tear line, so they show the
+// page behind the card whatever the theme's background looks like.
+function placePassNotches() {
+  const card = document.querySelector('.hero-art');
+  const tear = card && card.querySelector('.stub-tear');
+  if (!card || !tear) return;
+  card.style.setProperty('--notch-y', (tear.offsetTop - 1) + 'px');
+  card.classList.add('has-notches');
+}
+placePassNotches();
+window.addEventListener('resize', placePassNotches);
+window.addEventListener('load', placePassNotches);</script>
 </body>
 </html>
