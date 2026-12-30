@@ -5,7 +5,16 @@ body { margin: 0; background: var(--bg); color: var(--text); font-family: system
 [hidden] { display: none !important; }
 button { font: inherit; }
 .ev-page { width: 100%; max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: 32px; display: flex; flex-direction: column; gap: 14px; }
-.ev-top { display: flex; align-items: center; height: 36px; }
+.ev-top { display: flex; align-items: center; justify-content: space-between; height: 36px; }
+.ev-bell { position: relative; width: 36px; height: 36px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.ev-bell-dot { position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.ev-bell-panel { display: flex; flex-direction: column; gap: 6px; }
+.ev-bell-head { display: flex; justify-content: space-between; align-items: center; }
+.ev-bell-clear { background: transparent; border: 0; color: var(--accent-btn); font-weight: 700; font-size: 12.5px; cursor: pointer; padding: 4px 0; }
+.ev-bell-item { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--line); padding: 10px 0; color: var(--text); font: inherit; cursor: pointer; }
+.ev-bell-item small { display: block; color: var(--muted); margin-top: 2px; }
+.ev-bell-item.unread b { color: var(--accent-btn); }
+.ev-bell-empty { margin: 0; color: var(--muted); font-size: 13px; }
 .ev-back { height: 36px; padding: 0 12px; border-radius: 99px; border: 0; background: var(--accent-btn); color: #FFFFFF; font-size: 13px; font-weight: 700; cursor: pointer; }
 .ev-hero { width: 320px; max-width: 100%; margin: 0 auto; height: 97px; border-radius: 18px; background: var(--hero); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14px; box-sizing: border-box; }
 .ev-title { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; overflow-wrap: anywhere; }
