@@ -1358,6 +1358,7 @@ button:hover,
 
 /* Event reports list */
 .reports-list { display: grid; gap: 8px; margin-top: 12px; }
+.reports-card { margin-top: 24px; }
 .report-row {
   display: flex;
   justify-content: space-between;
