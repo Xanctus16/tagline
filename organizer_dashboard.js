@@ -1,6 +1,6 @@
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage } });
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({
@@ -89,7 +89,7 @@ function updateProfileDetails() {
 async function loadOrganizerProfileCard() {
   let user = null;
   try {
-    user = JSON.parse(sessionStorage.getItem('cv_user') || 'null');
+    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
   } catch (e) {
     user = null;
   }
@@ -115,7 +115,7 @@ async function loadOrganizerProfileCard() {
     if (authData?.user?.email) {
       dynamicEmail = authData.user.email;
       user.email = dynamicEmail;
-      sessionStorage.setItem('cv_user', JSON.stringify(user));
+      localStorage.setItem('cv_user', JSON.stringify(user));
     }
   }
 
@@ -154,7 +154,7 @@ function summariseEvent(e, tickets) {
 async function loadDashboard() {
   let user = null;
   try {
-    user = JSON.parse(sessionStorage.getItem('cv_user') || 'null');
+    user = JSON.parse(localStorage.getItem('cv_user') || 'null');
   } catch (e) {}
 
   const isOrganizer = user && (user.role === 'organizer' || user.is_organizer === true);
