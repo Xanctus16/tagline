@@ -1129,6 +1129,28 @@ async function loadSoldCounts() {
   }
 }
 
+// Early bird prices, from early_bird_status(). Without them, regular prices show and the server still decides.
+async function loadEarlyBirds() {
+  appState.earlyBirds = new Map();
+  try {
+    const { data, error } = await supabaseClient.rpc('early_bird_status');
+    if (error || !Array.isArray(data)) return;
+    data.forEach(row => appState.earlyBirds.set(String(row.ev_id), row));
+  } catch (_err) { /* no early bird labels */ }
+}
+
+function earlyBirdFor(eventObj, tier) {
+  const eb = appState.earlyBirds?.get(String(eventObj?.id));
+  return eb && tier && !tier.table_size && eb.tier === tier.name && eb.price < tier.price ? eb : null;
+}
+
+function earlyBirdNote(eb) {
+  const parts = [];
+  if (eb.max_passes) parts.push(`${Math.max(0, eb.max_passes - eb.used)} of ${eb.max_passes} left`);
+  if (eb.ends_at) parts.push(`ends ${new Date(eb.ends_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' })}`);
+  return `Early bird · ${parts.join(' · ')}`;
+}
+
 function isTierSoldOut(eventObj, tier) {
   if (!tier || tier.limit == null) return false;
   const sold = appState.soldCounts.get(`${eventObj?.id}|${tier.name}`) || 0;
@@ -1356,16 +1378,24 @@ async function showTierSelection(eventId) {
     return;
   }
 
+  await loadEarlyBirds();
+
   const tierOptionsHTML = tiers.map((t, idx) => {
     const soldOut = isTierSoldOut(e, t);
+    const eb = earlyBirdFor(e, t);
+    const priceHTML = eb?.open ? `<s>${money(t.price)}</s> ${money(eb.price)}` : money(t.price);
+    const ebHTML = !eb ? '' : eb.open
+      ? `<small style="display:block">${esc(earlyBirdNote(eb))}</small>`
+      : '<small style="display:block">Early bird: <em class="sold-out-note">Sold out</em></small>';
     return `
     <label class="tier-option${soldOut ? ' is-sold-out' : ''}">
       <div>
         <input type="radio" name="selectedTier" value="${esc(idx)}" ${idx === firstAvailable ? 'checked' : ''} ${soldOut ? 'disabled' : ''}>
         <strong>${esc(t.name)}</strong>${soldOut ? ' <em class="sold-out-note">Sold out</em>' : ''}
         ${soldOut ? `<button type="button" class="waitlist-btn" onclick="joinWaitlist('${esc(escAttr(e.id))}', ${idx})">Join waitlist</button>` : ''}
+        ${soldOut ? '' : ebHTML}
       </div>
-      <span class="tier-price">${money(t.price)}${t.table_size ? `<br><small>Table of ${t.table_size} · ${money(Math.floor(t.price / t.table_size))} each</small>` : ''}</span>
+      <span class="tier-price">${priceHTML}${t.table_size ? `<br><small>Table of ${t.table_size} · ${money(Math.floor(t.price / t.table_size))} each</small>` : ''}</span>
     </label>`;
   }).join('');
 
@@ -1405,6 +1435,12 @@ async function applyPromoPreview(eventId) {
   if (!tier || !(tier.price > 0) || tier.table_size) {
     out.textContent = 'Choose a paid pass to use a code.';
     out.className = 'promo-result is-error';
+    return;
+  }
+  if (earlyBirdFor(e, tier)?.open) {
+    out.textContent = "Promo codes can't be combined with the early bird price.";
+    out.className = 'promo-result is-error';
+    window.appliedPromo = null;
     return;
   }
   const { data, error } = await supabaseClient.rpc('check_promo_code', {
@@ -1568,7 +1604,8 @@ async function confirmTierTicket(eventObj, eventId) {
         body: JSON.stringify({
           event_id: cleanEventId,
           tier_name: chosenTier.name,
-          promo_code: window.appliedPromo && window.appliedPromo.eventId === String(cleanEventId) ? window.appliedPromo.code : undefined
+          early_bird_price: earlyBirdFor(e, chosenTier)?.open || undefined,
+          promo_code: !earlyBirdFor(e, chosenTier)?.open && window.appliedPromo && window.appliedPromo.eventId === String(cleanEventId) ? window.appliedPromo.code : undefined
         })
       });
       payData = await resp.json().catch(() => ({}));

@@ -160,6 +160,29 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
 
   if (minPrice === Infinity) minPrice = 0;
 
+  // Early bird is checked before anything is uploaded or saved.
+  let earlyBird = null;
+  const ebPrice = document.getElementById('ebPrice').value.trim();
+  const ebEnds = document.getElementById('ebEnds').value;
+  const ebMax = document.getElementById('ebMax').value.trim();
+  if (ebPrice || ebEnds || ebMax) {
+    const tier = tiers.find(t => t.price > 0 && !t.table_size);
+    let problem = '';
+    if (!tier) problem = 'Early bird needs a paid pass that is not a table.';
+    else if (!(Number(ebPrice) >= 1) || Number(ebPrice) >= tier.price) problem = 'The early bird price must be below the regular price.';
+    else if (!ebEnds && !ebMax) problem = 'Set an early bird end date, a number of passes, or both.';
+    if (problem) {
+      showToast('CHECK EARLY BIRD', problem, '⚠️');
+      return;
+    }
+    earlyBird = {
+      p_tier_name: tier.name,
+      p_price: Math.floor(Number(ebPrice)),
+      p_ends_at: ebEnds ? new Date(ebEnds + 'T23:59:59+01:00').toISOString() : null,
+      p_max_passes: ebMax ? Math.max(1, Math.floor(Number(ebMax))) : null
+    };
+  }
+
   // Optional poster: upload first, then save its public link with the event.
   let imageUrl = null;
   const posterFile = document.getElementById('eventPoster')?.files?.[0] || null;
@@ -243,6 +266,11 @@ document.getElementById('createEventForm').addEventListener('submit', async (e) 
   if (error) {
     showToast('ERROR CREATING EVENT', error.message, '⚠️');
     return;
+  }
+
+  if (earlyBird && createdEvent?.id) {
+    const { error: ebErr } = await supabaseClient.rpc('set_early_bird', { p_event_id: createdEvent.id, ...earlyBird });
+    if (ebErr) alert('Your event was created, but early bird was not saved: ' + ebErr.message + '\nYou can set it from your dashboard.');
   }
 
   // After creating an event, take the organizer to their dashboard so they see it straight away.

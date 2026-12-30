@@ -11,6 +11,7 @@ let currentUser = null;
 let currentProfile = null;
 let followedOrganizerIds = new Set();
 let followsTableAvailable = true;
+let earlyBirds = new Map();
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, m => ({
@@ -412,7 +413,9 @@ function openOrganizerModal(orgKey) {
       const safeEventId = esc(escAttr(ev.id));
 
       const tierButtons = tiers.map(tier => {
-        const priceLabel = tier.price > 0 ? `₦${tier.price.toLocaleString()}` : 'Free';
+        const eb = earlyBirds.get(String(ev.id));
+        const early = !isPast && eb && eb.open && eb.tier === tier.name && eb.price < tier.price;
+        const priceLabel = early ? `₦${eb.price.toLocaleString()} early bird` : tier.price > 0 ? `₦${tier.price.toLocaleString()}` : 'Free';
         return `
           <button
             type="button"
@@ -518,7 +521,11 @@ async function claimEventTicket(eventId, tierIndex = 0) {
         'apikey': SUPABASE_ANON_KEY,
         'Authorization': `Bearer ${accessToken}`
       },
-      body: JSON.stringify({ event_id: eventRow.id, tier_name: chosenTier.name })
+      body: JSON.stringify({
+        event_id: eventRow.id,
+        tier_name: chosenTier.name,
+        early_bird_price: (earlyBirds.get(String(eventRow.id))?.open && earlyBirds.get(String(eventRow.id)).tier === chosenTier.name) || undefined
+      })
     });
     const payData = await resp.json().catch(() => ({}));
     if (!resp.ok || !payData.authorization_url) {
@@ -573,6 +580,8 @@ async function loadOrganizersData() {
   // Only show organizers who have at least one event; empty profiles were cluttering the list.
   allOrganizers = buildOrganizersList(profilesRes.data || [], allEvents).filter(o => o.events.length > 0);
   await loadFollowedOrganizers();
+  const { data: ebRows } = await supabaseClient.rpc('early_bird_status');
+  earlyBirds = new Map((Array.isArray(ebRows) ? ebRows : []).map(r => [String(r.ev_id), r]));
   renderOrganizers();
 }
 
