@@ -45,7 +45,7 @@ document.getElementById('resetForm').addEventListener('submit', async (e) => {
     if (!res.ok) throw new Error(data.error || 'Could not update your password. Please try again.');
 
     try {
-      sessionStorage.removeItem('cv_user');
+      localStorage.removeItem('cv_user');
       sessionStorage.setItem('cv_flash_toast', JSON.stringify({ tag: 'PASSWORD', msg: 'Password updated. Sign in with your new password.', icon: '🔒' }));
     } catch (_err) {}
     window.location.href = 'login.html';

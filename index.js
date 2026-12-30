@@ -3,7 +3,7 @@
    ========================================================================== */
 const SUPABASE_URL = 'https://ylbqwgigsvdrglgjcpyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsYnF3Z2lnc3ZkcmdsZ2pjcHl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2NDQ1OTUsImV4cCI6MjEwODIyMDU5NX0.VjhL9UjElDZTdyjM3tX7qnk-8U_Qgrehq6yxkeVLELw';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage } });
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const appState = {
   events: [],
@@ -211,7 +211,7 @@ function closeModal() {
    4. AUTHENTICATION & PROFILE HELPERS
    ========================================================================== */
 function readCachedUserFallback() {
-  const cached = readStorageJson(sessionStorage, 'cv_user', null);
+  const cached = readStorageJson(localStorage, 'cv_user', null);
   return cached && typeof cached === 'object' ? cached : null;
 }
 
@@ -276,7 +276,7 @@ async function refreshAuthSession() {
 
     if (!profileErr && profileRow) {
       appState.verifiedProfile = profileRow;
-      writeStorageJson(sessionStorage, 'cv_user', {
+      writeStorageJson(localStorage, 'cv_user', {
         id: profileRow.id,
         role: profileRow.role || 'user',
         nickname: profileRow.nickname || '',
@@ -320,7 +320,7 @@ async function logout() {
   appState.followedTargetIds = new Set();
   appState.followedFallbackKeys = new Set();
   try {
-    sessionStorage.removeItem('cv_user');
+    localStorage.removeItem('cv_user');
   } catch (_err) {}
   writeStorageJson(sessionStorage, 'cv_flash_toast', {
     tag: 'AUTHENTICATION',
@@ -593,7 +593,150 @@ function renderPosterHtml(e) {
   `;
 }
 
+/* "Find with TAL" (off until the ai-event-search function is deployed and its secrets are set). */
+const AI_SEARCH_ENABLED = false;
+let aiSearchIds = null; // null = normal keyword search; an array = only these event IDs
+
+function aiSearchReset() {
+  aiSearchIds = null;
+  updateAiResultBar();
+}
+
+/* Shows "AI matched N events" with Clear while a TAL search is active. */
+function updateAiResultBar() {
+  const bar = document.getElementById('aiResultBar');
+  if (!bar) return;
+  const active = AI_SEARCH_ENABLED && aiSearchIds !== null;
+  bar.hidden = !active;
+  if (active) {
+    const n = aiSearchIds.length;
+    document.getElementById('aiResultText').textContent = `TAL matched ${n} event${n === 1 ? '' : 's'}`;
+  }
+}
+
+function wireAiSearchControls() {
+  const pill = document.getElementById('aiPillBtn');
+  if (pill && !pill.dataset.ready) {
+    pill.dataset.ready = '1';
+    pill.addEventListener('click', () => runAiSearch());
+  }
+  const clear = document.getElementById('aiClearBtn');
+  if (clear && !clear.dataset.ready) {
+    clear.dataset.ready = '1';
+    clear.addEventListener('click', () => { aiSearchReset(); renderEvents(); });
+  }
+}
+
+async function runAiSearch() {
+  const query = (document.getElementById('search')?.value || '').trim();
+  if (query.length < 3) {
+    showToast('TAL', 'Type a little more so we can search.');
+    return;
+  }
+  const btn = document.getElementById('aiSearchBtn');
+  const events = appState.events
+    .filter(e => !isPastEvent(getEventDateValue(e)))
+    .map(e => ({
+      id: String(e.id),
+      name: getEventTitle(e),
+      date: getEventDateValue(e),
+      campus: getEventCampus(e),
+      venue: e.venue || '',
+      category: getEventCategory(e),
+      desc: getEventDescription(e),
+    }));
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('ai-event-search', { body: { query, events } });
+    if (error || !data || !Array.isArray(data.ids)) {
+      aiSearchIds = null;
+      showToast('TAL', 'AI search is unavailable right now. Showing normal results.');
+    } else {
+      aiSearchIds = data.ids;
+      if (!data.ids.length) showToast('TAL', 'No matches. Try different words.');
+    }
+  } catch {
+    aiSearchIds = null;
+    showToast('TAL', 'AI search is unavailable right now. Showing normal results.');
+  } finally {
+    if (btn) btn.disabled = false;
+    updateAiResultBar();
+    renderEvents();
+  }
+}
+
+/* Floating "Find with TAL" button: drag it up or down, it snaps to the left or right edge
+   when released. A tap (no drag) runs the search. Position is remembered on this device. */
+const AI_FAB_KEY = 'tl_ai_fab';
+
+function readAiFabPosition() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AI_FAB_KEY) || 'null');
+    if (saved && (saved.side === 'left' || saved.side === 'right') && Number.isFinite(saved.top)) return saved;
+  } catch (e) { /* storage blocked: use the default */ }
+  return { side: 'right', top: Math.round(window.innerHeight / 2) };
+}
+
+function saveAiFabPosition(pos) {
+  try { localStorage.setItem(AI_FAB_KEY, JSON.stringify(pos)); } catch (e) { /* ignore */ }
+}
+
+function placeAiFab(btn, pos) {
+  const size = btn.offsetHeight || 60;
+  const maxTop = Math.max(72, window.innerHeight - size - 120);
+  const top = Math.min(Math.max(pos.top, 72), maxTop);
+  btn.classList.toggle('is-left', pos.side === 'left');
+  btn.style.top = top + 'px';
+  return { side: pos.side, top };
+}
+
+function initAiFab() {
+  const btn = document.getElementById('aiSearchBtn');
+  if (!btn || btn.dataset.ready) return;
+  btn.dataset.ready = '1';
+  let pos = placeAiFab(btn, readAiFabPosition());
+  let start = null;
+
+  btn.addEventListener('pointerdown', (ev) => {
+    start = { x: ev.clientX, y: ev.clientY, top: pos.top, moved: false };
+    btn.setPointerCapture(ev.pointerId);
+  });
+  btn.addEventListener('pointermove', (ev) => {
+    if (!start) return;
+    const dx = ev.clientX - start.x;
+    const dy = ev.clientY - start.y;
+    if (!start.moved && Math.hypot(dx, dy) < 6) return;
+    start.moved = true;
+    btn.style.transition = 'none';
+    pos = placeAiFab(btn, { side: pos.side, top: start.top + dy });
+  });
+  const finish = () => {
+    if (!start) return;
+    const wasDrag = start.moved;
+    start = null;
+    btn.style.transition = '';
+    if (!wasDrag) { runAiSearch(); return; }
+    const side = btn.getBoundingClientRect().left + btn.offsetWidth / 2 < window.innerWidth / 2 ? 'left' : 'right';
+    pos = placeAiFab(btn, { side, top: pos.top });
+    saveAiFabPosition(pos);
+  };
+  btn.addEventListener('pointerup', finish);
+  btn.addEventListener('pointercancel', () => { start = null; btn.style.transition = ''; });
+  window.addEventListener('resize', () => { pos = placeAiFab(btn, pos); });
+}
+
 function renderEvents() {
+  const aiBtn = document.getElementById('aiSearchBtn');
+  if (aiBtn && AI_SEARCH_ENABLED) {
+    aiBtn.hidden = false;
+    initAiFab();
+    wireAiSearchControls();
+    const pill = document.getElementById('aiPillBtn');
+    const help = document.getElementById('aiHelp');
+    if (pill) pill.hidden = false;
+    if (help) help.hidden = false;
+    updateAiResultBar();
+  }
   syncFilterButtons();
   syncQuickChips();
   const countEl = document.getElementById('count');
@@ -629,7 +772,8 @@ function renderEvents() {
     matchesWhenFilter(getEventDateValue(e), w) &&
     matchesQuickPrice(e, quickFilters.price) &&
     matchesQuickDate(getEventDateValue(e), quickFilters.date) &&
-    matchesSearchQuery(e, q)
+    matchesSearchQuery(e, q) &&
+    (aiSearchIds === null || aiSearchIds.includes(String(e.id)))
   );
 
   const list = sortEventsByDateAsc(filtered);
