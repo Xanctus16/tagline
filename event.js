@@ -147,6 +147,7 @@ function pickRow(key) {
   const r = state.rows.find(x => x.key === key);
   if (!r || r.unpickable) return;
   state.selectedKey = key;
+  $('tableBox').hidden = true;
   if (r.kind === 'early') state.appliedPromo = null; // promo codes do not stack with early bird
   renderPasses();
   renderPay();
@@ -188,7 +189,7 @@ async function onPay() {
   const { data: sessionData } = await supabaseClient.auth.getSession();
   const session = sessionData?.session;
   if (!session) { window.location.href = 'login.html'; return; }
-  if (action === 'table') { window.location.href = `index.html?event=${encodeURIComponent(state.event.id)}&tickets=1`; return; }
+  if (action === 'table') { showTableBox(r); return; }
 
   state.busy = true;
   const btn = $('payBtn');
@@ -230,6 +231,50 @@ async function onPay() {
     return;
   }
   state.busy = false;
+}
+
+// Table booking, inline: person 1 is the signed-in buyer; each other seat is a Tag Line email or nickname.
+function showTableBox(r) {
+  const seats = r.tier.table_size;
+  const share = Math.floor(r.price / seats);
+  const leaderShare = r.price - share * (seats - 1);
+  $('tableHead').textContent = `Book ${r.tier.name}`;
+  $('tableNote').innerHTML = `You are person 1 and pay your share too. Each person pays <strong>${esc(money(share))}</strong>${leaderShare === share ? '' : `. You cover <strong>${esc(money(leaderShare))}</strong>, which includes the remainder`}. Seats are held for 24 hours until each person pays.`;
+  $('tableNames').innerHTML = Array.from({ length: seats - 1 }, (_v, i) => `
+    <label class="table-name-row"><span>Person ${i + 2}</span>
+      <input type="text" name="member" required autocomplete="off" placeholder="Tag Line email or nickname"></label>`).join('');
+  $('tableBox').dataset.tier = r.tier.name;
+  $('tableBox').hidden = false;
+  $('tableBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function submitTable(evt) {
+  evt.preventDefault();
+  if (state.busy) return;
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const user = sessionData?.session?.user;
+  if (!user) { window.location.href = 'login.html'; return; }
+  const myEmail = String(user.email || '').trim();
+  if (!myEmail) { toast('TABLE ERROR', 'Your account has no email address.', '⚠️'); return; }
+  const names = Array.from(evt.target.querySelectorAll('input[name="member"]')).map(i => i.value.trim()).filter(Boolean);
+  const btn = $('tableSubmit');
+  state.busy = true;
+  btn.disabled = true;
+  btn.textContent = 'Reserving table…';
+  const { data, error } = await supabaseClient.rpc('create_ticket_table', {
+    p_event: state.event.id,
+    p_tier: $('tableBox').dataset.tier,
+    p_identifiers: [myEmail, ...names],
+  });
+  if (error) {
+    state.busy = false;
+    btn.disabled = false;
+    btn.textContent = 'Reserve table';
+    toast('TABLE ERROR', error.message || 'Could not reserve this table.', '⚠️');
+    return;
+  }
+  toast('TABLE RESERVED', `Seats are held for 24 hours. Each person pays their share ₦${Number(data?.share_naira ?? 0).toLocaleString('en-NG')} from their tickets page.`, '✅');
+  setTimeout(() => { window.location.href = 'ticket.html'; }, 1800);
 }
 
 // Calendar: same rules as the Discover popup. Dates only means all day; a time means three hours.
@@ -330,6 +375,7 @@ async function init() {
     if (btn) pickRow(btn.dataset.key);
   });
   $('payBtn').addEventListener('click', onPay);
+  $('tableBox').addEventListener('submit', submitTable);
   $('promoApply').addEventListener('click', applyPromo);
   $('calendarToggle').addEventListener('click', () => {
     const menu = $('calendarMenu');

@@ -44,3 +44,8 @@ body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--
 .share-btn { flex: 1 1 140px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 :focus-visible { outline: 3px solid #ff8a4c; outline-offset: 2px; }
 @media (max-width: 380px) { .ev-info { grid-template-columns: 1fr; } }
+.ev-table { display: grid; gap: 12px; padding-top: 4px; }
+.ev-table-list { display: grid; gap: 10px; }
+.table-name-row { display: grid; gap: 4px; }
+.table-name-row span { font-size: 13px; color: var(--muted); font-weight: 700; }
+.table-name-row input { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; }
