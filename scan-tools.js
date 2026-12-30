@@ -34,6 +34,7 @@
     const list = $('scanEventList');
     const empty = $('scanPickerEmpty');
     list.innerHTML = '<p class="scan-sub">Loading your events…</p>';
+    await supabaseClient.rpc('claim_scanner_invites');
     const { data, error } = await supabaseClient.rpc('my_scan_events');
     if (error) {
       list.innerHTML = `<p class="scan-sub">Could not load events: ${esc(error.message)}</p>`;
