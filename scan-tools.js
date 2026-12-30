@@ -104,8 +104,6 @@
     $('scanEventName').textContent = name;
     showOnly('scanView');
     $('verifyResult').style.display = 'none';
-    $('scanFind').value = '';
-    $('scanFindResults').innerHTML = '';
     await refreshStats();
     clearInterval(state.timer);
     state.timer = setInterval(refreshStats, 20 * 1000);
@@ -134,37 +132,8 @@
     if (data === 'ok') refreshStats();
   }
 
-  async function runFind(query) {
-    const box = $('scanFindResults');
-    if (!state.active) return;
-    if (!query || query.trim().length < 2) { box.innerHTML = ''; return; }
-    const { data, error } = await supabaseClient.rpc('scan_find_tickets', { p_event_id: state.active.id, p_query: query.trim() });
-    if (error) { box.innerHTML = `<p class="scan-sub">Search failed: ${esc(error.message)}</p>`; return; }
-    if (!data || !data.length) { box.innerHTML = '<p class="scan-sub">No matching passes.</p>'; return; }
-    box.innerHTML = data.map(r => {
-      const used = r.status === 'used';
-      const nick = r.nickname ? ` · “${esc(r.nickname)}”` : '';
-      return `<div class="scan-find-row">
-        <div class="scan-find-who"><b>${esc(r.user_name || r.username || 'Attendee')}</b>${nick}
-          <span class="scan-find-meta">${esc(r.id)} · ${esc(r.tier_name)}</span></div>
-        ${used
-          ? '<span class="scan-find-done">Checked in</span>'
-          : `<button type="button" class="scan-find-btn" data-code="${esc(r.id)}">Check in</button>`}
-      </div>`;
-    }).join('');
-    box.querySelectorAll('.scan-find-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        btn.disabled = true;
-        await checkInCode(btn.dataset.code, $('verifyResult'));
-        runFind($('scanFind').value);
-      });
-    });
-  }
-
   function wire() {
     $('scanChangeEvent').addEventListener('click', () => { clearInterval(state.timer); state.active = null; loadPicker(); });
-    let t = null;
-    $('scanFind').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => runFind(e.target.value), 300); });
   }
 
   window.TLScan = {
