@@ -504,7 +504,9 @@ button:hover,
 .scan-event-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; min-height: 64px; padding: 14px 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
 .scan-event-title { font-weight: 800; font-size: 16px; }
 .scan-event-meta { font-size: 13px; color: var(--muted); }
-.scan-event-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--panel2); margin-bottom: 12px; }
+.scan-event-bar { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; border-radius: 18px; background: var(--panel2); margin-bottom: 12px; }
+.scan-event-bar b { font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
+.scan-event-bar button { width: 100%; height: 48px; border-radius: 999px; }
 .scan-kicker { display: block; font-size: 11px; color: var(--muted); }
 .scan-stats { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 12px; }
 .scan-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
