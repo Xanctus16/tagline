@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Payouts · Tag Line</title>
+<link rel="stylesheet" href="./payouts.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main class="po-page">
+  <div class="po-top"><a class="po-back" href="organizer_dashboard.html">Back to dashboard</a></div>
+  <h1 class="po-title">Payouts</h1>
+
+  <p id="poSignedOut" class="po-msg" hidden>Sign in to see your payouts.</p>
+
+  <section id="poMain" hidden>
+    <div class="po-balance">
+      <div class="po-card">
+        <span class="po-label">Available to request</span>
+        <b id="poAvailable" class="po-big">₦0</b>
+      </div>
+      <div class="po-card">
+        <span class="po-label">Already requested</span>
+        <b id="poRequested" class="po-big">₦0</b>
+      </div>
+    </div>
+
+    <div class="po-card">
+      <span class="po-label">Bank account</span>
+      <p id="poBank" class="po-value">Loading…</p>
+    </div>
+
+    <form id="poForm" class="po-card po-form" novalidate>
+      <label for="poAmount" class="po-label">Amount (₦)</label>
+      <input id="poAmount" class="po-input" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 5000">
+      <button id="poRequest" class="po-btn" type="submit">Request payout</button>
+      <p id="poStatus" class="po-hint" role="status" aria-live="polite"></p>
+    </form>
+
+    <section class="po-card">
+      <h2 class="po-h2">Payout history</h2>
+      <ul id="poHistory" class="po-list"></ul>
+    </section>
+
+    <section id="poAdmin" class="po-card" hidden>
+      <h2 class="po-h2">Pending payouts (admin)</h2>
+      <p class="po-hint">Send each amount to the bank shown, then mark it paid.</p>
+      <ul id="poPending" class="po-list"></ul>
+    </section>
+  </section>
+</main>
+<script src="./payouts.js"></script>
+</body>
+</html>
