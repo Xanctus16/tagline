@@ -99,6 +99,91 @@ async function handleVotePayment(data: any, reference: string): Promise<Response
   return new Response("OK", { status: 200 });
 }
 
+// The table leader paid for every seat at once. Each unpaid seat gets its own pass, with an id
+// derived from the reference and the seat, so a retried webhook cannot create a second pass.
+async function handleTableFullPayment(pay: any, reference: string): Promise<Response> {
+  const { data: table } = await admin
+    .from("ticket_tables")
+    .select("id, event_id, seats, status")
+    .eq("id", pay.table_id)
+    .maybeSingle();
+  if (!table) {
+    await admin.from("payments").update({ status: "needs_review" }).eq("reference", reference);
+    console.error("table full payment: table missing", JSON.stringify({ reference, table_id: pay.table_id }));
+    return new Response("Table not found", { status: 200 });
+  }
+
+  const { data: members, error: mErr } = await admin
+    .from("ticket_table_members")
+    .select("seat_no, profile_id, display_name, share_kobo, paid_at")
+    .eq("table_id", pay.table_id)
+    .order("seat_no");
+  if (mErr || !members) return new Response("Table error", { status: 500 });
+
+  const refSlice = reference.slice(3, 19).toUpperCase();
+  const issued: string[] = [];
+  for (const m of members.filter((x: any) => !x.paid_at)) {
+    const ticketId = `TKT-${refSlice}-${m.seat_no}`;
+    const { error: tErr } = await admin.from("tickets").insert({
+      id: ticketId,
+      event_id: pay.event_id,
+      user_id: m.profile_id,
+      user_name: String(m.display_name || "Attendee").slice(0, 120),
+      tier_name: pay.tier_name,
+      price: m.share_kobo / 100,
+      status: "valid",
+      table_id: pay.table_id,
+      seat_no: m.seat_no,
+      table_seats: table.seats,
+    });
+    if (tErr && tErr.code !== "23505") {
+      console.error("table full payment: ticket insert failed", JSON.stringify({ reference, seat: m.seat_no, error: tErr.message }));
+      return new Response("Ticket error", { status: 500 });
+    }
+    const { error: seatErr } = await admin
+      .from("ticket_table_members")
+      .update({ paid_at: new Date().toISOString(), ticket_id: ticketId })
+      .eq("table_id", pay.table_id)
+      .eq("seat_no", m.seat_no)
+      .is("paid_at", null);
+    if (seatErr) console.error("table seat update failed", JSON.stringify({ reference, seat: m.seat_no, error: seatErr.message }));
+    issued.push(ticketId);
+  }
+
+  // Passes are issued, so the payment and the table are now complete.
+  await admin.from("payments").update({ status: "paid", paid_at: new Date().toISOString() }).eq("reference", reference);
+  await admin.from("ticket_tables").update({ status: "complete" }).eq("id", pay.table_id);
+
+  // Email each pass and tell each named person in the bell. Failures here must not fail the payment.
+  const { data: evName } = await admin.from("events").select("name").eq("id", pay.event_id).maybeSingle();
+  for (const ticketId of issued) {
+    try {
+      await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-ticket-email`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket_id: ticketId }),
+      });
+    } catch (err) {
+      console.error("ticket email call failed", err);
+    }
+  }
+  for (const m of members) {
+    try {
+      const { error: nErr } = await admin.from("notifications").insert({
+        profile_id: m.profile_id,
+        kind: "ticket_bought",
+        title: "Ticket bought",
+        body: `${(evName?.name || "Your event").slice(0, 120)} · ${pay.tier_name || "Pass"}`.slice(0, 300),
+        link: "ticket.html",
+      });
+      if (nErr) console.error("ticket notification failed", JSON.stringify({ reference, error: nErr.message }));
+    } catch (err) {
+      console.error("ticket notification failed", err);
+    }
+  }
+  return new Response("OK", { status: 200 });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
@@ -138,6 +223,11 @@ Deno.serve(async (req) => {
     await admin.from("payments").update({ status: "needs_review" }).eq("reference", reference);
     console.error("payment amount mismatch", JSON.stringify({ reference, charged_kobo: data.amount, expected_kobo: pay.amount_kobo }));
     return new Response("Amount mismatch", { status: 200 });
+  }
+
+  // A full table payment: one charge covers every seat, and each named person gets their own pass.
+  if (pay.table_id && !pay.table_seat_no) {
+    return await handleTableFullPayment(pay, reference);
   }
 
   const { data: profile } = await admin
