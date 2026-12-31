@@ -229,7 +229,7 @@ Deno.serve(async (req) => {
     return new Response("Amount mismatch", { status: 200 });
   }
 
-  // A full table payment: one charge covers every seat, and each named person gets their own pass.
+  // A full table payment: one charge covers every seat, and the buyer holds every seat's pass until they split.
   if (pay.table_id && !pay.table_seat_no) {
     return await handleTableFullPayment(pay, reference);
   }
