@@ -108,6 +108,8 @@
 
   var topbar = document.querySelector('.topbar') || document.querySelector('.top');
   if (topbar) topbar.appendChild(toolbar);
+  // Pages without their own top bar get the same buttons in a row at the very top.
+  else if (document.body) { toolbar.classList.add('tl-solo'); document.body.insertBefore(toolbar, document.body.firstChild); }
 
   // Look inside the toolbar, not the page: it is not on the page at all on pages without a top bar (e.g. voting).
   var bell = toolbar.querySelector('#tlBellBtn');

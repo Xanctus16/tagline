@@ -335,7 +335,40 @@ async function logout() {
    ========================================================================== */
 // Tap handler for the Campus, Category and Date buttons: moves to the next option and wraps.
 /* Quick chips: one price choice (Free or Under ₦2,000) and one date choice (Today or This weekend). Tap again to clear. */
-const quickFilters = { price: null, date: null };
+const quickFilters = { price: null, date: null, favorites: false };
+// Organizer ids the signed-in user follows. null until loaded.
+let followedOrganizerKeys = null;
+
+async function loadFollowedOrganizerKeys() {
+  const uid = getAuthenticatedUserId();
+  if (!uid || !supabaseClient) { followedOrganizerKeys = new Set(); return followedOrganizerKeys; }
+  try {
+    const { data, error } = await supabaseClient.from('follows').select('organizer_id').eq('user_id', uid);
+    if (error) throw error;
+    followedOrganizerKeys = new Set((data || []).map(r => String(r.organizer_id).toLowerCase()));
+  } catch (_err) {
+    followedOrganizerKeys = new Set();
+  }
+  return followedOrganizerKeys;
+}
+
+async function toggleFavoritesFilter() {
+  if (!quickFilters.favorites) {
+    if (!getAuthenticatedUserId()) {
+      showToast('FAVORITE ORGANIZERS', 'Sign in to see events from organizers you follow.');
+      return;
+    }
+    await loadFollowedOrganizerKeys();
+  }
+  quickFilters.favorites = !quickFilters.favorites;
+  renderEvents();
+}
+
+function matchesFavoriteOrganizer(e) {
+  if (!quickFilters.favorites) return true;
+  const key = String(getEventOrganizerId(e) || '').toLowerCase();
+  return !!followedOrganizerKeys && key !== '' && followedOrganizerKeys.has(key);
+}
 
 function toggleQuickFilter(name) {
   const group = (name === 'free' || name === 'under') ? 'price' : 'date';
@@ -346,7 +379,9 @@ function toggleQuickFilter(name) {
 function syncQuickChips() {
   document.querySelectorAll('.quick-chip').forEach(btn => {
     const key = btn.dataset.quick;
-    const on = quickFilters.price === key || quickFilters.date === key;
+    const on = key === 'favorites'
+      ? quickFilters.favorites
+      : (quickFilters.price === key || quickFilters.date === key);
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
@@ -772,6 +807,7 @@ function renderEvents() {
     matchesWhenFilter(getEventDateValue(e), w) &&
     matchesQuickPrice(e, quickFilters.price) &&
     matchesQuickDate(getEventDateValue(e), quickFilters.date) &&
+    matchesFavoriteOrganizer(e) &&
     matchesSearchQuery(e, q) &&
     (aiSearchIds === null || aiSearchIds.includes(String(e.id)))
   );

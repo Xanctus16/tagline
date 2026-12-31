@@ -377,7 +377,8 @@ function closeOrganizerModal() {
 }
 
 function openOrganizerModal(orgKey) {
-  const org = allOrganizers.find(o => o.key === String(orgKey).toLowerCase());
+  const wanted = String(orgKey).toLowerCase();
+  const org = allOrganizers.find(o => o.key === wanted || (o.id != null && String(o.id).toLowerCase() === wanted));
   if (!org) return;
 
   const modal = ensureModalElement();
@@ -608,6 +609,9 @@ function startOrganizers() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   await startOrganizers();
+  // Opened from Followed organizers: show that organizer's profile straight away.
+  const openOrg = new URLSearchParams(location.search).get('org');
+  if (openOrg) openOrganizerModal(openOrg);
 
   const searchInput = document.getElementById('organizerSearch') || document.getElementById('searchInput');
   if (searchInput) {

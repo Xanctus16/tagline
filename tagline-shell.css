@@ -378,3 +378,10 @@ button:not(:disabled):active { transform: scale(0.96); }
 .poster-img, .pf-art-img, .vt-card img { opacity: 0; transition: opacity 0.3s ease; }
 .poster-img.is-loaded, .pf-art-img.is-loaded, .vt-card img.is-loaded { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .poster-img, .pf-art-img, .vt-card img { transition: none; } }
+
+/* Top row on pages with no top bar of their own. */
+.tl-toolbar.tl-solo { margin: 0; width: 100%; box-sizing: border-box; padding: 12px 16px 0; justify-content: flex-end; }
+
+/* Back button: orange box, white text, the same on every page. */
+.tl-back { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; margin: 0 0 12px; border: 0; border-radius: 999px; background: #FF7B36; color: #FFFFFF; font: 700 14px/1 'DM Sans', system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.tl-back:focus-visible { outline: 3px solid #FF7B36; outline-offset: 2px; }
