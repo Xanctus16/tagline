@@ -52,8 +52,13 @@
   <form class="ev-card ev-table" id="tableBox" hidden>
     <b id="tableHead">Book table</b>
     <p class="ev-small" id="tableNote"></p>
+    <fieldset class="ev-pay-mode">
+      <legend class="ev-label">How will the table be paid?</legend>
+      <label class="ev-mode-opt"><input type="radio" name="tablePayMode" value="full" checked> <span><b>Full payment</b> · you pay the whole table now</span></label>
+      <label class="ev-mode-opt ev-mode-soon"><input type="radio" name="tablePayMode" value="split" disabled> <span><b>Split payment</b> · <em>Coming soon</em></span></label>
+    </fieldset>
     <div class="ev-table-list" id="tableNames"></div>
-    <button type="submit" class="ev-pay" id="tableSubmit">Reserve table</button>
+    <button type="submit" class="ev-pay" id="tableSubmit">Reserve and pay for table</button>
   </form>
 
   <section class="ev-card ev-vote" id="voteBar" hidden>

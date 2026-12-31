@@ -58,3 +58,11 @@ button { font: inherit; }
 .ev-cal-menu a, .ev-cal-menu button { padding: 12px 14px; color: var(--text); background: transparent; border: 0; text-align: left; cursor: pointer; text-decoration: none; font-size: 13px; }
 .ev-cal-menu a + *, .ev-cal-menu button + * { border-top: 1px solid var(--line); }
 :focus-visible { outline: 3px solid var(--accent-btn); outline-offset: 2px; }
+
+/* Table payment choice: Full payment is live, Split payment is shown as coming soon. */
+.ev-pay-mode { border: 0; padding: 0; margin: 10px 0; display: grid; gap: 8px; min-width: 0; }
+.ev-pay-mode legend { padding: 0; margin-bottom: 6px; }
+.ev-mode-opt { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.ev-mode-opt input { margin-top: 3px; }
+.ev-mode-soon { opacity: 0.6; }
+.ev-mode-soon em { font-style: normal; font-weight: 700; }

@@ -243,42 +243,70 @@ function showTableBox(r) {
   const share = Math.floor(r.price / seats);
   const leaderShare = r.price - share * (seats - 1);
   $('tableHead').textContent = `Book ${r.tier.name}`;
-  $('tableNote').innerHTML = `You are person 1 and pay your share too. Each person pays <strong>${esc(money(share))}</strong>${leaderShare === share ? '' : `. You cover <strong>${esc(money(leaderShare))}</strong>, which includes the remainder`}. Seats are held for 24 hours until each person pays.`;
+  $('tableNote').innerHTML = `You pay for the whole table now: <strong>${esc(money(r.price))}</strong>. Each named person gets their own pass, and the seats are held for 24 hours while you pay.`;
   $('tableNames').innerHTML = Array.from({ length: seats - 1 }, (_v, i) => `
     <label class="table-name-row"><span>Person ${i + 2}</span>
       <input type="text" name="member" required autocomplete="off" placeholder="Tag Line email or nickname"></label>`).join('');
   $('tableBox').dataset.tier = r.tier.name;
+  $('tableBox').dataset.tableId = '';
+  $('tableSubmit').disabled = false;
+  $('tableSubmit').textContent = 'Reserve and pay for table';
   $('tableBox').hidden = false;
   $('tableBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+// Reserves the table, then starts one payment for the whole table. If the payment cannot start,
+// the table stays reserved for 24 hours and the same button tries the payment again.
 async function submitTable(evt) {
   evt.preventDefault();
   if (state.busy) return;
   const { data: sessionData } = await supabaseClient.auth.getSession();
-  const user = sessionData?.session?.user;
+  const session = sessionData?.session;
+  const user = session?.user;
   if (!user) { window.location.href = 'login.html'; return; }
   const myEmail = String(user.email || '').trim();
   if (!myEmail) { toast('TABLE ERROR', 'Your account has no email address.', '⚠️'); return; }
-  const names = Array.from(evt.target.querySelectorAll('input[name="member"]')).map(i => i.value.trim()).filter(Boolean);
   const btn = $('tableSubmit');
+  const box = $('tableBox');
   state.busy = true;
   btn.disabled = true;
-  btn.textContent = 'Reserving table…';
-  const { data, error } = await supabaseClient.rpc('create_ticket_table', {
-    p_event: state.event.id,
-    p_tier: $('tableBox').dataset.tier,
-    p_identifiers: [myEmail, ...names],
-  });
-  if (error) {
+
+  let tableId = box.dataset.tableId || '';
+  if (!tableId) {
+    const names = Array.from(evt.target.querySelectorAll('input[name="member"]')).map(i => i.value.trim()).filter(Boolean);
+    btn.textContent = 'Reserving table…';
+    const { data, error } = await supabaseClient.rpc('create_ticket_table', {
+      p_event: state.event.id,
+      p_tier: box.dataset.tier,
+      p_identifiers: [myEmail, ...names],
+    });
+    if (error || !data?.table_id) {
+      state.busy = false;
+      btn.disabled = false;
+      btn.textContent = 'Reserve and pay for table';
+      toast('TABLE ERROR', error?.message || 'Could not reserve this table.', '⚠️');
+      return;
+    }
+    tableId = String(data.table_id);
+    box.dataset.tableId = tableId;
+  }
+
+  btn.textContent = 'Opening payment…';
+  try {
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/paystack-initialize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ event_id: state.event.id, tier_name: box.dataset.tier, table_id: tableId, table_full: true }),
+    });
+    const payData = await resp.json().catch(() => ({}));
+    if (!resp.ok || !payData.authorization_url) throw new Error(payData.error || 'Could not start payment.');
+    window.location.href = payData.authorization_url;
+  } catch (err) {
     state.busy = false;
     btn.disabled = false;
-    btn.textContent = 'Reserve table';
-    toast('TABLE ERROR', error.message || 'Could not reserve this table.', '⚠️');
-    return;
+    btn.textContent = 'Try payment again';
+    toast('PAYMENT ERROR', `${err.message || 'Could not start payment.'} The table is held for 24 hours.`, '⚠️');
   }
-  toast('TABLE RESERVED', `Seats are held for 24 hours. Each person pays their share ₦${Number(data?.share_naira ?? 0).toLocaleString('en-NG')} from their tickets page.`, '✅');
-  setTimeout(() => { window.location.href = 'ticket.html'; }, 1800);
 }
 
 // Calendar: same rules as the Discover popup. Dates only means all day; a time means three hours.

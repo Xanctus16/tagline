@@ -53,6 +53,9 @@ Deno.serve(async (req) => {
   // Table tiers are paid by each named member for their own share, through a table link.
   // Ordinary tiers are paid in full, one pass per purchase.
   const tableId = body?.table_id ? String(body.table_id).trim() : "";
+  // Full payment: the person who reserved the table pays the whole table in one payment.
+  // Each named person still gets their own pass. Split payment is not open yet.
+  const tableFull = body?.table_full === true;
   let naira = Math.round(Number(tier.price) || 0);
   let tableSeat: { table_id: string; seat_no: number } | null = null;
   if (tier.table_size && !tableId) {
@@ -61,10 +64,13 @@ Deno.serve(async (req) => {
   if (!tier.table_size && tableId) {
     return json({ error: "This ticket type is not a table." }, 400);
   }
+  if (tableFull && !tableId) {
+    return json({ error: "Choose a table to pay for." }, 400);
+  }
   if (tableId) {
     const { data: table } = await admin
       .from("ticket_tables")
-      .select("id, event_id, tier_name, status, expires_at")
+      .select("id, event_id, tier_name, status, expires_at, leader_id, total_kobo")
       .eq("id", tableId)
       .maybeSingle();
     if (
@@ -73,15 +79,31 @@ Deno.serve(async (req) => {
     ) {
       return json({ error: "This table booking is no longer available." }, 409);
     }
-    const { data: seat } = await admin
-      .from("ticket_table_members")
-      .select("seat_no, share_kobo, paid_at")
-      .eq("table_id", tableId)
-      .eq("profile_id", user.id)
-      .maybeSingle();
-    if (!seat || seat.paid_at) return json({ error: "Your seat at this table is not available to pay." }, 409);
-    naira = Math.round(Number(seat.share_kobo) / 100);
-    tableSeat = { table_id: tableId, seat_no: seat.seat_no };
+    if (tableFull) {
+      if (table.leader_id !== user.id) {
+        return json({ error: "Only the person who reserved this table can pay for the whole table." }, 403);
+      }
+      const { count: paidCount, error: paidErr } = await admin
+        .from("ticket_table_members")
+        .select("seat_no", { count: "exact", head: true })
+        .eq("table_id", tableId)
+        .not("paid_at", "is", null);
+      if (paidErr) return json({ error: "Could not check the table. Try again." }, 500);
+      if ((paidCount ?? 0) > 0) {
+        return json({ error: "Someone at this table has already paid. The table can no longer be paid in full." }, 409);
+      }
+      naira = Math.round(Number(table.total_kobo) / 100);
+    } else {
+      const { data: seat } = await admin
+        .from("ticket_table_members")
+        .select("seat_no, share_kobo, paid_at")
+        .eq("table_id", tableId)
+        .eq("profile_id", user.id)
+        .maybeSingle();
+      if (!seat || seat.paid_at) return json({ error: "Your seat at this table is not available to pay." }, 409);
+      naira = Math.round(Number(seat.share_kobo) / 100);
+      tableSeat = { table_id: tableId, seat_no: seat.seat_no };
+    }
   }
   // Early bird: the lower price applies while its date and pass count allow it.
   let earlyBird: { price: number; max_passes: number | null } | null = null;
@@ -114,7 +136,7 @@ Deno.serve(async (req) => {
   let promoId: string | null = null;
   let discountKobo = 0;
   if (promoRaw) {
-    if (tableSeat) return json({ error: "Promo codes do not apply to table seats yet." }, 400);
+    if (tableSeat || tableFull) return json({ error: "Promo codes do not apply to table seats yet." }, 400);
     if (earlyBird) return json({ error: "Promo codes can't be combined with the early bird price." }, 400);
     const { data: check, error: checkErr } = await admin.rpc("check_promo_code", {
       p_event_id: eventId, p_code: promoRaw, p_price_naira: naira,
@@ -146,7 +168,8 @@ Deno.serve(async (req) => {
 
   // Ticket limits: sold tickets plus payments still in progress must stay under the tier's limit.
   const limit = tier.limit == null ? null : Number(tier.limit);
-  if (limit !== null && Number.isFinite(limit)) {
+  // A full table payment uses seats already reserved when the table was booked, so the limit is not counted again.
+  if (!tableFull && limit !== null && Number.isFinite(limit)) {
     const { count: soldCount } = await admin
       .from("tickets")
       .select("id", { count: "exact", head: true })
