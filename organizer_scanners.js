@@ -1,5 +1,6 @@
-/* Organizer: invite scanners to an event, approve those who accepted, remove access.
-   Uses the invite / approve / revoke / list functions. Approved scanners get the scan page. */
+/* Organizer: add volunteers to an event (username or email, plus the organizer password as the
+   verification PIN, checked on the server by add-volunteer), and remove their access. Approved
+   volunteers get the scan page for the events they are approved for. */
 (function () {
   const $ = (id) => document.getElementById(id);
   const STATUS = {
@@ -48,7 +49,7 @@
     list.innerHTML = data.map(r => {
       const canApprove = r.status === 'accepted';
       const canRemove = r.status !== 'revoked';
-      const who = r.nickname ? `${esc(r.email)} · “${esc(r.nickname)}”` : esc(r.email);
+      const who = r.nickname ? `${esc(r.nickname)} · ${esc(r.email)}` : esc(r.email);
       return `<div class="scanner-row-item">
         <div class="scanner-who"><b>${who}</b><span>${esc(STATUS[r.status] || r.status)}</span></div>
         <div class="scanner-actions">
@@ -73,13 +74,30 @@
     $('scannerEvent').addEventListener('change', () => { say(''); loadList(); });
     $('scannerInviteForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = $('scannerEmail').value.trim();
+      const who = $('scannerEmail').value.trim().replace(/^@/, '');
+      const pin = $('scannerPin').value;
       if (!eventId) { say('Choose an event first.', true); return; }
-      const { error } = await supabaseClient.rpc('invite_event_scanner', { p_event_id: eventId, p_email: email });
-      if (error) { say(error.message, true); return; }
-      $('scannerEmail').value = '';
-      say('Invite sent to ' + email + '. They sign in with that email, then you approve them.');
-      loadList();
+      const submit = e.submitter || $('scannerInviteForm').querySelector('button[type="submit"]');
+      if (submit) submit.disabled = true;
+      try {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const token = sessionData?.session?.access_token || '';
+        const resp = await fetch(`${SUPABASE_URL}/functions/v1/add-volunteer`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ event_id: eventId, volunteer: who, organizer_password: pin }),
+        });
+        const result = await resp.json().catch(() => ({}));
+        if (!resp.ok || !result.ok) { say(result.error || 'Could not approve this volunteer. Try again.', true); return; }
+        $('scannerEmail').value = '';
+        $('scannerPin').value = '';
+        say(`${who} is approved. They can scan this event's tickets from their scan page.`);
+        loadList();
+      } catch (_err) {
+        say('Could not reach the server. Check your connection and try again.', true);
+      } finally {
+        if (submit) submit.disabled = false;
+      }
     });
   }
 
