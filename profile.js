@@ -133,6 +133,10 @@ function renderProfile(app, profile, groups) {
           <span class="pf-menu-label">Saved Event Passes</span>
           <span class="pf-menu-chev" aria-hidden="true">›</span>
         </a>
+        <a class="pf-menu-row" href="followed.html">
+          <span class="pf-menu-label">Followed organizers</span>
+          <span class="pf-menu-chev" aria-hidden="true">›</span>
+        </a>
         <button type="button" class="pf-menu-row" disabled>
           <span class="pf-menu-label">My Campus Hub Settings<span class="pf-menu-sub">Coming soon</span></span>
           <span class="pf-menu-chev" aria-hidden="true">›</span>
