@@ -379,7 +379,13 @@ function renderEvent() {
 }
 
 async function init() {
-  $('backBtn').addEventListener('click', () => { if (history.length > 1) history.back(); else window.location.href = 'index.html'; });
+  // Back returns to the page the person came from when it is on this site; otherwise it goes to Discover.
+  // Going back out of the site would land on another app or a blank page.
+  $('backBtn').addEventListener('click', () => {
+    let sameSite = false;
+    try { sameSite = !!document.referrer && new URL(document.referrer).origin === window.location.origin; } catch (_e) { sameSite = false; }
+    if (sameSite && history.length > 1) history.back(); else window.location.href = 'index.html';
+  });
 
   // Notifications: this session's pop-ups (tagline-toast.js), newest first. Tapping one marks it read.
   function renderBell() {
