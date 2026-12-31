@@ -206,5 +206,21 @@ Deno.serve(async (req) => {
     console.error("ticket email call failed", err);
   }
 
+  // Tell the buyer in the bell. A failure here must not fail the payment.
+  try {
+    const { data: evName } = await admin.from("events").select("name").eq("id", pay.event_id).maybeSingle();
+    const tierLabel = pay.tier_name || "Pass";
+    const { error: nErr } = await admin.from("notifications").insert({
+      profile_id: pay.user_id,
+      kind: "ticket_bought",
+      title: "Ticket bought",
+      body: `${(evName?.name || "Your event").slice(0, 120)} · ${tierLabel}`.slice(0, 300),
+      link: "ticket.html",
+    });
+    if (nErr) console.error("ticket notification failed", JSON.stringify({ reference, error: nErr.message }));
+  } catch (err) {
+    console.error("ticket notification failed", err);
+  }
+
   return new Response("OK", { status: 200 });
 });
