@@ -203,15 +203,17 @@
           </section>
 
           <section class="stat-card scanner-card" id="scannerCard" data-organizer-tool hidden>
-            <h3>Scan access</h3>
-            <p class="scanner-sub">Invite people to scan tickets for one of your events. They sign in with the same email, then you approve them. Approved scanners see the same scan page you do.</p>
+            <h3>Volunteers</h3>
+            <p class="scanner-sub">Add a volunteer to scan tickets for one of your events. Type their Tag Line username or email, then your password to approve them. Approved volunteers see the scan page for the events they are approved for.</p>
             <label class="scanner-label" for="scannerEvent">Event</label>
             <select id="scannerEvent"></select>
             <form id="scannerInviteForm" class="scanner-invite">
-              <label class="scanner-label" for="scannerEmail">Email to invite</label>
+              <label class="scanner-label" for="scannerEmail">Volunteer username or email</label>
+              <input id="scannerEmail" type="text" placeholder="@username or name@example.com" autocomplete="off" required>
+              <label class="scanner-label" for="scannerPin">Your verification PIN (your password)</label>
               <div class="scanner-row">
-                <input id="scannerEmail" type="email" placeholder="name@example.com" autocomplete="off" required>
-                <button type="submit" class="payout-btn">Send invite</button>
+                <input id="scannerPin" type="password" autocomplete="current-password" required>
+                <button type="submit" class="payout-btn">Approve volunteer</button>
               </div>
             </form>
             <p id="scannerMsg" class="scanner-msg" role="status" aria-live="polite"></p>
