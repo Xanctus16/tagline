@@ -110,6 +110,47 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Volunteers who check people in: about 3 hours before the event, tell each one in the bell to open the scan
+  // page. Opening it saves the passes for offline check-in. Each volunteer is told once per event.
+  let scannerNotes = 0;
+  const { data: soonEvents } = await admin
+    .from("events")
+    .select("id, name, title, starts_at")
+    .eq("status", "approved")
+    .gte("starts_at", new Date(now + 2.5 * 3600e3).toISOString())
+    .lte("starts_at", new Date(now + 3.5 * 3600e3).toISOString());
+  for (const ev of soonEvents ?? []) {
+    const { data: scanners } = await admin
+      .from("event_scanners")
+      .select("profile_id")
+      .eq("event_id", ev.id)
+      .eq("status", "approved")
+      .not("profile_id", "is", null);
+    const eventName = String(ev.name || ev.title || "Tag Line event");
+    for (const sc of scanners ?? []) {
+      if (scannerNotes >= MAX_PER_RUN) break;
+      // The scan page saves every event this volunteer checks in on load, so the link needs no event id.
+      const link = "verify.html";
+      const { data: already } = await admin
+        .from("notifications")
+        .select("id")
+        .eq("profile_id", sc.profile_id)
+        .eq("kind", "scanner_offline_reminder")
+        .eq("title", `${eventName} starts in about 3 hours`)
+        .limit(1);
+      if (already && already.length > 0) continue;
+      const { error: scErr } = await admin.from("notifications").insert({
+        profile_id: sc.profile_id,
+        kind: "scanner_offline_reminder",
+        title: `${eventName} starts in about 3 hours`,
+        body: "Open the scan page now to save the passes for offline check-in.",
+        link,
+      });
+      if (scErr) console.error("scanner reminder note failed", scErr.message);
+      else scannerNotes++;
+    }
+  }
+
   // Waitlist step: email people whose waitlisted tier was released (the bell note is written when it is released).
   // Runs on the same hourly schedule. Each waitlist row is emailed once.
   let waitlistSent = 0;
