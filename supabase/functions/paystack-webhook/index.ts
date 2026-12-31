@@ -99,8 +99,10 @@ async function handleVotePayment(data: any, reference: string): Promise<Response
   return new Response("OK", { status: 200 });
 }
 
-// The table leader paid for every seat at once. Each unpaid seat gets its own pass, with an id
-// derived from the reference and the seat, so a retried webhook cannot create a second pass.
+// The buyer paid for every seat at once. All seat passes are issued to the buyer's account, each with
+// an id derived from the reference and the seat, so a retried webhook cannot create a second pass.
+// Named people do not get passes here. The buyer splits passes to friends afterwards (with a password
+// check and each friend's acceptance), so nobody is issued a pass they did not accept.
 async function handleTableFullPayment(pay: any, reference: string): Promise<Response> {
   const { data: table } = await admin
     .from("ticket_tables")
@@ -120,6 +122,9 @@ async function handleTableFullPayment(pay: any, reference: string): Promise<Resp
     .order("seat_no");
   if (mErr || !members) return new Response("Table error", { status: 500 });
 
+  const { data: buyer } = await admin.from("profiles").select("name, nickname").eq("id", pay.user_id).maybeSingle();
+  const buyerName = String(buyer?.name || buyer?.nickname || "Attendee").trim().slice(0, 120) || "Attendee";
+
   const refSlice = reference.slice(3, 19).toUpperCase();
   const issued: string[] = [];
   for (const m of members.filter((x: any) => !x.paid_at)) {
@@ -127,14 +132,15 @@ async function handleTableFullPayment(pay: any, reference: string): Promise<Resp
     const { error: tErr } = await admin.from("tickets").insert({
       id: ticketId,
       event_id: pay.event_id,
-      user_id: m.profile_id,
-      user_name: String(m.display_name || "Attendee").slice(0, 120),
+      user_id: pay.user_id,
+      user_name: buyerName,
       tier_name: pay.tier_name,
       price: m.share_kobo / 100,
       status: "valid",
       table_id: pay.table_id,
       seat_no: m.seat_no,
       table_seats: table.seats,
+      pass_label: "buyer",
     });
     if (tErr && tErr.code !== "23505") {
       console.error("table full payment: ticket insert failed", JSON.stringify({ reference, seat: m.seat_no, error: tErr.message }));
@@ -167,19 +173,17 @@ async function handleTableFullPayment(pay: any, reference: string): Promise<Resp
       console.error("ticket email call failed", err);
     }
   }
-  for (const m of members) {
-    try {
-      const { error: nErr } = await admin.from("notifications").insert({
-        profile_id: m.profile_id,
-        kind: "ticket_bought",
-        title: "Ticket bought",
-        body: `${(evName?.name || "Your event").slice(0, 120)} · ${pay.tier_name || "Pass"}`.slice(0, 300),
-        link: "ticket.html",
-      });
-      if (nErr) console.error("ticket notification failed", JSON.stringify({ reference, error: nErr.message }));
-    } catch (err) {
-      console.error("ticket notification failed", err);
-    }
+  try {
+    const { error: nErr } = await admin.from("notifications").insert({
+      profile_id: pay.user_id,
+      kind: "ticket_bought",
+      title: "Table passes bought",
+      body: `${(evName?.name || "Your event").slice(0, 120)} · ${pay.tier_name || "Pass"} · ${issued.length} passes`.slice(0, 300),
+      link: "ticket.html",
+    });
+    if (nErr) console.error("ticket notification failed", JSON.stringify({ reference, error: nErr.message }));
+  } catch (err) {
+    console.error("ticket notification failed", err);
   }
   return new Response("OK", { status: 200 });
 }
