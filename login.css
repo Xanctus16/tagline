@@ -563,3 +563,6 @@ button:hover,
   .auth-split .curtain, .auth-split .cover { transition: none; }
   .auth-split .pane { animation: none !important; }
 }
+
+/* Back to sign in: same orange box as every other back button. */
+.auth-split .text-btn.tl-back, .auth-split .text-btn.tl-back:hover { background: #FF7B36; color: #FFFFFF; height: 40px; padding: 0 16px; border-radius: 999px; font: 700 14px/1 'DM Sans', system-ui, sans-serif; text-decoration: none; }

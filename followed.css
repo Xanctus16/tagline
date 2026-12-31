@@ -1,0 +1,11 @@
+/* Followed organizers page. Colours come from the theme variables. */
+.fp-main { padding: 8px 0 32px; }
+.fp-title { font-family: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif; font-weight: 800; font-size: 22px; color: var(--text); text-decoration: none; }
+.fp-list { display: flex; flex-direction: column; gap: 10px; }
+.fp-row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--panel2, #1c2440); border: 1px solid var(--line, #2b3454); }
+.fp-avatar { width: 48px; height: 48px; border-radius: 12px; background: #FF7B36; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font: 700 17px 'DM Sans', system-ui, sans-serif; flex: none; }
+.fp-name { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; color: var(--text); overflow-wrap: anywhere; }
+.fp-btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border-radius: 999px; background: #FF7B36; color: #FFFFFF; font: 700 14px 'DM Sans', system-ui, sans-serif; text-decoration: none; border: 0; flex: none; }
+.fp-empty { padding: 24px 16px; text-align: center; }
+.fp-empty-title { font-weight: 700; font-size: 17px; margin: 0 0 6px; color: var(--text); }
+.fp-empty-body { color: var(--muted, #a8a29e); font-size: 14px; margin: 0 0 14px; }

@@ -6,10 +6,11 @@
 <title>Payouts · Tag Line</title>
 <link rel="stylesheet" href="./payouts.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="./tagline-shell.css">
 </head>
-<body>
+<body data-tl-no-bottom>
 <main class="po-page">
-  <div class="po-top"><a class="po-back" href="organizer_dashboard.html">Back to dashboard</a></div>
+  <div class="po-top"><a class="tl-back" href="organizer_dashboard.html">Back</a></div>
   <h1 class="po-title">Payouts</h1>
 
   <p id="poSignedOut" class="po-msg" hidden>Sign in to see your payouts.</p>
@@ -51,5 +52,6 @@
   </section>
 </main>
 <script src="./payouts.js"></script>
+  <script src="./tagline-shell.js"></script>
 </body>
 </html>
