@@ -331,7 +331,7 @@ function renderOrganizers() {
     return `
       <article class="card ticket-pass" onclick="openOrganizerModal('${safeKey}')">
         <div class="tp-head">
-          <svg class="tp-logo" viewBox="0 0 280 90" width="110" height="36" role="img" aria-label="Tag Line"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><image href="icons/tagline-wordmark.png" x="98" y="16" width="170" height="59" preserveAspectRatio="xMinYMid meet"/></svg>
+          <svg class="tp-logo" viewBox="0 0 280 90" width="110" height="36" role="img" aria-label="Tag Line"><rect x="18" y="15" width="60" height="60" rx="14" fill="none" stroke="#ff7b36" stroke-width="5"/><path d="M32 34 H58 M45 34 V58" stroke="#f4f6ff" stroke-width="5" stroke-linecap="round"/><path d="M56 44 V58 H66" fill="none" stroke="#ff7b36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><image href="icons/tagline-wordmark.webp" x="98" y="16" width="170" height="59" preserveAspectRatio="xMinYMid meet"/></svg>
           <span class="tp-pill">${org.verified ? 'VERIFIED' : 'UNVERIFIED'}</span>
         </div>
         <div class="tp-center">

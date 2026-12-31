@@ -167,7 +167,7 @@ function awardCard(a) {
     const { data: img } = supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(c.photo_path);
     return `
         <div class="ct-crow">
-          <img src="${esc(img.publicUrl)}" alt="${esc(c.name)}">
+          <img src="${esc(img.publicUrl)}" alt="${esc(c.name)}" width="48" height="48" loading="lazy" decoding="async">
           <div class="ct-cn">${esc(c.name)}</div>
           <div class="ct-ctot"><strong>${c.totals.votes}</strong> votes · ${naira(c.totals.income)}</div>
         </div>`;
@@ -217,7 +217,7 @@ function renderStaged() {
   }
   box.innerHTML = staged.map((c, i) => `
     <div class="ct-row">
-      <img src="${esc(c.previewUrl)}" alt="${esc(c.name)}">
+      <img src="${esc(c.previewUrl)}" alt="${esc(c.name)}" width="48" height="48" loading="lazy" decoding="async">
       <div class="ct-nm">${esc(c.name)}</div>
       <button type="button" data-remove="${i}">Remove</button>
     </div>`).join('');
