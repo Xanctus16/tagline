@@ -1665,6 +1665,7 @@ window.closeModal = closeModal;
   const params = new URLSearchParams(window.location.search);
   const sharedEventId = params.get('event');
   if (sharedEventId && params.get('tickets') === '1') showTierSelection(sharedEventId);
-  else if (sharedEventId) eventDetails(sharedEventId);
+  // replace(), not a new entry: Back from the event page must not return to this ?event= link, which would redirect again.
+  else if (sharedEventId) window.location.replace(eventPageHref(sharedEventId));
 })();
 
