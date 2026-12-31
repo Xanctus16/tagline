@@ -111,10 +111,8 @@ function savedOfflineEventIds() {
 
 async function saveOfflineList(eventId, meta = {}) {
   const fetchedAt = new Date().toISOString();
-  const { data, error } = await supabaseClient
-    .from('tickets')
-    .select('id, status, tier_name, user_name, price, updated_at')
-    .eq('event_id', eventId);
+  // Through a function, so approved volunteers can download passes too (their tickets are not readable directly).
+  const { data, error } = await supabaseClient.rpc('scan_offline_passes', { p_event_id: eventId });
   if (error) throw error;
 
   const existing = readOffline(eventId);
