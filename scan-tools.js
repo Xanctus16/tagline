@@ -1,4 +1,4 @@
-/* Scan page: pick an event, then check people in with the camera, the code box or Find a ticket.
+/* Scan page: the event is chosen automatically (today's, else the next one), then people are checked in with the camera or the code box.
    Organizers and approved scanners see the same screen. Everything goes through the
    scan_* database functions, which check permission on the server. */
 (function () {
@@ -10,7 +10,7 @@
   }
 
   function showOnly(id) {
-    ['scanPicker', 'scanView'].forEach(s => { const el = $(s); if (el) el.hidden = s !== id; });
+    ['scanEmpty', 'scanView'].forEach(s => { const el = $(s); if (el) el.hidden = s !== id; });
   }
 
   function timeLabel(iso) {
@@ -28,32 +28,26 @@
     return true;
   }
 
-  async function loadPicker() {
-    showOnly('scanPicker');
+  // Opens the event to scan: today's, else the next upcoming one. Runs again every few minutes.
+  async function loadEvents() {
+    if (!navigator.onLine) return;   // keep the event already open; offline scans use the saved list
     if (!(await requireSignIn())) return;
-    const list = $('scanEventList');
-    const empty = $('scanPickerEmpty');
-    list.innerHTML = '<p class="scan-sub">Loading your events…</p>';
     await supabaseClient.rpc('claim_scanner_invites');
     const { data, error } = await supabaseClient.rpc('my_scan_events');
     if (error) {
-      list.innerHTML = `<p class="scan-sub">Could not load events: ${esc(error.message)}</p>`;
+      showOnly('scanEmpty');
+      $('scanEmpty').querySelector('.scan-sub').textContent = `Could not load events: ${error.message}`;
       return;
     }
-    if (!data || !data.length) {
-      list.innerHTML = '';
-      empty.hidden = false;
+    const ev = window.chooseScanEvent ? window.chooseScanEvent(data || []) : null;
+    if (!ev) {
+      state.active = null;
+      clearInterval(state.timer);
+      showOnly('scanEmpty');
       return;
     }
-    empty.hidden = true;
-    list.innerHTML = data.map(ev => `
-      <button type="button" class="scan-event-card" data-event-id="${esc(ev.id)}" data-event-name="${esc(ev.name || 'Event')}">
-        <span class="scan-event-title">${esc(ev.name || 'Event')}</span>
-        <span class="scan-event-meta">${esc(ev.date || '')} · ${ev.role === 'organizer' ? 'Organizer' : 'Scanner'}</span>
-      </button>`).join('');
-    list.querySelectorAll('.scan-event-card').forEach(btn => {
-      btn.addEventListener('click', () => openEvent(btn.dataset.eventId, btn.dataset.eventName));
-    });
+    if (state.active && state.active.id === ev.id) return;
+    await openEvent(ev.id, ev.name || 'Event');
   }
 
   function renderGraph(timeline, total) {
@@ -103,6 +97,9 @@
     $('scanEventName').textContent = name;
     showOnly('scanView');
     $('verifyResult').style.display = 'none';
+    // Offline scans use the same event as this page, so remember it on the device.
+    if (typeof writeChosenOffline === 'function') writeChosenOffline(id);
+    if (typeof renderOfflineCard === 'function') renderOfflineCard();
     await refreshStats();
     clearInterval(state.timer);
     state.timer = setInterval(refreshStats, 20 * 1000);
@@ -131,15 +128,11 @@
     if (data === 'ok') refreshStats();
   }
 
-  function wire() {
-    $('scanChangeEvent').addEventListener('click', () => { clearInterval(state.timer); state.active = null; loadPicker(); });
-  }
-
   window.TLScan = {
     get active() { return state.active; },
     checkInCode,
   };
 
-  wire();
-  loadPicker();
+  loadEvents();
+  setInterval(() => { if (navigator.onLine) loadEvents(); }, 5 * 60 * 1000);
 })();

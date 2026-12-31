@@ -33,18 +33,16 @@
         </div>
       </header>
 
-      <section id="scanPicker" class="scan-box" hidden>
+      <section id="scanEmpty" class="scan-box" hidden>
         <h1>🔍 Scan tickets</h1>
-        <p class="scan-sub">Pick the event you're checking people into.</p>
-        <div id="scanEventList" class="scan-events"></div>
-        <p id="scanPickerEmpty" class="scan-sub" hidden>No events to scan yet. Ask an organizer to approve you as a scanner.</p>
+        <p class="scan-sub">No upcoming events to scan. Ask an organizer to approve you as a scanner.</p>
       </section>
 
       <section id="scanView" class="scan-box" hidden>
         <div class="scan-event-bar">
           <b id="scanEventName"></b>
-          <button type="button" class="secondary" id="scanChangeEvent">Change event</button>
         </div>
+        <p id="scanOfflineStatus" class="offline-status" role="status" aria-live="polite"></p>
 
         <div class="scan-stats">
           <div class="scan-totals">
@@ -76,17 +74,7 @@
 
       </section>
 
-      <div data-organizer-tool>
-        <section class="offline-card" aria-labelledby="offlineTitle">
-          <h2 id="offlineTitle">📴 Offline check-in</h2>
-          <p class="offline-sub">Passes for your events are kept on this device while you have signal. Scans made with no signal are checked against them and sent when you are back online.</p>
-          <label for="offlineEvent" class="offline-ev-label">Event</label>
-          <select id="offlineEvent" class="offline-select" aria-describedby="offlineStatus"></select>
-          <p id="offlineStatus" class="offline-status" role="status" aria-live="polite"></p>
-          <button type="button" id="offlineSync" class="secondary" hidden>Sync scans now</button>
-          <div id="offlineConflicts" class="offline-conflicts"></div>
-        </section>
-      </div>
+      <div id="offlineConflicts" class="offline-conflicts"></div>
 
       <div class="footer">TagLine • Seamless Access</div>
     </div>

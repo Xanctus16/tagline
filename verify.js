@@ -289,19 +289,28 @@ function writeChosenOffline(eventId) {
   try { localStorage.setItem(OFFLINE_CHOICE_KEY, eventId); } catch (_e) { /* storage unavailable */ }
 }
 
+// The event a scanner checks people into: today's, else the next upcoming one. Past events are
+// never chosen. Takes [{ id, name, date }] and returns one of them, or null.
+function chooseScanEvent(events) {
+  const live = (events || []).filter(ev => ev && ev.id && !isEventPast(ev.date));
+  const today = live.find(ev => isEventToday(ev.date));
+  if (today) return today;
+  live.sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')));
+  return live[0] || null;
+}
+
+// The event offline scans go to. It is the event open on the scan page, or the one remembered
+// on this device, or chosen the same way as the scan page. Past events are not used.
 function pickOfflineEvent() {
-  // Past events are hidden from the scan page. Their unsynced scans still sync in the background.
-  const saved = savedOfflineEventIds().filter(id => {
-    const d = readOffline(id);
-    return d && !isEventPast(d.date);
-  });
-  if (saved.length === 0) return { id: '', ambiguous: false, saved };
-  const chosen = readChosenOffline();
-  if (chosen && saved.includes(chosen)) return { id: chosen, ambiguous: false, saved };
-  if (saved.length === 1) return { id: saved[0], ambiguous: false, saved };
-  const today = saved.filter(id => isEventToday(readOffline(id).date));
-  if (today.length === 1) return { id: today[0], ambiguous: false, saved };
-  return { id: '', ambiguous: true, saved };
+  const savedIds = savedOfflineEventIds();
+  const saved = savedIds
+    .map(id => ({ id, name: readOffline(id)?.title || 'Event', date: readOffline(id)?.date || '' }))
+    .filter(ev => readOffline(ev.id) && !isEventPast(ev.date));
+  const open = window.TLScan && window.TLScan.active ? window.TLScan.active.id : '';
+  const preferred = open || readChosenOffline();
+  if (preferred && saved.some(ev => ev.id === preferred)) return { id: preferred, saved: saved.map(ev => ev.id) };
+  const ev = chooseScanEvent(saved);
+  return { id: ev ? ev.id : '', saved: saved.map(s => s.id) };
 }
 
 // "Today", "2 Jan" style label for an event's date.
@@ -313,29 +322,26 @@ function eventDayLabel(dateStr) {
   return isEventToday(dateStr) ? 'Today' : dt.toLocaleDateString([], { day: 'numeric', month: 'short' });
 }
 
+// Shows on the scan page how many tickets are saved for the event being scanned.
 function renderOfflineCard() {
-  const statusEl = document.getElementById('offlineStatus');
-  const syncBtn = document.getElementById('offlineSync');
+  const statusEl = document.getElementById('scanOfflineStatus');
   const conflictEl = document.getElementById('offlineConflicts');
-  const selectEl = document.getElementById('offlineEvent');
-  if (!statusEl) return;
 
-  const offlineNow = !navigator.onLine;
   const picked = pickOfflineEvent();
   const saved = picked.saved.map(id => ({ id, d: readOffline(id) })).filter(x => x.d);
-  const pending = saved.reduce((n, x) => n + x.d.scans.length, 0);
   const shown = picked.id ? saved.find(x => x.id === picked.id) : null;
 
-  if (selectEl) {
-    const placeholder = saved.length ? '<option value="">Choose an event</option>' : '';
-    const options = saved.map(({ id, d }) =>
-      `<option value="${esc(id)}"${shown && shown.id === id ? ' selected' : ''}>${esc(d.title)} · ${esc(eventDayLabel(d.date))} · ${Object.keys(d.passes).length} passes</option>`
-    ).join('');
-    selectEl.innerHTML = saved.length ? placeholder + options : '<option value="">No upcoming events yet</option>';
-    selectEl.disabled = !saved.length;
+  if (statusEl) {
+    if (shown) {
+      const count = Object.keys(shown.d.passes).length;
+      const waiting = shown.d.scans.length;
+      statusEl.textContent = `Offline ready · ${count} tickets saved` + (waiting ? ` · ${waiting} waiting to sync` : '');
+    } else {
+      statusEl.textContent = navigator.onLine
+        ? 'Saving tickets for this event…'
+        : 'No saved tickets for this event yet. Connect once to save them.';
+    }
   }
-
-  if (syncBtn) syncBtn.hidden = !pending || offlineNow;
 
   if (conflictEl) {
     const withConflicts = saved.filter(x => (x.d.conflicts || []).length);
@@ -352,22 +358,16 @@ function renderOfflineCard() {
 // when signal returns, and every few minutes while the page is open.
 async function loadOfflineEvents() {
   if (!navigator.onLine) { renderOfflineCard(); return; }
-  let user = null;
-  try { user = JSON.parse(localStorage.getItem('cv_user') || 'null'); } catch (_e) { user = null; }
-  const uid = user?.id;
-  if (!uid) { renderOfflineCard(); return; }
 
-  const { data, error } = await supabaseClient
-    .from('events')
-    .select('id, title, name, date')
-    .or(`submitted_by.eq.${uid},organizer_id.eq.${uid}`);
+  // Every event this person can scan (their own, or one they are approved to scan).
+  const { data, error } = await supabaseClient.rpc('my_scan_events');
   if (error) { renderOfflineCard(); return; }
 
   const events = (data || []).filter(ev => !isEventPast(ev.date));
   const assigned = new Set(events.map(ev => ev.id));
   for (const ev of events) {
     try {
-      await saveOfflineList(ev.id, { title: ev.title || ev.name || 'Event', date: ev.date || '' });
+      await saveOfflineList(ev.id, { title: ev.name || 'Event', date: ev.date || '' });
     } catch (err) {
       console.warn('Could not save passes for offline use:', err);
     }
@@ -386,7 +386,7 @@ async function loadOfflineEvents() {
 
 async function syncAllOfflineScans() {
   if (!navigator.onLine) return;
-  const statusEl = document.getElementById('offlineStatus');
+  const statusEl = document.getElementById('scanOfflineStatus');
   for (const id of savedOfflineEventIds()) {
     const r = await syncOfflineScans(id);
     if (r.synced || r.conflicts) {
@@ -399,13 +399,8 @@ async function syncAllOfflineScans() {
 
 function handleOfflineScan(code, resultBox) {
   const picked = pickOfflineEvent();
-  if (picked.ambiguous) {
-    resultBox.innerHTML = `<h2 class="result-status warn">⚠️ CHOOSE AN EVENT</h2><p class="result-msg">Several events are saved on this device. Choose the event in "Offline check-in" first.</p>`;
-    renderOfflineCard();
-    return;
-  }
   if (!picked.id) {
-    resultBox.innerHTML = `<h2 class="result-status warn">⚠️ NO OFFLINE LIST</h2><p class="result-msg">Passes are saved automatically while online. Connect once to save this event's passes.</p>`;
+    resultBox.innerHTML = `<h2 class="result-status warn">⚠️ NO OFFLINE LIST</h2><p class="result-msg">Tickets are saved automatically while online. Connect once to save this event's tickets.</p>`;
     return;
   }
   const r = offlineCheckIn(picked.id, code);
@@ -414,20 +409,6 @@ function handleOfflineScan(code, resultBox) {
   renderOfflineCard();
 }
 
-const offlineSyncBtn = document.getElementById('offlineSync');
-if (offlineSyncBtn) {
-  offlineSyncBtn.addEventListener('click', async () => {
-    offlineSyncBtn.disabled = true;
-    await syncAllOfflineScans();
-    offlineSyncBtn.disabled = false;
-  });
-}
-
-document.getElementById('offlineEvent')?.addEventListener('change', (e) => {
-  if (!e.target.value) return;
-  writeChosenOffline(e.target.value);
-  renderOfflineCard();
-});
 document.getElementById('offlineConflicts')?.addEventListener('click', (e) => {
   const btn = e.target.closest('.offline-dismiss');
   if (!btn) return;
@@ -436,7 +417,9 @@ document.getElementById('offlineConflicts')?.addEventListener('click', (e) => {
   renderOfflineCard();
 });
 
+// Scans made with no signal are sent by themselves: when signal returns, and every minute while open.
 window.addEventListener('online', () => { syncAllOfflineScans(); loadOfflineEvents(); });
+setInterval(() => { if (navigator.onLine) syncAllOfflineScans(); }, 60 * 1000);
 setInterval(refreshOfflineEvents, 20 * 1000);
 setInterval(() => { if (navigator.onLine) loadOfflineEvents(); }, 10 * 60 * 1000);
 window.addEventListener('offline', renderOfflineCard);
@@ -449,7 +432,8 @@ if (verifyForm) {
     const code = codeInput.value.trim().toUpperCase();
     const resultBox = document.getElementById('verifyResult');
 
-    if (window.TLScan && window.TLScan.active) {
+    // Offline, the saved list is used even if an event is open on the scan page.
+    if (navigator.onLine && window.TLScan && window.TLScan.active) {
       if (code) await window.TLScan.checkInCode(code, resultBox);
       codeInput.value = '';
       return;
