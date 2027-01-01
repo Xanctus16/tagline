@@ -85,7 +85,7 @@
         const resp = await fetch(`${SUPABASE_URL}/functions/v1/add-volunteer`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ event_id: eventId, volunteer: who, organizer_password: pin }),
+          body: JSON.stringify({ event_id: eventId, volunteer: who, organizer_pin: pin }),
         });
         const result = await resp.json().catch(() => ({}));
         if (!resp.ok || !result.ok) { say(result.error || 'Could not approve this volunteer. Try again.', true); return; }
