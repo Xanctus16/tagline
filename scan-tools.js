@@ -3,7 +3,7 @@
    scan_* database functions, which check permission on the server. */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const state = { active: null, timer: null };
+  const state = { active: null, timer: null, events: [], picked: false };
 
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -39,9 +39,15 @@
       $('scanEmpty').querySelector('.scan-sub').textContent = `Could not load events: ${error.message}`;
       return;
     }
+    const list = (data || []).filter(e => e && e.id && !(typeof isEventPast === 'function' && isEventPast(e.date)));
+    state.events = list;
+    fillPicker();
+    // Keep the event the person chose, while it is still on their list.
+    if (state.picked && state.active && list.some(e => e.id === state.active.id)) return;
     const ev = window.chooseScanEvent ? window.chooseScanEvent(data || []) : null;
     if (!ev) {
       state.active = null;
+      state.picked = false;
       clearInterval(state.timer);
       showOnly('scanEmpty');
       return;
@@ -49,6 +55,34 @@
     if (state.active && state.active.id === ev.id) return;
     await openEvent(ev.id, ev.name || 'Event');
   }
+
+  // The event picker at the bottom of the scan page. Shown only when the person has more than one event.
+  function fillPicker() {
+    const wrap = $('scanPickWrap');
+    const sel = $('scanEventPick');
+    if (!wrap || !sel) return;
+    wrap.hidden = state.events.length < 2;
+    sel.textContent = '';
+    state.events.forEach(e => {
+      const opt = document.createElement('option');
+      opt.value = e.id;
+      opt.textContent = (e.name || 'Event') + (e.date ? ' · ' + e.date : '');
+      sel.appendChild(opt);
+    });
+    if (state.active) sel.value = state.active.id;
+  }
+
+  function wirePicker() {
+    const sel = $('scanEventPick');
+    if (!sel) return;
+    sel.addEventListener('change', async () => {
+      const ev = state.events.find(e => e.id === sel.value);
+      if (!ev) return;
+      state.picked = true;
+      await openEvent(ev.id, ev.name || 'Event');
+    });
+  }
+  wirePicker();
 
   function renderGraph(timeline, total) {
     const el = $('scanGraph');
