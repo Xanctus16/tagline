@@ -14,6 +14,8 @@ function friendlyError(error) {
   if (msg.includes('bank account')) return 'Add your bank account on the dashboard first.';
   if (msg.includes('above zero')) return 'Enter an amount above zero.';
   if (msg.includes('Sign in')) return 'Sign in to request a payout.';
+  if (msg.includes('negative')) return 'Your balance is negative, so withdrawals are paused for now.';
+  if (msg.includes('PIN')) return msg;
   return 'Something went wrong. Please try again.';
 }
 
@@ -27,8 +29,9 @@ function historyRow(r) {
   when.textContent = 'Requested ' + shortDate(r.created_at) + (r.paid_at ? ' · Paid ' + shortDate(r.paid_at) : '');
   left.append(amount, when);
   const pill = document.createElement('span');
-  pill.className = 'po-pill ' + (r.status === 'paid' ? 'paid' : 'pending');
-  pill.textContent = r.status === 'paid' ? 'Paid' : 'Pending';
+  const labels = { paid: 'Paid', processing: 'Processing', failed: 'Failed' };
+  pill.className = 'po-pill ' + (r.status === 'paid' ? 'paid' : r.status === 'failed' ? 'failed' : 'pending');
+  pill.textContent = labels[r.status] || 'Pending';
   li.append(left, pill);
   return li;
 }
@@ -73,7 +76,7 @@ async function loadAll() {
   $('poAvailable').textContent = naira(Math.max(0, available));
 
   const requests = requestsRes.data || [];
-  const requested = requests.filter(r => r.status === 'pending' || r.status === 'paid').reduce((s, r) => s + Number(r.amount), 0);
+  const requested = requests.filter(r => r.status === 'pending' || r.status === 'processing' || r.status === 'paid').reduce((s, r) => s + Number(r.amount), 0);
   $('poRequested').textContent = naira(requested);
 
   const bank = bankRes.data;
@@ -120,11 +123,31 @@ $('poForm').addEventListener('submit', async (e) => {
   const button = $('poRequest');
   button.disabled = true;
   status.textContent = 'Sending your request…';
-  const { error } = await supabaseClient.rpc('request_payout', { p_amount: amount });
+  const pin = $('poPin').value;
+  if (!/^\d{4}$/.test(pin)) { button.disabled = false; status.textContent = 'Enter your 4-digit PIN.'; return; }
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  let result = {};
+  try {
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/request-withdrawal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token || SUPABASE_ANON_KEY}` },
+      body: JSON.stringify({ amount, pin })
+    });
+    result = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(result.error || 'Something went wrong. Please try again.');
+  } catch (err) {
+    button.disabled = false;
+    status.textContent = err.message || 'Something went wrong. Please try again.';
+    $('poPin').value = '';
+    return;
+  }
   button.disabled = false;
-  if (error) { status.textContent = friendlyError(error); return; }
   $('poAmount').value = '';
-  status.textContent = 'Request sent. You will see it under Payout history.';
+  $('poPin').value = '';
+  status.textContent = result.status === 'paid'
+    ? 'Paid. The money is on its way to your bank.'
+    : 'Sent. It will show as Paid once your bank confirms the transfer.';
   loadAll();
 });
 

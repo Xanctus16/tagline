@@ -141,6 +141,15 @@
                 <small class="payout-hint" id="payoutHint" aria-live="polite">Enter your 10-digit account number</small>
               </div>
               <div class="payout-check" id="payoutCheck" hidden></div>
+              <div class="payout-field">
+                <label for="payoutPin">4-digit PIN</label>
+                <input id="payoutPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••" required>
+              </div>
+              <div class="payout-field">
+                <label for="payoutPinConfirm">Confirm PIN</label>
+                <input id="payoutPinConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••" required>
+                <small class="payout-hint">This PIN approves volunteer scanners and confirms every withdrawal. Keep it private.</small>
+              </div>
               <div class="payout-actions">
                 <button type="submit" id="payoutSubmit" class="payout-btn" disabled>Save Details</button>
               </div>

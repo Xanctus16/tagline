@@ -26,4 +26,5 @@ body { color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sa
 .po-pill { font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .po-pill.paid { color: #61d6a4; border-color: #61d6a4; }
 .po-pill.pending { color: var(--accent-btn); border-color: var(--accent-btn); }
+.po-pill.failed { color: #ff6b5b; border-color: #ff6b5b; }
 .po-mark { height: 36px; padding: 0 12px; border-radius: 12px; border: 0; background: var(--accent-btn); color: #fff; font-weight: 800; font-size: 12.5px; cursor: pointer; white-space: nowrap; }

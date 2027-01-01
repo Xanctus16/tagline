@@ -32,6 +32,20 @@ function namesMatch(accountName: string, references: string[]) {
   });
 }
 
+// The 4-digit PIN is stored as a salted PBKDF2 hash, never as plain text.
+const PBKDF2_ITER = 100000;
+const toHex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+const fromHex = (h: string) => Uint8Array.from(h.match(/.{2}/g) || [], (x) => parseInt(x, 16));
+async function deriveHex(pin: string, salt: Uint8Array, iter: number) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, key, 256);
+  return toHex(new Uint8Array(bits));
+}
+async function hashPin(pin: string) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${PBKDF2_ITER}$${toHex(salt)}$${await deriveHex(pin, salt, PBKDF2_ITER)}`;
+}
+
 const paystackHeaders = () => ({
   Authorization: `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")!}`,
   "Content-Type": "application/json",
@@ -53,6 +67,11 @@ Deno.serve(async (req) => {
   const accountNumber = String(body?.account_number || "").trim();
   if (!/^\d{3,10}$/.test(bankCode) || !bankName) return json({ error: "Choose a bank." }, 400);
   if (!/^\d{10}$/.test(accountNumber)) return json({ error: "Account number must be 10 digits." }, 400);
+  const pin = String(body?.pin || "");
+  const pinConfirm = String(body?.pin_confirm || "");
+  const checkOnly = body?.check_only === true;
+  if (!checkOnly && !/^\d{4}$/.test(pin)) return json({ error: "Your PIN must be 4 digits." }, 400);
+  if (!checkOnly && pin !== pinConfirm) return json({ error: "The PINs do not match." }, 400);
 
   const { data: profile } = await admin
     .from("profiles")
@@ -92,53 +111,17 @@ Deno.serve(async (req) => {
   }
 
   // Check only: the name has been confirmed above, so return it without saving anything.
-  if (body?.check_only === true) return json({ ok: true, check_only: true, account_name: accountName });
+  if (checkOnly) return json({ ok: true, check_only: true, account_name: accountName });
 
-  const businessName = (profile.name || profile.nickname || "Tag Line Organizer").slice(0, 100);
+  // One Paystack account now receives every payment, so no per-organizer subaccount is created.
+  // Saving the bank details stores the PIN hash. A changed account number clears the transfer recipient,
+  // so the next withdrawal registers the new account with Paystack.
   const { data: existing } = await admin
     .from("organizer_payouts")
-    .select("subaccount_code")
+    .select("bank_code, account_number")
     .eq("profile_id", userId)
     .maybeSingle();
-
-  let subaccountCode = existing?.subaccount_code as string | undefined;
-  if (subaccountCode) {
-    const upd = await fetch(`${PAYSTACK}/subaccount/${subaccountCode}`, {
-      method: "PUT",
-      headers: paystackHeaders(),
-      body: JSON.stringify({ business_name: businessName, settlement_bank: bankCode, account_number: accountNumber }),
-    });
-    if (!upd.ok) return json({ error: "Could not update your payout account. Try again." }, 502);
-  } else {
-    const subaccountBody = {
-      business_name: businessName,
-      settlement_bank: bankCode,
-      account_number: accountNumber,
-      percentage_charge: 0,
-    };
-    // Log the request shape without the full account number, to diagnose Paystack validation errors.
-    console.log(
-      "paystack subaccount request",
-      JSON.stringify({
-        business_name: businessName,
-        business_name_length: businessName.length,
-        settlement_bank: bankCode,
-        account_number_last4: accountNumber.slice(-4),
-        account_name: accountName,
-      }),
-    );
-    const created = await fetch(`${PAYSTACK}/subaccount`, {
-      method: "POST",
-      headers: paystackHeaders(),
-      body: JSON.stringify(subaccountBody),
-    });
-    const createdJson = await created.json().catch(() => ({}));
-    subaccountCode = createdJson?.data?.subaccount_code;
-    if (!created.ok || !subaccountCode) {
-      console.error("paystack subaccount create failed", created.status, JSON.stringify(createdJson));
-      return json({ error: "Could not set up your payout account. Try again." }, 502);
-    }
-  }
+  const accountChanged = !existing || existing.account_number !== accountNumber || existing.bank_code !== bankCode;
 
   const { error: saveErr } = await admin.from("organizer_payouts").upsert({
     profile_id: userId,
@@ -146,7 +129,10 @@ Deno.serve(async (req) => {
     bank_code: bankCode,
     account_number: accountNumber,
     account_name: accountName,
-    subaccount_code: subaccountCode,
+    pin_hash: await hashPin(pin),
+    pin_failed_attempts: 0,
+    pin_locked_until: null,
+    ...(accountChanged ? { recipient_code: null } : {}),
     updated_at: new Date().toISOString(),
   });
   if (saveErr) return json({ error: "Could not save payout details." }, 500);

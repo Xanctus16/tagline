@@ -646,12 +646,17 @@ async function loadPayoutSettings() {
     return data;
   }
 
+  const pinInput = document.getElementById('payoutPin');
+  const pinConfirmInput = document.getElementById('payoutPinConfirm');
+
   function payloadFromForm() {
     const selected = bankSelect.options[bankSelect.selectedIndex];
     return {
       bank_code: bankSelect.value,
       bank_name: selected?.dataset.name || selected?.textContent || '',
-      account_number: accountInput.value.trim()
+      account_number: accountInput.value.trim(),
+      pin: pinInput.value,
+      pin_confirm: pinConfirmInput.value
     };
   }
 
@@ -706,6 +711,14 @@ async function loadPayoutSettings() {
       showToast('PAYOUT ERROR', 'Check the account before saving.', '⚠️');
       return;
     }
+    if (!/^\d{4}$/.test(pinInput.value)) {
+      showToast('PAYOUT ERROR', 'Your PIN must be 4 digits.', '⚠️');
+      return;
+    }
+    if (pinInput.value !== pinConfirmInput.value) {
+      showToast('PAYOUT ERROR', 'The PINs do not match.', '⚠️');
+      return;
+    }
     const payload = payloadFromForm();
     // The label goes back to normal, and the button stays off until the account is checked again.
     const saveBusy = TLMotion.busy(saveBtn, 'Saving…', () => checkedKey === '');
@@ -717,6 +730,8 @@ async function loadPayoutSettings() {
       status.classList.add('is-active');
       setProfilePayout(payload.bank_name);
       accountInput.value = '';
+      pinInput.value = '';
+      pinConfirmInput.value = '';
       resetCheck();
       showToast('PAYOUT SAVED', `Account verified: ${data.account_name}`, '✅');
     } catch (err) {

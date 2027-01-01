@@ -236,11 +236,8 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       email: user.email,
       amount: naira * 100,
-      // Tag Line keeps 3% of each ticket; the organizer's subaccount receives the rest.
-      transaction_charge: Math.round(naira * 100 * 0.03),
       currency: "NGN",
       reference,
-      subaccount: payout.subaccount_code,
       callback_url: `${SITE_URL}/ticket.html?paid=${reference}`,
       metadata: { event_id: eventId, tier_name: tierName, user_id: user.id },
     }),
