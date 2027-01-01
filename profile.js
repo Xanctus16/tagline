@@ -195,6 +195,9 @@ function renderProfile(app, profile, groups) {
     document.getElementById('pfLogout')?.scrollIntoView({ block: 'center' });
   });
   renderDeleteSection(home, profile);
+  // TAL links: profile.html#up or profile.html#past open that list directly.
+  const startView = location.hash.slice(1);
+  if (startView === 'up' || startView === 'past') showView(startView);
 }
 
 // Account deletion. Regular accounts get a hold-to-delete button. Organizer and admin

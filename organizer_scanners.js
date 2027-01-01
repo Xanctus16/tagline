@@ -54,7 +54,7 @@
         <div class="scanner-who"><b>${who}</b><span>${esc(STATUS[r.status] || r.status)}</span></div>
         <div class="scanner-actions">
           ${canApprove ? `<button type="button" class="payout-btn" data-act="approve" data-id="${esc(r.id)}">Approve</button>` : ''}
-          ${canRemove ? `<button type="button" class="scanner-remove" data-act="revoke" data-id="${esc(r.id)}">Remove</button>` : ''}
+          ${canRemove ? `<button type="button" class="scanner-remove" data-act="revoke" data-id="${esc(r.id)}">Cancel volunteer</button>` : ''}
         </div>
       </div>`;
     }).join('');

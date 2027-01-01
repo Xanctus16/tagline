@@ -261,13 +261,13 @@ button:disabled {
 
 /* Search on its own line; Campus, Category and Date share one row of equal boxes. */
 .filters #search {
-  flex: 1 1 100%;
+  flex: 1 1 160px;
   min-width: 0;
 }
 
 /* Campus, Category and Date are tap buttons: each tap moves to the next option. */
 .filter-chip {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
   min-height: 44px;
   display: flex;

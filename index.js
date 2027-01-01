@@ -449,6 +449,13 @@ function applyUrlCategoryFilter() {
 }
 
 
+function applyUrlQuickFilter() {
+  const quick = new URLSearchParams(window.location.search).get('quick');
+  if (!quick) return;
+  if (quick === 'favorites') { if (!quickFilters.favorites) toggleFavoritesFilter(); return; }
+  if (['free', 'under', 'today', 'weekend'].includes(quick)) toggleQuickFilter(quick);
+}
+
 function scrollToEvents() {
   document.getElementById('eventGrid')?.scrollIntoView({ behavior: 'smooth' });
 }
@@ -1697,6 +1704,7 @@ window.closeModal = closeModal;
   await loadFollowsFromDatabase();
   if (restoreDiscoverCache()) renderEvents();
   await fetchEventsFromSupabase();
+  applyUrlQuickFilter();
   // A shared link, ?event=ID, opens the event page. ?event=ID&tickets=1 opens the pass list on Discover (used by table booking).
   const params = new URLSearchParams(window.location.search);
   const sharedEventId = params.get('event');

@@ -339,6 +339,100 @@
     if (pendingNav) pendingNav.classList.add('tl-pending');
   }
 
+  // ---- TAL quick menu: tap an option, no typing. Not shown on Vibes or the scan pages. ----
+  var TAL_SKIP = ['vibes.html', 'verify.html', 'verify_organizer.html'];
+  var TAL_FIND = [
+    { key: 'favorites', label: 'Favorite organizers' },
+    { key: 'free', label: 'Free' },
+    { key: 'under', label: 'Under ₦2K' },
+    { key: 'today', label: 'Today' },
+    { key: 'weekend', label: 'This weekend' }
+  ];
+  var TAL_GO = [
+    { label: 'My settings', href: 'profile.html' },
+    { label: 'Vibes', href: 'vibes.html' },
+    { label: 'Saved event passes', href: 'ticket.html' },
+    { label: 'Followed organizers', href: 'followed.html' },
+    { label: 'Past events', href: 'profile.html#past' },
+    { label: 'Coming events', href: 'profile.html#up' }
+  ];
+  var TAL_CSS = '' +
+    '.tal-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:92px;z-index:60;height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--accent,#6a3df0);color:var(--accent-fg,#fff);font-weight:700;font-size:14px;font-family:system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.25);cursor:pointer}' +
+    '.tal-panel{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:152px;z-index:60;width:min(300px,calc(100vw - 32px));max-height:60vh;overflow:auto;background:var(--panel,#fff);color:var(--fg,#1d1c1a);border:1px solid var(--line,#e4e1da);border-radius:14px;padding:10px;display:grid;gap:6px;box-shadow:0 12px 30px rgba(0,0,0,.2)}' +
+    '.tal-panel[hidden]{display:none}' +
+    '.tal-panel h3{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted,#6b6760);margin:6px 6px 2px;font-weight:600}' +
+    '.tal-opt{text-align:left;padding:10px 12px;border-radius:10px;border:0;background:var(--chip,#ecebe6);color:inherit;font:14px/1.3 system-ui,sans-serif;text-decoration:none;display:block;cursor:pointer}' +
+    '.tal-opt.on{outline:2px solid var(--accent,#6a3df0)}';
+
+  function talHere() { return (location.pathname.split('/').pop() || 'index.html'); }
+
+  function initTal() {
+    var here = talHere();
+    if (TAL_SKIP.indexOf(here) >= 0 || document.getElementById('talFab')) return;
+
+    var style = document.createElement('style');
+    style.textContent = TAL_CSS;
+    document.head.appendChild(style);
+
+    var fab = document.createElement('button');
+    fab.id = 'talFab';
+    fab.type = 'button';
+    fab.className = 'tal-fab';
+    fab.textContent = 'TAL';
+    fab.setAttribute('aria-label', 'Open TAL quick menu');
+    fab.setAttribute('aria-expanded', 'false');
+    fab.setAttribute('aria-controls', 'talPanel');
+
+    var panel = document.createElement('div');
+    panel.id = 'talPanel';
+    panel.className = 'tal-panel';
+    panel.hidden = true;
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'TAL quick menu');
+
+    var html = '<h3>Find events</h3>';
+    TAL_FIND.forEach(function (o) {
+      html += '<button type="button" class="tal-opt" data-find="' + o.key + '">' + o.label + '</button>';
+    });
+    html += '<h3>Go to</h3>';
+    TAL_GO.forEach(function (o) {
+      html += '<a class="tal-opt" href="' + o.href + '">' + o.label + '</a>';
+    });
+    panel.innerHTML = html;
+
+    function setOpen(open) {
+      panel.hidden = !open;
+      fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    fab.addEventListener('click', function () { setOpen(panel.hidden); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    document.addEventListener('click', function (e) {
+      if (!panel.hidden && !panel.contains(e.target) && e.target !== fab) setOpen(false);
+    });
+
+    panel.addEventListener('click', function (e) {
+      var find = e.target.closest('[data-find]');
+      if (find) {
+        var key = find.getAttribute('data-find');
+        setOpen(false);
+        if (here === 'index.html' && typeof window.toggleQuickFilter === 'function') {
+          if (key === 'favorites') { window.toggleFavoritesFilter(); }
+          else { window.toggleQuickFilter(key); }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          window.location.href = 'index.html?quick=' + encodeURIComponent(key);
+        }
+        return;
+      }
+      var link = e.target.closest('a.tal-opt');
+      if (link && isGuest()) { e.preventDefault(); window.location.href = 'login.html'; }
+    });
+
+    document.body.append(panel, fab);
+  }
+  initTal();
+
   var tries = 0;
   (function wait() {
     if (typeof supabaseClient !== 'undefined' && supabaseClient) {
