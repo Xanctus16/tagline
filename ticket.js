@@ -138,22 +138,6 @@ async function loadUserTickets() {
   } catch (_e) {}
   renderIncomingTransfers(incoming);
 
-  // Table splits: the buyer's own splits (pending or accepted), and splits waiting for this person to answer.
-  const splitsOut = {};
-  const splitsIn = [];
-  try {
-    const { data: sp } = await supabaseClient
-      .from('ticket_splits')
-      .select('id, ticket_id, from_user, to_user, split_no, status')
-      .in('status', ['pending', 'accepted']);
-    (sp || []).forEach(x => {
-      if (x.from_user === user.id) splitsOut[x.ticket_id] = [...(splitsOut[x.ticket_id] || []), x];
-      if (x.to_user === user.id && x.status === 'pending') splitsIn.push(x);
-    });
-  } catch (_e) {}
-  renderIncomingSplits(splitsIn);
-  renderBuyerSplits(Object.values(splitsOut).flat());
-
   // The attendee's own ratings, so each pass shows what they already gave. RLS returns only their rows.
   const myRatings = {};
   try {
@@ -207,12 +191,10 @@ async function loadUserTickets() {
       <div class="tp-actions">
         ${ended ? '' : `<button type="button" class="download-btn" onclick="downloadTicketImage('${esc(escAttr(t.id))}')">Download pass image</button>`}
         ${ended ? '' : `<button type="button" class="download-btn" onclick="resendPassEmail('${esc(escAttr(t.id))}', this)">Email me this pass</button>`}
-        ${t.status === 'valid' && Number(t.price) > 0 ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (97%)</button>` : ''}
-        ${t.status === 'valid' && t.table_id
-          ? (splitsOut[t.id] ? '' : `<button type="button" class="download-btn" onclick="openSplitSheet('${esc(escAttr(t.id))}')">Split pass with friends</button>`)
-          : (t.status === 'valid' ? (outgoing[t.id]
+        ${t.status === 'valid' && Number(t.price) > 0 ? `<button type="button" class="download-btn" onclick="requestRefund('${esc(escAttr(t.id))}', this)">Request refund (95%)</button>` : ''}
+        ${t.status === 'valid' && !t.table_id ? (outgoing[t.id]
             ? `<button type="button" class="download-btn" onclick="cancelTransfer('${esc(escAttr(outgoing[t.id].id))}', this)">Cancel transfer (waiting for friend)</button>`
-            : `<button type="button" class="download-btn" onclick="openTransferSheet('${esc(escAttr(t.id))}')">Transfer pass to a friend</button>`) : '')}
+            : `<button type="button" class="download-btn" onclick="openTransferSheet('${esc(escAttr(t.id))}')">Transfer pass to a friend</button>`) : ''}
       </div>
     `;
     grid.appendChild(card);
@@ -322,9 +304,9 @@ async function resendPassEmail(ticketId, btn) {
     if (sent) busy.success('✓ Sent'); else busy.fail();
   }
 }
-// Buyer asks for 97% back. Allowed only up to the event's refund cutoff (the server checks that).
+// Buyer asks for 95% back. Allowed only up to the event's refund cutoff (the server checks that).
 async function requestRefund(ticketId, btn) {
-  if (!window.confirm('Request a refund of 97% of what you paid? Your pass will stop working.')) return;
+  if (!window.confirm('Request a refund of 95% of what you paid? Your pass will stop working.')) return;
   const busy = TLMotion.busy(btn, 'Requesting…');
   try {
     const { data: sessionData } = await supabaseClient.auth.getSession();
@@ -347,9 +329,6 @@ async function requestRefund(ticketId, btn) {
 window.requestRefund = requestRefund;
 window.resendPassEmail = resendPassEmail;
 window.downloadTicketImage = downloadTicketImage;
-window.openSplitSheet = openSplitSheet;
-window.closeSplitSheet = closeSplitSheet;
-window.cancelSplit = cancelSplit;
 
 loadUserTickets();
 
@@ -365,132 +344,6 @@ loadUserTickets();
     if (tries >= 10) clearInterval(timer);
   }, 3000);
 })();
-
-// ---- Table pass splits ----
-// The buyer keeps a table's passes until they split some to friends. A friend's split only becomes their
-// pass after they accept it. The buyer can cancel a split at any time until the pass is checked in.
-function openSplitSheet(ticketId) {
-  closeSplitSheet();
-  const wrap = document.createElement('div');
-  wrap.id = 'splitSheet';
-  wrap.className = 'transfer-sheet';
-  wrap.innerHTML = `<div class="transfer-panel" role="dialog" aria-label="Split this pass">
-    <div class="transfer-grab"></div>
-    <h4>Split this pass with friends</h4>
-    <p>Add each friend's Tag Line username or email, one per line. Each one gets a request, and their pass is only theirs once they accept. They pay nothing.</p>
-    <textarea id="splitFriends" class="transfer-input" rows="3" placeholder="@ada&#10;tunde@example.com" autocomplete="off"></textarea>
-    <input id="splitPassword" class="transfer-input" type="password" placeholder="Your password" autocomplete="current-password">
-    <p class="transfer-warn">Enter your password to confirm. You keep at least one pass for yourself. You can cancel a split until the pass is checked in.</p>
-    <button type="button" class="transfer-go" id="splitGo">Send split requests</button>
-    <button type="button" class="transfer-cancel" onclick="closeSplitSheet()">Cancel</button>
-  </div>`;
-  document.body.appendChild(wrap);
-  if (window.TLMotion) {
-    wrap._release = TLMotion.trapFocus(wrap, closeSplitSheet);
-  }
-  document.getElementById('splitGo').addEventListener('click', async function () {
-    const friends = (document.getElementById('splitFriends').value || '')
-      .split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
-    const password = document.getElementById('splitPassword').value || '';
-    if (!friends.length) return showToast('ADD FRIENDS', 'Enter at least one username or email.', '⚠️');
-    if (!password) return showToast('PASSWORD NEEDED', 'Enter your password to split the pass.', '⚠️');
-    const btn = this;
-    btn.disabled = true;
-    btn.textContent = 'Sending…';
-    try {
-      const { data: sessionData } = await supabaseClient.auth.getSession();
-      const token = sessionData?.session?.access_token || '';
-      const resp = await fetch(`${SUPABASE_URL}/functions/v1/request-table-split`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ ticket_id: ticketId, password, friends }),
-      });
-      const out = await resp.json().catch(() => ({}));
-      if (!resp.ok || !out.ok) throw new Error(out.error || 'Could not send the splits.');
-      closeSplitSheet();
-      showToast('SPLIT SENT', 'Your friends have been asked. Their passes move once they accept.', '✅');
-      loadUserTickets();
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = 'Send split requests';
-      showToast('SPLIT FAILED', err.message || 'Please try again.', '⚠️');
-    }
-  });
-}
-
-function closeSplitSheet() {
-  const el = document.getElementById('splitSheet');
-  if (!el) return;
-  if (el._release) el._release();
-  el.remove();
-}
-
-async function cancelSplit(splitId, btn) {
-  if (btn) btn.disabled = true;
-  const { data, error } = await supabaseClient.rpc('cancel_table_split', { p_split_id: splitId });
-  if (error || !data || !data.ok) {
-    if (btn) btn.disabled = false;
-    showToast('CANCEL FAILED', (data && data.error) || 'Could not cancel this split.', '⚠️');
-    return;
-  }
-  showToast('SPLIT CANCELLED', 'The pass is yours again.', '✅');
-  loadUserTickets();
-}
-
-async function respondSplit(splitId, action, btn) {
-  if (btn) btn.disabled = true;
-  const rpc = action === 'accept' ? 'accept_table_split' : 'decline_table_split';
-  const { data, error } = await supabaseClient.rpc(rpc, { p_split_id: splitId });
-  if (error || !data || !data.ok) {
-    if (btn) btn.disabled = false;
-    showToast('SPLIT FAILED', (data && data.error) || 'Please try again.', '⚠️');
-    return;
-  }
-  showToast(action === 'accept' ? 'SPLIT ACCEPTED' : 'SPLIT DECLINED',
-    action === 'accept' ? 'The pass is now in your tickets.' : 'The buyer has been told.', '✅');
-  loadUserTickets();
-}
-
-// Splits waiting for this person to answer.
-function renderIncomingSplits(list) {
-  const old = document.getElementById('incomingSplits');
-  if (old) old.remove();
-  if (!list.length) return;
-  const grid = document.getElementById('ticketGrid');
-  if (!grid) return;
-  const box = document.createElement('div');
-  box.id = 'incomingSplits';
-  box.className = 'transfer-banner';
-  box.innerHTML = list.map(x => `<div class="transfer-banner-row">
-      <p><strong>A friend split a table pass to you (split ${esc(x.split_no)}).</strong> Accept it to add it to your tickets, or decline it.</p>
-      <div class="transfer-banner-actions">
-        <button type="button" class="transfer-go" data-split-accept="${esc(escAttr(x.id))}">Accept split</button>
-        <button type="button" class="transfer-cancel" data-split-decline="${esc(escAttr(x.id))}">Decline split</button>
-      </div>
-    </div>`).join('');
-  box.querySelectorAll('[data-split-accept]').forEach(b => b.addEventListener('click', () => respondSplit(b.getAttribute('data-split-accept'), 'accept', b)));
-  box.querySelectorAll('[data-split-decline]').forEach(b => b.addEventListener('click', () => respondSplit(b.getAttribute('data-split-decline'), 'decline', b)));
-  grid.parentNode.insertBefore(box, grid);
-}
-
-// The buyer's splits that are still open (waiting or accepted). Each can be cancelled until check-in.
-function renderBuyerSplits(list) {
-  const old = document.getElementById('buyerSplits');
-  if (old) old.remove();
-  if (!list.length) return;
-  const grid = document.getElementById('ticketGrid');
-  if (!grid) return;
-  const box = document.createElement('div');
-  box.id = 'buyerSplits';
-  box.className = 'transfer-banner';
-  box.innerHTML = `<div class="transfer-banner-row"><p><strong>Your split passes</strong></p>${list.map(x => `
-      <div class="transfer-banner-actions" style="grid-template-columns:1fr auto;align-items:center;margin-bottom:8px">
-        <span style="font-size:13px">Split ${esc(x.split_no)} · ${x.status === 'accepted' ? 'accepted' : 'waiting for your friend'}</span>
-        <button type="button" class="transfer-cancel" data-split-cancel="${esc(escAttr(x.id))}">Cancel split</button>
-      </div>`).join('')}</div>`;
-  box.querySelectorAll('[data-split-cancel]').forEach(b => b.addEventListener('click', () => cancelSplit(b.getAttribute('data-split-cancel'), b)));
-  grid.parentNode.insertBefore(box, grid);
-}
 
 // ---- Pass transfer ----
 function openTransferSheet(ticketId) {
