@@ -6,7 +6,7 @@ const PAGE_TITLE_CAMPUS = 'All campuses';
 
 // Same campus list as the Discover filter, so the cycle is complete even when a campus has no events yet.
 const VB_CAMPUSES = [
-  'SDU, Ozoro', 'SDU, Orerokpe', 'SDU, Oleh', 'DELSU, Abraka',
+  'SDU, Ozoro', 'SDU, Orerokpe', 'DELSU, Oleh', 'DELSU, Abraka',
   'DOU, Asaba', 'FUPRE, Warri', 'UNIDEL, Agbor', 'Other / off-campus'
 ];
 
