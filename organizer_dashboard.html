@@ -219,9 +219,9 @@
             <form id="scannerInviteForm" class="scanner-invite">
               <label class="scanner-label" for="scannerEmail">Volunteer username or email</label>
               <input id="scannerEmail" type="text" placeholder="@username or name@example.com" autocomplete="off" required>
-              <label class="scanner-label" for="scannerPin">Your verification PIN (your password)</label>
+              <label class="scanner-label" for="scannerPin">Your 4-digit PIN</label>
               <div class="scanner-row">
-                <input id="scannerPin" type="password" autocomplete="current-password" required>
+                <input id="scannerPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required>
                 <button type="submit" class="payout-btn">Approve volunteer</button>
               </div>
             </form>
