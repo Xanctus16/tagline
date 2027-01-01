@@ -256,12 +256,13 @@ async function syncOfflineScans(eventId) {
 }
 
 // True when a stored event date (YYYY-MM-DD or ISO) falls on today's local date.
-// True once the event's date has passed (end of that day for date-only values).
+// True once scanning for the event has closed. For date-only values scanning stays open
+// until 1:30 am the next day, in case the event runs late.
 function isEventPast(dateStr) {
   if (!dateStr) return false;
   const str = String(dateStr).trim();
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
-  const endMs = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59, 999).getTime() : new Date(str).getTime();
+  const endMs = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1, 1, 30, 0, 0).getTime() : new Date(str).getTime();
   if (Number.isNaN(endMs)) return false;
   return Date.now() > endMs;
 }
