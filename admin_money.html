@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Money · Tag Line</title>
+<link rel="stylesheet" href="./payouts.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="./tagline-shell.css">
+</head>
+<body data-tl-no-bottom>
+<main class="po-page">
+  <div class="po-top"><a class="tl-back" href="admin.html">Back</a></div>
+  <h1 class="po-title">Money</h1>
+
+  <p id="mnMsg" class="po-msg">Loading…</p>
+
+  <section id="mnMain" hidden>
+    <div class="po-balance">
+      <div class="po-card"><span class="po-label">Ticket sales (paid)</span><b id="mnSales" class="po-big">₦0</b></div>
+      <div class="po-card"><span class="po-label">Tag Line fee (3%)</span><b id="mnFee" class="po-big">₦0</b></div>
+      <div class="po-card"><span class="po-label">Refund income (5%)</span><b id="mnRefundIncome" class="po-big">₦0</b></div>
+      <div class="po-card"><span class="po-label">Payouts sent</span><b id="mnSent" class="po-big">₦0</b></div>
+      <div class="po-card"><span class="po-label">Processing</span><b id="mnProcessing" class="po-big">₦0</b></div>
+      <div class="po-card"><span class="po-label">Reserve held for refunds</span><b id="mnReserve" class="po-big">₦0</b></div>
+    </div>
+
+    <section class="po-card">
+      <h2 class="po-h2">Failed transfers <small id="mnFailedCount"></small></h2>
+      <p class="po-hint">A failed transfer goes back into the organizer's balance. Check the reason, then ask the organizer to try again.</p>
+      <ul id="mnFailed" class="po-list"></ul>
+    </section>
+
+    <section class="po-card">
+      <h2 class="po-h2">Negative balance <small id="mnNegCount"></small></h2>
+      <p class="po-hint">Withdrawals are paused for these organizers until refunds are settled.</p>
+      <ul id="mnNeg" class="po-list"></ul>
+    </section>
+  </section>
+</main>
+<script src="./admin_money.js"></script>
+  <script src="./tagline-shell.js"></script>
+</body>
+</html>

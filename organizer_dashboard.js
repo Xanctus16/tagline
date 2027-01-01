@@ -458,6 +458,26 @@ function renderPayoutSummary(totals) {
   set('payoutGross', fmt(totals?.gross));
   set('payoutFee', fmt(totals?.fee));
   set('payoutNet', fmt(totals?.net));
+  loadWithdrawable(set, fmt);
+}
+
+// Server figures: what can be withdrawn now (90% until refunds close, then 100%) and the held reserve.
+async function loadWithdrawable(set, fmt) {
+  try {
+    const { data, error } = await supabaseClient.rpc('my_payout_summary');
+    if (error || !data || !data.length) return;
+    const row = data[0];
+    set('payoutAvailable', fmt(row.available));
+    set('payoutReserve', fmt(row.reserve));
+    const note = document.getElementById('payoutNote');
+    if (note) {
+      note.textContent = row.cap_active
+        ? 'Up to 90% of your earnings can be withdrawn until refunds close for your upcoming events. The rest is held for refunds.'
+        : 'Refunds are closed for all your events, so your full balance can be withdrawn.';
+    }
+  } catch (err) {
+    console.error('payout summary failed', err);
+  }
 }
 
 function renderEarnings(events, tickets) {
