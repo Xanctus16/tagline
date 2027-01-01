@@ -1379,3 +1379,13 @@ button:hover,
 
 /* Event reports sits below the hosted event cards with the same space as the other sections. */
 #reportsCard { margin-top: 32px; }
+
+/* Event cards: one row of equal buttons on every card. Cancel spans the full row below. */
+.event-card .card-actions { display: flex; gap: 10px; }
+.event-card .card-actions > a,
+.event-card .card-actions > button { flex: 1 1 0; min-width: 0; width: auto; }
+.event-card .card-actions > a > button { width: 100%; }
+.event-card .card-actions > button[data-request-cancel],
+.event-card .card-actions > button[data-withdraw-event] { flex: 1 1 100%; width: 100%; }
+.event-card .card-actions > button[data-request-cancel]:nth-child(odd),
+.event-card .card-actions > button[data-withdraw-event]:nth-child(odd) { width: 100%; justify-self: stretch; }
