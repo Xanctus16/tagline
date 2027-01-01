@@ -1376,3 +1376,6 @@ button:hover,
 .report-row-main b { overflow-wrap: anywhere; }
 .report-row-main small { opacity: .7; font-size: 12px; line-height: 1.4; }
 .report-row-go { font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+/* Event reports sits below the hosted event cards with the same space as the other sections. */
+#reportsCard { margin-top: 32px; }
