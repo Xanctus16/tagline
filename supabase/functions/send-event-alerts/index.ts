@@ -5,7 +5,7 @@ import webpush from "npm:web-push@3.6.7";
 // Each opted-in person gets events in the next 7 days from every campus, with their own campus first.
 // Each event is sent at most once per person and channel (event_alert_sent).
 
-const SITE_URL = "https://taglinee.netlify.app";
+const SITE_URL = "https://xanctus16.github.io/tagline";
 const SENDER = { name: "Tag Line", email: "chrisanctusoberiko@gmail.com" };
 const WINDOW_DAYS = 7;
 const MAX_EMAIL_EVENTS = 20;
