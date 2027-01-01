@@ -74,6 +74,24 @@
 
       </section>
 
+      <section class="stat-card scanner-card" id="scannerCard" data-organizer-tool hidden>
+            <h3>Volunteers</h3>
+            <p class="scanner-sub">Add a volunteer to scan tickets for one of your events. Type their Tag Line username or email, then your 4-digit PIN to approve them. Approved volunteers see the scan page for the events they are approved for.</p>
+            <label class="scanner-label" for="scannerEvent">Event</label>
+            <select id="scannerEvent"></select>
+            <form id="scannerInviteForm" class="scanner-invite">
+              <label class="scanner-label" for="scannerEmail">Volunteer username or email</label>
+              <input id="scannerEmail" type="text" placeholder="@username or name@example.com" autocomplete="off" required>
+              <label class="scanner-label" for="scannerPin">Your 4-digit PIN</label>
+              <div class="scanner-row">
+                <input id="scannerPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required>
+                <button type="submit" class="payout-btn">Approve volunteer</button>
+              </div>
+            </form>
+            <p id="scannerMsg" class="scanner-msg" role="status" aria-live="polite"></p>
+            <div id="scannerList" class="scanner-list"></div>
+          </section>
+
       <div id="offlineConflicts" class="offline-conflicts"></div>
 
       <div class="footer">TagLine • Seamless Access</div>
@@ -81,6 +99,7 @@
   </div>
 </div>
 
+<script src="./organizer_scanners.js"></script>
 <script src="tagline-organizer-gate.js"></script>
 <script src="./tagline-toast.js"></script>
 <script src="./verify.js"></script>
