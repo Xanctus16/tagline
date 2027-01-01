@@ -1288,8 +1288,8 @@ button:hover,
   gap: 2px;
   padding: 10px 10px 12px;
   border-radius: 12px;
-  background: rgba(20, 33, 61, 0.04);
-  border: 1px solid rgba(20, 33, 61, 0.1);
+  background: rgba(127, 127, 127, 0.08);
+  border: 1px solid var(--line);
   min-width: 0;
   opacity: 0.6;
 }
@@ -1302,17 +1302,17 @@ button:hover,
 .payout-step span {
   font-size: 12px;
   font-weight: 700;
-  color: #1E7A58;
+  color: var(--green);
 }
 
 .payout-step b {
   font-size: 14px;
-  color: #14213D;
+  color: var(--text);
 }
 
 .payout-step small {
   font-size: 12px;
-  color: #5b6478;
+  color: var(--muted);
   line-height: 1.35;
 }
 
@@ -1330,25 +1330,25 @@ button:hover,
 }
 
 .payout-breakdown dt {
-  color: #5b6478;
+  color: var(--muted);
 }
 
 .payout-breakdown dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  color: #14213D;
+  color: var(--text);
 }
 
 .payout-breakdown .payout-net {
   padding-top: 6px;
-  border-top: 1px solid rgba(20, 33, 61, 0.12);
+  border-top: 1px solid var(--line);
   font-weight: 700;
 }
 
 .payout-note {
   margin: 0;
   font-size: 13px;
-  color: #5b6478;
+  color: var(--muted);
   line-height: 1.5;
 }
 
@@ -1366,12 +1366,12 @@ button:hover,
   gap: 12px;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(20, 33, 61, 0.12);
+  border: 1px solid var(--line);
   color: inherit;
   text-decoration: none;
   min-width: 0;
 }
-.report-row:hover { border-color: rgba(20, 33, 61, 0.35); }
+.report-row:hover { border-color: var(--muted); }
 .report-row-main { display: grid; gap: 2px; min-width: 0; }
 .report-row-main b { overflow-wrap: anywhere; }
 .report-row-main small { opacity: .7; font-size: 12px; line-height: 1.4; }
