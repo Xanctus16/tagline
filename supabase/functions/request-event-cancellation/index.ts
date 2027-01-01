@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
 
   const { data: ev } = await admin
     .from("events")
-    .select("id, name, title, organizer, status, starts_at, organizer_id, submitted_by, cancel_requested_at")
+    .select("id, name, title, organizer, status, starts_at, created_at, organizer_id, submitted_by, cancel_requested_at")
     .eq("id", eventId)
     .maybeSingle();
   if (!ev) return json({ error: "Event not found." }, 404);
@@ -53,6 +53,23 @@ Deno.serve(async (req) => {
     return json({ error: "This event has already started." }, 400);
   }
   if (ev.cancel_requested_at) return json({ ok: true, already_requested: true });
+
+  // Cancelling closes when refunds close: 3 days before the event, or 1 day for events listed at short notice.
+  // Before that, cancelling is only allowed while nobody has paid for a pass, since paid buyers would need refunding.
+  const DAY_MS = 24 * 3600 * 1000;
+  const starts = new Date(ev.starts_at).getTime();
+  const shortNotice = new Date(ev.created_at).getTime() > starts - 3 * DAY_MS;
+  const cutoff = starts - (shortNotice ? DAY_MS : 3 * DAY_MS);
+  if (Date.now() >= cutoff) {
+    const { count } = await admin
+      .from("tickets")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", ev.id)
+      .gt("price", 0);
+    if ((count ?? 0) > 0) {
+      return json({ error: "Cancelling closes 3 days before the event (1 day for events listed at short notice). Paid passes are already sold." }, 400);
+    }
+  }
 
   const { error: updErr } = await admin
     .from("events")
