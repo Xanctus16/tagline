@@ -5,7 +5,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // payment (see paystack-webhook).
 
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://xanctus16.github.io",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
