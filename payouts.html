@@ -35,6 +35,8 @@
     <form id="poForm" class="po-card po-form" novalidate>
       <label for="poAmount" class="po-label">Amount (₦)</label>
       <input id="poAmount" class="po-input" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 5000">
+      <label for="poPin" class="po-label">Your 4-digit PIN</label>
+      <input id="poPin" class="po-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
       <button id="poRequest" class="po-btn" type="submit">Request payout</button>
       <p id="poStatus" class="po-hint" role="status" aria-live="polite"></p>
     </form>

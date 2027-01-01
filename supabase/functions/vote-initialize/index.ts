@@ -87,11 +87,8 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       email: user.email,
       amount: amountKobo,
-      // Same 3% platform share as tickets. The organizer's subaccount receives the rest.
-      transaction_charge: Math.round(amountKobo * 0.03),
       currency: "NGN",
       reference,
-      subaccount: payout.subaccount_code,
       callback_url: `${SITE_URL}/voting.html?event=${encodeURIComponent(ct.event_id)}&paid=${reference}`,
       metadata: { kind: "vote", event_id: ct.event_id, contestant_id: ct.id, votes_count: votesCount },
     }),

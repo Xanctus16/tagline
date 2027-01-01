@@ -188,6 +188,36 @@ async function handleTableFullPayment(pay: any, reference: string): Promise<Resp
   return new Response("OK", { status: 200 });
 }
 
+// A payout transfer result from Paystack. "success" marks the request paid. A failed or reversed transfer
+// marks it failed, which puts the amount back in the organizer's available balance.
+async function handleTransferEvent(event: string, data: any): Promise<Response> {
+  const reference = String(data?.reference || "");
+  if (!reference.startsWith("PO-")) return new Response("Ignored", { status: 200 });
+  const requestId = reference.slice(3);
+  const { data: req } = await admin.from("payout_requests").select("id, status").eq("id", requestId).maybeSingle();
+  if (!req) return new Response("Unknown transfer", { status: 200 });
+  if (req.status === "paid" || req.status === "failed") return new Response("Already processed", { status: 200 });
+
+  if (event === "transfer.success") {
+    await admin.from("payout_requests").update({
+      status: "paid",
+      paid_at: new Date().toISOString(),
+      transfer_code: data?.transfer_code ?? null,
+      failure_reason: null,
+    }).eq("id", requestId);
+    return new Response("OK", { status: 200 });
+  }
+  if (event === "transfer.failed" || event === "transfer.reversed") {
+    await admin.from("payout_requests").update({
+      status: "failed",
+      transfer_code: data?.transfer_code ?? null,
+      failure_reason: String(data?.reason || data?.gateway_response || event).slice(0, 300),
+    }).eq("id", requestId);
+    return new Response("OK", { status: 200 });
+  }
+  return new Response("Ignored", { status: 200 });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
@@ -206,6 +236,9 @@ Deno.serve(async (req) => {
 
   let evt: any;
   try { evt = JSON.parse(raw); } catch { return new Response("Bad JSON", { status: 400 }); }
+  if (typeof evt?.event === "string" && evt.event.startsWith("transfer.")) {
+    return await handleTransferEvent(evt.event, evt.data || {});
+  }
   if (evt?.event !== "charge.success") return new Response("Ignored", { status: 200 });
 
   const data = evt.data || {};
