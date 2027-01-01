@@ -1,6 +1,6 @@
 // Tag Line service worker: network first, saved copy when offline, friendly offline page.
 
-const CACHE = "tagline-v121";
+const CACHE = "tagline-v122";
 const OFFLINE_URL = "./offline.html";
 // If the network is slower than this, show the saved copy (when there is one) and keep the network request going.
 const SLOW_NETWORK_MS = 3000;
