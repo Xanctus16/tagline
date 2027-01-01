@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200) =>
 // Admin who is emailed whenever an organizer asks to cancel an event.
 const ADMIN_EMAIL = "tagline0916@gmail.com";
 const SENDER = { name: "Tag Line", email: "chrisanctusoberiko@gmail.com" };
-const SITE_URL = "https://taglinee.netlify.app";
+const SITE_URL = "https://xanctus16.github.io/tagline";
 
 const escapeHtml = (v: string) =>
   v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
