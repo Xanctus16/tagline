@@ -4,7 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // (the same PIN that confirms withdrawals). It is checked here on the server against the stored hash.
 // Wrong tries count toward the same lock as withdrawals.
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://xanctus16.github.io",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
